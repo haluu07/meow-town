@@ -50,6 +50,8 @@ var saved := true
 var recovered := false
 var overlay_choice := 0
 var detail := ""
+# A paid order can be rehearsed from the journal. Never serialised.
+var recipe_sale: Dictionary={}
 var slip := 0
 var decor := "rug-paw"
 var confirm_buy := false
@@ -57,6 +59,11 @@ var transition := false
 var pen_radius := 1.0
 var pen_center := Vector2.ZERO
 var drag := Vector2.ZERO
+var pointer_travel:=0.0
+var drop_target:=Rect2()
+# Scrub position before releasing a tool. A negative sign means a left sweep.
+var pickup_u:=0.0
+var carrying_tool:=false
 var drawing := false
 var dirty := true
 var host: JavaScriptObject
@@ -74,6 +81,7 @@ var guide_home := ""
 var pressed_at := Vector2.ZERO
 var last_stroke := -1.0
 var gesture_arc := 0.0
+var turn_distance := 0.0
 var aim_start := Vector2.ZERO
 var entered := false
 var pending := ""
@@ -126,11 +134,16 @@ var on_break: bool:
 	get:
 		return not entered or book!="" or shift.room.closing!=0
 var time_down := 0.0
+var stroke_axis:=Vector2.RIGHT
+var stroke_preview:=0.0
 var hud_room := ""
 var talk_count := 0
 var textures: Dictionary = {}
 var pivots: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/pivots.json"))
 var styles: Dictionary = {}
+# Only finished glass contents are cached. Hand-drawn strokes always come
+# from the ticket, the occupied table or the receipt being painted.
+var drinks: Dictionary = {}
 var palette: Dictionary = {}
 var current: CounterTicket:
 	get:
@@ -224,7 +237,7 @@ func toast(message: String, success: bool = true, duration: float = 1.8) -> void
 func keyboard_choices() -> Array:
 	return actions.filter(func(a: Dictionary) -> bool:
 		if a.book!=book or a.seq!=shift.sequence:return false
-		if book!="":return a.key not in ["shield","close","back"]
+		if book!="":return a.key not in ["shield","close","back","photo"]
 		if shift.room.closing==1 and shift.stock.phase in ["computer","check"]:return a.key in ["forecast","check_order","submit","revise"]
 		if a.key=="room":return a.arg=="counter"
 		return a.key in ["recommend","substitute","express","assign","hand","deliver","service","next","next_day","close_day"])
@@ -263,6 +276,10 @@ func apply_prefs(p: Dictionary) -> void:
 			if RecipeStep.whole(choice) and choice>=0 and choice<=3:clothing[id]=int(choice)
 
 func reset_input() -> void:
+	pointer_travel=0
+	drop_target=Rect2()
+	pickup_u=0.0
+	carrying_tool=false
 	pen_down = false
 	held = false
 	drawing = false
@@ -274,6 +291,9 @@ func reset_input() -> void:
 	pointer_owner = -99
 	pending = ""
 	gesture_arc = 0.0
+	turn_distance = 0.0
+	stroke_preview = 0.0
+	stroke_axis=Vector2.RIGHT
 	quilt_drag=0.0
 	pad = Vector2.ZERO
 	moving = false
@@ -318,10 +338,13 @@ func signal_text(result: String) -> void:
 		"to_screen": ttl=0
 		"to_ticket": toast(menu.text("Quay lại làm món nhé.","Back to the order."))
 		"resumed": toast(menu.text("Khay của bạn vẫn ở đây.","Your tray is right here."))
-		"full": toast(menu.text("Đầy rồi. Bấm − để bớt nhé.","Full. Use − to remove a portion."),false)
+		"full": toast(menu.text("Đầy rồi. Kéo xuống để bớt nhé.","Full. Swipe down to remove a portion."),false)
 		"wrong_guest": toast(menu.text("Đơn này của ","This order is for ")+menu.name_of(t.guest.who)+"!",false)
 		"stored": toast(menu.text("Đã đặt khay. Làm nốt món còn lại!","Tray parked. Finish the other order!"))
-		"second": toast(menu.text("Mochi nhận thêm đơn cho mèo thứ hai.","Mochi takes the second ticket."))
+		"second":
+			if shift.peak_possible():
+				toast(menu.text("Cao điểm · Tính giờ khi xong món đầu!","Peak hours · The first dish starts the clock!"),true,2.6)
+			else:toast(menu.text("Mochi nhận thêm đơn cho mèo thứ hai.","Mochi takes the second ticket."))
 		"swapped": toast(menu.name_of(t.actor())+"  ·  "+menu.name_of(t.guest.dish),true,0.9)
 		"pulse": toast(menu.text("Xay thêm một nhịp nữa!","Pulse again!"),true,0.75)
 		_: ttl = 0.0

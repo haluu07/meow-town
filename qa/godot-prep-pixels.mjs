@@ -11,7 +11,7 @@ assert.match(mode,/^[a-z]+$/)
 assert.match(tag,/^[a-zA-Z0-9_-]+$/)
 const root=resolve('tmp/godot/qa',mode,'motion','run-'+tag)
 const poses=JSON.parse(await readFile(resolve(root,'checkpoints.json'),'utf8'))
-const zones={bowl:[77,16,0],source:[72,15,-4],mug:[44,13,-70],cup:[34,22,-24]}
+const zones={bowl:[77,16,0],source:[72,15,-4],mug:[44,13,-70],cup:[34,22,-24],dose:[29,7,-64]}
 const rows={}
 for(const [key,{matrix,vessel}] of Object.entries(poses)){
   const [a,b,c,d,x0,y0]=matrix
@@ -37,7 +37,7 @@ for(const [key,{matrix,vessel}] of Object.entries(poses)){
     if(r>247&&g>236&&bl>211)measure.white++
     if(r>218&&r>g+12&&bl>g-25)measure.rose++
   }
-  assert.ok(measure.n>=120,key+' insufficient sample')
+  assert.ok(measure.n>=(vessel==='dose'?68:120),key+' insufficient sample')
   const {n,...hits}=measure
   rows[key]={n,...Object.fromEntries(Object.entries(hits).map(([k,v])=>[k,+(v/n).toFixed(4)]))}
 }
@@ -77,6 +77,10 @@ for(const [dish,job,colour] of [['warm-matcha','honey_mix','honey'],['vanilla-la
 check(read('warm-matcha','stir-before').green>.55,'warm tea after matcha')
 check(read('rose-matcha','stir-after').rose>.48&&read('rose-matcha','stir-after').green<.005,'rose milk still pink after stirring')
 for(const dish of ['mocha','vanilla-latte']){
+  for(const step of ['beans','filter']){
+    const [ready,lift,empty]=['ready','lift','empty'].map(k=>read(dish,step+'-'+k).brown)
+    check(ready>empty+.33&&lift>empty+.33,dish+' '+step+' stays in the cup until release')
+  }
   check(read(dish,'coffee-after').brown>read(dish,'coffee-before').brown+.32,dish+' darkens after espresso')
 }
 for(const [job,dishes] of [['flour',['berry','croissant','butter']],['creamcup',['mocha','coco-matcha','berry']]]){

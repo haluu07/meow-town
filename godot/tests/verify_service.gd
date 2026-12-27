@@ -5,6 +5,55 @@ var served_items:=0
 var inspected:=0
 var crops:=0
 var zones:Dictionary={}
+var warnings:Dictionary={}
+
+func _check_notice(value: String,area: Rect2,fs: int,width: float) -> bool:
+	if not s.in_room:return true
+	var floor_area:=game.room.bounds
+	if value.begins_with("Nhầm bàn") or value.begins_with("Wrong table"):
+		_check(area.end.y<=floor_area.position.y,"wrong table warning inside the ticket")
+		warnings.wrong=true
+	elif value.begins_with("Dọn sau") or value.begins_with("Clear after"):
+		_check(area.position.y>=floor_area.end.y and area.end.y<=s.canvas.y,"cleanup stays in footer")
+		_check(width<=area.size.x+1 and fs>=15,"cleanup reminder legible")
+		warnings.dirty=value
+	elif value==s.notice and s.ttl>0:
+		_check(not area.intersects(floor_area),"no toast over diners")
+	return true
+
+# Two customers finish while Mít is on the way to the correct table.
+# A stale wrong-table toast must never replace the live footer or cover a face.
+func _notices(language: int) -> void:
+	s.menu.language=language
+	warnings.clear()
+	var ticket:=CounterTicket.new(s.menu,1)
+	s.shift.served=1
+	s.shift.current=ticket
+	s.book=""
+	var ledger:=s.shift.room
+	ledger.reset(1,0,60)
+	ledger.tables[0]={"state":"eating","ticket":0,"eat":18000,"since":-1,"charged":false,"art":[]}
+	_check(ledger.reserve(ticket)=="seated" and ticket.table==2,"middle table reserved")
+	ledger.tables[2]={"state":"eating","ticket":3,"eat":18000,"since":-1,"charged":false,"art":[]}
+	ticket.cat=s.menu.expert(1,ticket.alternate)
+	ticket.phase="pass"
+	s.dirty=true
+	await _frame(3)
+	await _tap("deliver",1)
+	_check(warnings.has("wrong") and not ticket.serving(),"visible wrong-table warning")
+	await _snap("mit-wrong-"+str(language))
+	warnings.clear()
+	await _tap("deliver",2)
+	ledger.tables[0].eat=1
+	await _frame(3)
+	_check(ticket.serving() and warnings.get("dirty","").ends_with(" 1"),"first departure during delivery")
+	await _snap("mit-reminder-"+str(language))
+	ledger.tables[2].eat=1
+	await _frame(3)
+	_check(not warnings.has("wrong") and warnings.get("dirty","").ends_with(" 1, 3"),"current dirty tables after correction")
+	await _snap("mit-multiple-"+str(language))
+	await _frame(_budget(2))
+	_check(ticket.phase=="receipt" and s.shift.served==2,"one payment after delivery")
 
 func _frame_with_tray(label_name: String, where: Vector2, k: float) -> void:
 	game._sync_views(0)
@@ -19,10 +68,16 @@ func _frame_with_tray(label_name: String, where: Vector2, k: float) -> void:
 	_check(bounds.position.y>=0 and bounds.end.y<=game.room.bounds.end.y*s.zoom,"tabletop above controls "+label_name)
 	var centre:=Vector2i(at.round())
 	var visible:=0
-	for x in range(-35,36):
-		var row:=frame.get_pixel(centre.x+roundi(x*size_px),centre.y+roundi(11*size_px))
-		if row.r>row.g and row.g>row.b and row.r>.67:visible+=1
-		inspected+=1
+	# Sample the exposed saucer on each side. Its centre can be covered
+	# by the dish or fork, especially at 320 px where one pixel spans 3 units.
+	for x in range(-64,65):
+		if abs(x)<38:continue
+		var warm:=false
+		for y in range(3,12,2):
+			var row:=frame.get_pixel(centre.x+roundi(x*size_px),centre.y+roundi(y*size_px))
+			if row.r>row.g and row.g>row.b and row.r>.67:warm=true
+			inspected+=1
+		if warm:visible+=1
 	_check(visible>19,"visible saucer "+label_name+" "+str(visible))
 	if not captures:return
 	var space:=Vector2(201,139)*size_px
@@ -153,6 +208,15 @@ func _run() -> void:
 	await _load_game()
 	await _tap("start")
 	game.archive.blocked=true
+	if args.has("notices"):
+		game.room.label_probe=_check_notice
+		game.feedback.label_probe=_check_notice
+		for language in [0,1]:
+			await _notices(language)
+			if stopped:return
+		print("MEOW_NOTICES_OK ",mode," ",passed," checks, ",grabbed.size()," pictures")
+		get_tree().quit(int(stopped))
+		return
 	if args.has("capacity"):
 		for day: int in [1,2,4,6]:
 			await _capacity(day)

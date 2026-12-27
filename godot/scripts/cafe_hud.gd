@@ -200,8 +200,26 @@ func _double() -> void:
 		x=w-span*.5-14
 		y=97 if small else 114
 	var rect := center(Vector2(x,y),span,49 if small or tall else 56)
+	var peak := s.shift.peak_possible()
+	var day := s.shift.room.day
 	if offer:
-		action(rect,"second",tr2("Nhận thêm đơn","Take a second order"),null,"mint",18,"Q")
+		var prompt:=tr2("Nhận thêm đơn","Take a second order")
+		if not peak:
+			action(rect,"second",prompt,null,"mint",18,"Q")
+			return
+		# The challenge is opt-in through the existing second order button.
+		# Keep the same hit area and keyboard shortcut on every day.
+		var goal:=tr2("3 sao mỗi món · %d s · +%d","3 stars each · %d s · +%d")%[CounterData.peak_ms(day)/1000,CounterData.peak_tip(day)]
+		box(rect,PALE.lightened(.12) if not s.mobile and rect.has_point(s.hovered) else PALE,16,COCOA,2,3)
+		var left:=rect.position.x+8
+		if not s.mobile:
+			var chip:=center(Vector2(left+14,y),27,28)
+			box(chip,CREAM,7,TAN,1,2)
+			label("Q",chip,15,DARK,TITLE)
+			left+=34
+		label(prompt,Rect2(left,y-23,rect.end.x-left-8,25),17,DARK,TITLE)
+		label(goal,Rect2(left,y,rect.end.x-left-8,22),15,TEAL,BODY)
+		register("second",rect,null,prompt+" · "+goal)
 		return
 	var title := m.name_of(nb.cat)+"   ·   "+m.ticket(nb.number)
 	var detail := m.name_of(nb.guest.dish)
@@ -211,8 +229,14 @@ func _double() -> void:
 		urgent=nb.work.ms>=nb.work.low and not nb.work.waiting
 	elif s.shift.freshness():
 		var remaining := s.shift.time_left()
-		detail=("+12   ·   %.1f s"%(remaining/1000.0)) if remaining>=0 else tr2("Hết thưởng khay đôi","Bonus expired")
-		urgent=remaining<5500
+		if peak:
+			remaining=CounterData.peak_ms(day)-s.shift.double_time
+			detail=tr2("Cao điểm +%d · %.1f s","Peak +%d · %.1f s")%[CounterData.peak_tip(day),ceilf(remaining*.01)*.1]
+		elif remaining>=0:
+			detail=tr2("Khay đôi +%d · %.1f s","Pair +%d · %.1f s")%[CounterData.BONUS,ceilf(remaining*.01)*.1]
+		else:
+			detail=tr2("Hết thưởng khay đôi","Bonus expired")
+		urgent=remaining>=0 and remaining<5500
 	elif nb.phase=="pass":
 		detail=tr2("Đã đặt khay","Tray parked")
 	box(rect,RED if urgent else TEAL,16,CREAM,2,2)

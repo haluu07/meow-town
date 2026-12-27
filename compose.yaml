@@ -47,6 +47,7 @@ services:
         condition: service_healthy
     environment:
       MEOW_ORIGIN: "${MEOW_ORIGIN:-https://mew-town.qtech.ai.vn}"
+      MEOW_SHARED_PROXY: "${MEOW_SHARED_PROXY:-0}"
     volumes:
       - socket:/var/run/postgresql:ro
     networks: [backend]

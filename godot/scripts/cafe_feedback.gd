@@ -4,13 +4,15 @@ extends CafePaint
 ## without repeating any of the customer's requested measurements.
 func _draw() -> void:
 	if not s:return
-	if s.book=="" and s.entered:
+	# The dining room owns its own header and footer. A floating notice
+	# crosses the guests' faces and the path of the tray on short screens.
+	if s.book=="" and s.entered and not s.in_room:
 		if s.shift.room.closing==0:
 			if t.needs_help() and t.phase in ["stock","make"]:
 				_portion_hint()
 			elif t.phase=="stock" and not t.extra_needed.is_empty():
 				_restock()
-		if s.ttl>0 and (s.shift.room.closing!=0 or s.in_room):
+		if s.ttl>0 and s.shift.room.closing!=0:
 			var y:=h*.56 if s.shift.room.closing==1 else h*.35
 			badge(s.notice,Vector2(w*.5,y),19,TEAL if s.positive else RED,CREAM,minf(w-28,640))
 	if s.entered and s.first_help and not s.motion.closing and not s.held and s.focus<0:
@@ -19,6 +21,9 @@ func _draw() -> void:
 	_cursor()
 
 func _teach() -> void:
+	# A utensil has a gesture guide of its own. An outline around the
+	# invisible input rectangle looks like another action button.
+	if s.preparing and s.book=="":return
 	var key:=s.lessons.button(s)
 	if key=="" or t.needs_help() or s.wipe_table!=0 or s.walk_to!="":return
 	# The same registered target receives input. This outline never owns taps.
@@ -55,6 +60,7 @@ func _cursor() -> void:
 	var a:=s.hit(s.hovered)
 	if a.is_empty() or a.key=="shield":mouse_default_cursor_shape=CURSOR_ARROW
 	elif a.key=="ink":mouse_default_cursor_shape=CURSOR_CROSS
+	elif a.key in ["dose","handle","swipe"]:mouse_default_cursor_shape=CURSOR_DRAG
 	else:mouse_default_cursor_shape=CURSOR_POINTING_HAND
 	var parent:=get_parent_control()
 	if parent:parent.mouse_default_cursor_shape=mouse_default_cursor_shape

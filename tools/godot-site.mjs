@@ -4,6 +4,14 @@ import {createHash} from 'node:crypto'
 import {brotliCompressSync,brotliDecompressSync,constants} from 'node:zlib'
 import {readFile, readdir, lstat, mkdir, writeFile} from 'node:fs/promises'
 import {resolve} from 'node:path'
+
+// Leave a running browser journey on its own immutable candidate when
+// staging the next export. Only a sibling folder under tmp/vercel is allowed.
+export function stageName(){
+  const name=process.env.MEOW_STAGE||'meow-town-hem-nho'
+  if(!/^[a-z0-9][a-z0-9-]{1,39}$/.test(name))throw Error('Invalid MEOW_STAGE')
+  return name
+}
 const audioNames='alley bell blend clack clink ice lock meow mill page pop pour pump scoop shake steam stream'.split(' ')
 const engine = ['index.js','index.wasm','index.audio.position.worklet.js','index.audio.worklet.js']
 const artwork = ['index.png','index.icon.png','index.apple-touch-icon.png']

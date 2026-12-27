@@ -62,29 +62,66 @@ a{color:#50291d;background:#ffbf45}
   </main>
 </div>
 <script>
-// A few embedded browsers can decode MP3 but have no Web Audio driver.
-// On those engines use regular HTTP media URLs with byte-range support.
-window.meowTownMedia=null
-if (!window.AudioContext && !window.webkitAudioContext) {
-  window.meowTownMedia=(()=>{
-    const audio=Array.from({length:6},()=>new Audio())
+// The Web export sends both touchend and touchcancel to the engine as
+// a release. Keep the difference until that release reaches the game,
+// including when the browser reuses an identifier within one frame.
+window.meowTownTouches=(()=>{
+    const canvas=document.getElementById('canvas')
+    const ends=[]
+    function record(event){
+      for(const touch of event.changedTouches){
+        ends.push({id:touch.identifier|0,canceled:event.type==='touchcancel'})
+      }
+      // A browser may deliver events before the engine starts or after exit.
+      if(ends.length>64)ends.splice(0,ends.length-64)
+    }
+    const options={capture:true,passive:true}
+    return {
+      start(){
+        ends.length=0
+        canvas.addEventListener('touchend',record,options)
+        canvas.addEventListener('touchcancel',record,options)
+      },
+      finish(id){
+        const index=ends.findIndex(end=>end.id===id)
+        return index>=0&&ends.splice(index,1)[0].canceled
+      }
+    }
+})()
+// Stream the long track from the versioned HTTP URL. Decoding a whole song
+// into Web Audio samples in the first input handler blocks the game thread.
+window.meowTownMedia=(()=>{
+    const useEffects=!window.AudioContext&&!window.webkitAudioContext
+    const audio=Array.from({length:useEffects?6:1},()=>new Audio())
+    const song=audio[0]
+    song.preload='none'
+    song.loop=true
+    song.volume=.21
     const source=id=>new URL("sound/"+id+".mp3",document.baseURI).href
-    let requested=false
+    let requested=false,retryAt=0
     const start=player=>{
       const play=player.play()
       if(play)play.catch(error=>{
-        if(!['AbortError','NotAllowedError'].includes(error.name))console.warn('Audio unavailable',error.name)
+        if(!['AbortError','NotAllowedError'].includes(error.name)&&player===song){
+          retryAt=performance.now()+5000
+        }
       })
     }
     const resume=()=>{
-      if(requested&&!document.hidden&&audio[0].paused)start(audio[0])
+      if(!requested||document.hidden||!song.paused||performance.now()<retryAt)return
+      if(!song.src||song.error)song.src=source('alley')
+      start(song)
     }
     const mute=()=>audio.forEach(voice=>voice.pause())
-    document.addEventListener('visibilitychange',()=>document.hidden?mute():resume())
-    document.addEventListener('pointerup',resume)
-    document.addEventListener('keyup',resume)
+    const visible=()=>document.hidden?mute():resume()
+    // Some touch browsers only allow playback on a trusted release event.
+    const gestures=['pointerup','touchend','keyup']
+    document.addEventListener('visibilitychange',visible)
+    for(const name of gestures)document.addEventListener(name,resume,{passive:true})
     window.addEventListener('pagehide',mute)
+    window.addEventListener('pageshow',resume)
     return {
+      useEffects,
       sound(channel,id,level,speed,offset){
         if(document.hidden)return
         const player=audio[channel]
@@ -97,30 +134,26 @@ if (!window.AudioContext && !window.webkitAudioContext) {
       },
       music(enabled,paused){
         requested=enabled&&!paused
-        const song=audio[0]
-        if(!enabled||paused){
+        if(!requested){
           song.pause()
-          if(!enabled&&song.src)song.currentTime=0
-        }else{
-          if(!song.src){
-            song.src=source('alley')
-            song.loop=true
-            song.volume=.21
+          if(!enabled&&song.src){
+            song.currentTime=0
+            retryAt=0
           }
-          resume()
-        }
+        }else resume()
       },
       stop(channel){audio[channel].pause()},
       dispose(){
         requested=false
         mute()
-        audio.forEach(voice=>voice.removeAttribute('src'))
-        document.removeEventListener('pointerup',resume)
-        document.removeEventListener('keyup',resume)
+        audio.forEach(voice=>{voice.removeAttribute('src');voice.load()})
+        for(const name of gestures)document.removeEventListener(name,resume)
+        document.removeEventListener('visibilitychange',visible)
+        window.removeEventListener('pagehide',mute)
+        window.removeEventListener('pageshow',resume)
       }
     }
-  })()
-}
+})()
 </script>
 <script src="$GODOT_URL"></script>
 <script>
@@ -184,7 +217,37 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
       failed('Máy này còn thiếu '+missing.join(', ')+'. Hãy thử trình duyệt khác hoặc chơi bản nhẹ với tiến độ riêng.')
       return
     }
+    // Gate only this engine's Emscripten ticks. Waiting inside WebAssembly
+    // until the next 60/30 Hz deadline otherwise occupies the input thread.
+    // Preserve the engine limiter on templates without the module hook.
+    function installFrameGate(engine){
+      const configure=engine.config?.getModuleConfig
+      if(typeof configure!=='function')return
+      engine.config.getModuleConfig=function(...args){
+        const settings=configure.apply(this,args)
+        if(!settings||settings.preMainLoop!=null||!Object.isExtensible(settings))return settings
+        let interval=0,next=null,last=null
+        window.meowTownFrames={pace(fps){
+          interval=1000/(fps===30?30:60)
+          last=next=null
+        }}
+        settings.preMainLoop=()=>{
+          if(!interval)return true
+          // All callbacks in a display frame share the same timestamp.
+          const now=document.timeline?.currentTime??performance.now()
+          // If one frame was late, don't run two heavy frames back to back.
+          // Preserve fractional deadlines (e.g. 90/144Hz), discard any
+          // accumulated debt after a stall or a suspended tab.
+          if(last!==null&&now>=last&&(now-last<interval*.46||now+.9<next))return false
+          next=(next!==null&&now>=last&&now-next<interval?next:now)+interval
+          last=now
+          return true
+        }
+        return settings
+      }
+    }
     const engine=new Engine(GODOT_CONFIG)
+    installFrameGate(engine)
     Promise.resolve(window.meowCloud?.ready).then(()=>engine.startGame({onProgress:update})).then(()=>{
       finish()
       requestAnimationFrame(()=>el('status')?.remove())

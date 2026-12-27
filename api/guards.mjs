@@ -2,7 +2,7 @@ import {createHash, randomBytes, scrypt, timingSafeEqual} from 'node:crypto'
 import {promisify} from 'node:util'
 
 export class Problem extends Error {
-  constructor(status,code){super(code);this.status=status}
+  constructor(status,code,retryAfter=0){super(code);this.status=status;this.retryAfter=retryAfter}
 }
 export function requireThat(condition,status=400,code='input'){
   if(!condition)throw new Problem(status,code)
@@ -43,18 +43,31 @@ export async function matches(password,stored){
   return version==='scrypt1'&&wanted.length===got.length&&timingSafeEqual(wanted,got)&&!!stored
 }
 
-// Bounded fixed-window counters. The reverse proxy also caps request sizes.
+// Keep peer, login and save counters independent, including on a shared gateway.
 const quotas=new Map()
+function remember(id,value){
+  if(quotas.size>=30000&&!quotas.has(id))quotas.delete(quotas.keys().next().value)
+  quotas.set(id,value)
+  return value
+}
 export function limit(group,key,maximum,windowMs){
   const now=Date.now()
   const id=group+':'+key
   let count=quotas.get(id)
   if(!count||count.until<=now){
-    if(quotas.size>=30000)quotas.delete(quotas.keys().next().value)
-    count={total:0,until:now+windowMs}
-    quotas.set(id,count)
+    count=remember(id,{total:0,until:now+windowMs})
   }
-  requireThat(++count.total<=maximum,429,'limited')
+  if(++count.total>maximum)throw new Problem(429,'limited',Math.ceil((count.until-now)/1000))
+}
+// A full burst is accepted immediately. Each elapsed period releases one
+// more place, even under continuous traffic. Denials do not extend the wait.
+export function burst(group,key,capacity,periodMs){
+  const now=Date.now()
+  const id='burst:'+group+':'+key
+  const next=Math.max(now,quotas.get(id)?.until||0)
+  const wait=next-now-(capacity-1)*periodMs
+  if(wait>0)throw new Problem(429,'limited',Math.ceil(wait/1000))
+  remember(id,{until:next+periodMs})
 }
 export function expireLimits(){
   const now=Date.now()

@@ -2,6 +2,7 @@ class_name CafePaint
 extends Control
 ## Shared hand-drawn controls. All coordinates are in logical game pixels.
 const TITLE: Font = preload("res://fonts/HemNho.ttf")
+const ROUND_MASK: Texture2D = preload("res://kit/round-mask.svg")
 const BODY: Font = preload("res://fonts/HemViet.ttf")
 const CREAM := Color("#fff5d9")
 const PAPER := Color("#fffbea")
@@ -63,9 +64,13 @@ func xform(p: Vector2, scale_by: float=1.0, angle: float=0.0) -> Transform2D:
 	return Transform2D(angle,Vector2.ONE*scale_by,0.0,p)
 
 func box(rect: Rect2, fill: Color, radius: int=16, line: Color=Color.TRANSPARENT, stroke: int=0, depth: int=0) -> void:
-	var k := hash([fill,radius,line,stroke,depth])
-	if not s.styles.has(k):
-		var skin := StyleBoxFlat.new()
+	# An animated pulse has infinitely many float values but only 256 visible
+	# alpha levels. Depth is an offset, independent of the shape's material.
+	var k:=Vector4i(fill.to_rgba32(),line.to_rgba32(),radius,stroke)
+	var skin: StyleBoxFlat=s.styles.get(k)
+	if not skin:
+		if s.styles.size()>=512:s.styles.clear()
+		skin=StyleBoxFlat.new()
 		skin.bg_color = fill
 		skin.set_corner_radius_all(radius)
 		skin.set_border_width_all(stroke)
@@ -76,14 +81,24 @@ func box(rect: Rect2, fill: Color, radius: int=16, line: Color=Color.TRANSPARENT
 	if depth>0:
 		box(Rect2(rect.position+Vector2(0,depth+3),rect.size),SOFT,radius)
 		box(Rect2(rect.position+Vector2(0,depth),rect.size),line if stroke>0 else COCOA,radius)
-	draw_style_box(s.styles[k],rect)
+	draw_style_box(skin,rect)
 
 func center(p: Vector2, width: float, height: float) -> Rect2:
 	var span := Vector2(width,height)
 	return Rect2(p-span*0.5,span)
 
+## A padded, mipmapped coverage mask lets neighbouring fills share a single
+## 2D batch. Keep native arcs for outlined ellipses and very large surfaces.
+func soft_dot(p: Vector2, radius: float, color: Color) -> void:
+	var r:=radius*(64.0/62.0)
+	draw_texture_rect(ROUND_MASK,Rect2(p.x-r,p.y-r,r*2,r*2),false,color)
+
 func ellipse(p: Vector2, rx: float, ry: float, c: Color, thickness: float=-1) -> void:
 	if rx<.01 or ry<.01 or c.a<=0:return
+	if thickness<0 and maxf(rx,ry)<=130:
+		var extents:=Vector2(rx,ry)*(64.0/62.0)
+		draw_texture_rect(ROUND_MASK,Rect2(p-extents,extents*2.0),false,c)
+		return
 	draw_set_transform_matrix(base*Transform2D(0,Vector2(1,ry/rx),0,p))
 	draw_circle(Vector2.ZERO,rx,c,thickness<0,thickness,true)
 	draw_set_transform_matrix(base)
@@ -154,6 +169,13 @@ func kit(id: String, p: Vector2, factor: float=1.0, angle: float=0.0, tint: Colo
 	draw_set_transform_matrix(base*mat)
 	draw_texture_rect(s.part(id),Rect2(a[0],a[1],a[2],a[3]),false,tint)
 	draw_set_transform_matrix(base)
+
+func photo_mark(at: Vector2) -> void:
+	box(center(at,31,22),TEAL,5)
+	box(center(at-Vector2(0,11),14,7),TEAL,3)
+	draw_circle(at,7,CREAM,true,-1,true)
+	draw_circle(at,4,TEAL,true,-1,true)
+	draw_circle(at+Vector2(11,-6),1.6,SUN,true,-1,true)
 
 func tick_mark(p: Vector2, radius: float, color: Color=WHITE) -> void:
 	draw_polyline(PackedVector2Array([p+Vector2(-.61,.04)*radius,p+Vector2(-.16,.43)*radius,p+Vector2(.64,-.49)*radius]),color,radius*.28,true)
@@ -236,49 +258,65 @@ func foam(lines: Array, p: Vector2, radius: float, guide: bool=false, tilt: floa
 		draw_circle(points[0],pen*.5,WHITE,true,-1,true)
 		draw_circle(points[-1],pen*.5,WHITE,true,-1,true)
 
-# Pixel-space milk centres and inset radii for the four serving sprites.
-# The circular drawing surface belongs exclusively to the drawing bench.
-const MILK := {
-	"heart-latte": Vector4(212,77,147,51),
-	"warm-matcha": Vector4(239,100,191,63),
-	"oat-latte": Vector4(193,83,151,53),
-	"vanilla-latte": Vector4(190,82,150,53)
-}
+func steam(p: Vector2, k: float=1.0) -> void:
+	for n in range(3):
+		var a := fmod(s.timer*.47+n*.32,1.0)
+		var line := PackedVector2Array()
+		for i in range(7):
+			line.append(p+Vector2(17*(n-1)+6*sin(i*.74+a*TAU),-a*43-i*4)*k)
+		draw_polyline(line,Color(1,.97,.85,sin(a*PI)*.70),4.5*k,true)
 
-func dish_texture(id: String) -> Texture2D:
-	return s.icon(("service-" if MILK.has(id) else "")+id)
+# A negative number is the house recipe in practice. A replacement keeps
+# the original ticket number but drops the original guest's preferences.
+func finished_drink(id: String,number: int) -> DrinkGlass:
+	var key:=str(number)+"/"+id
+	var glass: DrinkGlass=s.drinks.get(key)
+	if glass==null:
+		glass=DrinkGlass.new()
+		glass.finish(m.served_tasks(number,id),m.data.barMenu[id])
+		if s.drinks.size()>=32:s.drinks.erase(s.drinks.keys()[0])
+		s.drinks[key]=glass
+	return glass
 
-func dish(id: String, lines: Array, p: Vector2, side: float) -> void:
-	var texture_px := dish_texture(id)
-	var src := texture_px.get_size()
-	var ratio := side/maxf(src.x,src.y)
-	var prev := base
-	var top_left := p-src*ratio*.5
-	set_space(prev*xform(top_left,ratio))
-	draw_texture(texture_px,Vector2.ZERO)
-	if MILK.has(id) and not lines.is_empty():
-		var rim: Vector4 = MILK[id]
-		# Project the path into the oval, keeping the milk line legible at
-		# tray scale. The inset includes the pen radius even at the edges.
-		foam(lines,Vector2(rim.x,rim.y),rim.z,false,rim.w/rim.z)
-	set_space(prev)
+func dish(id: String,lines: Array,p: Vector2,side: float,number: int=-1) -> Rect2:
+	if m.data.barMenu[id].zone=="oven":
+		var src:=s.icon(id).get_size()
+		var rect:=Rect2(Vector2.ZERO,src*(side/maxf(src.x,src.y)))
+		rect.position=p-rect.size*.5
+		picture(id,rect)
+		return rect
+	var glass:=finished_drink(id,number)
+	var k:=glass.scale_for(side)
+	return glass.present(self,lines,p-glass.bounds.get_center()*k,k,false)
 
-# The base rests on the tray irrespective of topping height or handle width.
-func serve_dish(id: String, lines: Array, contact: Vector2, span: float) -> void:
-	var source := dish_texture(id).get_size()
-	var dim := source*(span/maxf(source.x,source.y))
-	var plate: bool = m.data.barMenu[id].zone=="oven" or id in ["heart-latte","black"]
-	var body_x := .5
-	if MILK.has(id):body_x = MILK[id].x/source.x
-	elif id=="black":body_x=.448
-	elif id=="mocha":body_x=.392
-	elif id in ["lime-tea","orange-espresso","oat-matcha","pineapple-jasmine","melon-soda"]:body_x=.456
-	var rx := dim.x*(.44 if plate else .27)
-	var ry := dim.x*(.087 if plate else .06)
-	var bottom := contact+Vector2(0,ry*.86)
-	ellipse(contact+Vector2(1,1),rx+3,ry+1,Color("#7c3a1740"))
-	ellipse(contact,rx,ry,Color("#60260678"))
-	dish(id,lines,bottom+Vector2((.5-body_x)*dim.x,-dim.y*.5),span)
+# The contact point stays under the centre of the foot, independently of
+# garnish, milk art, handle, screen zoom or the order currently in progress.
+func _contact_shadow(contact: Vector2,rx: float,ry: float) -> void:
+	# Keep the darkest part directly below the foot even on enlarged bills.
+	ellipse(contact+Vector2(2,1),rx+3,ry+1,Color("#7c3a1726"))
+	ellipse(contact,rx*.88,ry*.81,Color("#6d301945"))
+	ellipse(contact,rx*.70,ry*.56,Color("#55220e4c"))
+
+func serve_dish(id: String,lines: Array,contact: Vector2,span: float,number: int,used: bool=false) -> Rect2:
+	if m.data.barMenu[id].zone!="oven":
+		var glass:=finished_drink(id,number)
+		var k:=glass.scale_for(span)
+		var mug:=glass.serving.kind=="mug"
+		var rx:=(76 if mug else 54)*k
+		var ry:=(15 if mug else 12)*k
+		_contact_shadow(contact,rx,ry)
+		# Use the rendered pixel grid so a latte in motion preserves the same
+		# one-pixel stroke weight on a 320px phone as at the table.
+		var origin:=contact-Vector2(0,glass.foot()-5)*k
+		var screen:=get_global_transform_with_canvas()*base
+		origin=screen.affine_inverse()*(screen.origin.round()+screen.basis_xform(origin).round())
+		return glass.present(self,lines,origin,k,used)
+	var src:=s.icon(id).get_size()
+	var dim:=src*(span/maxf(src.x,src.y))
+	var rx:=dim.x*.44
+	var ry:=dim.x*.087
+	_contact_shadow(contact,rx,ry)
+	return dish(id,lines,contact+Vector2(0,ry*.86-dim.y*.5),span)
 
 func weather(rect: Rect2) -> void:
 	if s.shift.room.weather()!="rain":return

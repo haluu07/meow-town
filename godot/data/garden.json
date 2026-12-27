@@ -146,7 +146,7 @@
     "chillshot": ["Để espresso bớt nóng","Cool the espresso briefly"],
     "hotcup": ["Làm ấm tách","Warm the cup"],
     "wipe_rim": ["Lau sạch vành tay pha","Wipe the basket rim"],
-    "tea_filter": ["Nhấc túi lọc ra","Remove infuser"]
+    "tea_filter": ["Nhấc rây trà ra","Remove infuser"]
   },
   "extra": {
     "kumquat-oolong": {
@@ -237,7 +237,7 @@
       "zone": "ice",
       "name": ["Thanh long sữa chua","Dragon fruit frost"],
       "price": 49,
-      "color": "#f7ddee"
+      "color": "#fff9f1"
     },
     "melon-ice": {
       "zone": "ice",

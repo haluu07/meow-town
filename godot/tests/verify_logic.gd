@@ -17,6 +17,7 @@ func _ready() -> void:
 	_slips()
 	_turnover()
 	_double()
+	_peak_hours()
 	_mistakes()
 	_second_miss()
 	_dining()
@@ -320,6 +321,127 @@ func _double() -> void:
 		_check(_copy(s),"receipt pair")
 		_until(s,3,"till")
 		_check(s.served==3 and s.current.number==3 and _copy(s),"single payment on both trays")
+
+func _reach_offer(s: CafeShift, d: int) -> bool:
+	for i in range(6000):
+		if s.room.day==d and s.offer():return true
+		if _act(s)=="invalid" or s.room.day>d:break
+	_check(false,"reach peak offer on day "+str(d))
+	return false
+
+func _branch(s: CafeShift) -> CafeShift:
+	var other:=CafeShift.new(menu)
+	_check(other.restore(JSON.parse_string(JSON.stringify(s.pack()))),"resume same shift "+str(s.current.number)+" "+s.current.phase)
+	return other
+
+func _wrong_handoff(s: CafeShift) -> void:
+	var n:=s.current.number
+	if s.current.table>0:
+		_check(s.attempt("deliver",2 if s.current.table==1 else 1)=="wrong_table","wrong peak table")
+	else:
+		var wrong:int=menu.waiting(n).filter(func(i: int)->bool:return i!=n)[0]
+		_check(s.attempt("hand",wrong)=="wrong_guest","wrong peak customer")
+	_check(s.current.stars()<3 and s.pending_tip()==0 and _copy(s),"missed handoff cancels tip")
+
+func _peak_hours() -> void:
+	var s:=CafeShift.new(menu)
+	for spec: Array in [[1,0,0],[2,0,0],[3,18000,18],[4,18000,18],[5,15000,22],[7,15000,22],[8,12000,26],[12,12000,26]]:
+		var day:int=spec[0]
+		var limit:int=spec[1]
+		var reward:int=spec[2]
+		_check(CounterData.peak_ms(day)==limit and CounterData.peak_tip(day)==reward,"peak tiers")
+		if not _reach_offer(s,day):return
+		var n:=s.current.number
+		_check(s.room.peak_income==0 and s.peak_possible()==(day>=3),"no inherited tip or early challenge")
+		if day<=2:
+			var legacy:=s.pack().duplicate(true)
+			legacy.room.erase("peak_income")
+			_check(CafeShift.new(menu).restore(legacy),"legacy v3 room without tip total")
+			continue
+		if day==3:
+			var short:=_branch(s)
+			for id: String in short.stock.requirements(n+1):short.stock.remaining[id]=0
+			short.sequence+=1
+			_check(short.offer() and not short.peak_possible(),"insufficient supplies hide challenge, not second order")
+			_check(short.attempt("second")=="second" and not short.peak_possible(),"no false peak notice for missing stock")
+			_until(short,n+1,"talk")
+			_check(short.attempt("recommend",short.current.guest.dish)=="sold_out" and not short.peak_possible(),"no challenge on sold-out order")
+			_check(short.attempt("express")=="express" and not short.peak_possible(),"rush supply cannot make a perfect pair")
+		_check(s.attempt("second")=="second","take optional pair")
+		_until(s,n+1,"walk")
+		if day%2==0:_check(s.attempt("swap")=="swapped","prepare in either order")
+		var a:=s.current.number
+		var b:=s.partner.number
+		_until(s,a,"make")
+		while s.current.active_index<s.current.jobs.size()-1:
+			if _act(s)=="invalid":
+				_check(false,"prepare all but the final task")
+				return
+		_check(s.attempt("swap")=="swapped","leave the final task for later")
+		_until(s,b,"carry")
+		s.tick(.2,false,false,true)
+		_check(s.freshness() and s.double_time==0 and s.peak_possible(),"start on first dish, ignore locked animation")
+		_check(_act(s)=="stored","first tray parked")
+		_until(s,a,"carry")
+		_check(s.double_time<=limit,"perfect route is achievable")
+		for tick in range(74):
+			if s.double_time>=limit:break
+			s.tick(minf(250,limit-s.double_time)*.001,false)
+		_check(s.double_time==limit and s.peak_possible(),"exact boundary eligible")
+		var late:=_branch(s)
+		late.tick(.0002,false)
+		_check(not late.peak_possible() and late.pack().double_time==limit+1,"a fraction beyond the peak limit stays late")
+		late=_branch(late)
+		_until(late,n+1,"receipt")
+		_check(late.history[1].bonus==12 and not late.history[1].has("peak_ms") and not late.history[0].has("tip") and late.room.peak_income==0 and _copy(late),"keep ordinary bonus after missing peak time")
+		_check(_act(s)=="together" and not s.freshness() and s.current.number==n,"two trays freeze clock and preserve order")
+		s.tick(.2,false)
+		_check(s.double_time==limit and _copy(s),"no delivery time charged")
+		var wrong:=_branch(s)
+		_wrong_handoff(wrong)
+		_until(wrong,n+1,"receipt")
+		_check(wrong.history[1].bonus==12 and not wrong.history[1].has("peak_ms") and wrong.room.peak_income==0 and _copy(wrong),"wrong first guest")
+		_until(s,n,"receipt")
+		_check(s.history[0].get("peak_ms")==limit and s.room.peak_income==0 and s.history[0].bonus==12,"first sale pays ordinary bonus only")
+		if not s.history[0].has("peak_ms"):return
+		var forged:=s.pack().duplicate(true)
+		forged.history[0].peak_ms-=1
+		_check(not CafeShift.new(menu).restore(forged),"reject mismatching peak timestamp")
+		s=_branch(s)
+		_check(_act(s)=="next" and s.pending_tip()==reward,"tip conditional on second delivery")
+		wrong=_branch(s)
+		_wrong_handoff(wrong)
+		_until(wrong,n+1,"receipt")
+		_check(wrong.room.peak_income==0 and not wrong.history[0].has("tip") and _copy(wrong),"wrong second guest")
+		s=_branch(s)
+		var before:=s.coins
+		var income:=s.room.day_income
+		_until(s,n+1,"receipt")
+		var bill:Dictionary=s.history[0]
+		_check(bill.get("tip")==reward and bill.bonus==0 and s.room.peak_income==reward,"single peak payment")
+		_check(before+bill.coins-bill.fee==s.coins and s.room.day_income==income+bill.coins and _copy(s),"tip included in cash and sales once")
+		var paid:=s.coins
+		_check(s.attempt("hand",n+1)=="invalid" and s.attempt("arrive")=="invalid" and s.pending_tip()==0 and s.coins==paid,"no duplicate payout")
+		forged=s.pack().duplicate(true)
+		forged.history[1].erase("peak_ms")
+		_check(not CafeShift.new(menu).restore(forged),"orphan tip rejected")
+		forged=s.pack().duplicate(true)
+		forged.room.peak_income=0
+		_check(not CafeShift.new(menu).restore(forged),"tip total matches today's payments")
+		if day==3:
+			for step in range(3000):
+				if s.room.day==4:break
+				_check(_act(s)!="invalid","settling peak day")
+			_check(s.room.day==4 and s.room.peak_income==0 and s.room.yesterday.get("peak_income")==reward and _copy(s),"no additional payment overnight")
+		if day==5:
+			var start:=_branch(s)
+			for step in range(5000):
+				if s.served==n+31:break
+				_check(_act(s)!="invalid","prior day peak rollover")
+			_check(s.history.size()==30 and s.history.back().has("tip") and _copy(s),"oldest receipt need not retain previous tray")
+			_until(s,n+31,"receipt")
+			_check(not s.history.back().has("tip") and _copy(s),"pair drops out of the ledger")
+			s=start
 
 func _mistakes() -> void:
 	var s := CafeShift.new(menu)

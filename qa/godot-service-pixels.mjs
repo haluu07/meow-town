@@ -6,6 +6,8 @@ import {readFile,writeFile} from 'node:fs/promises'
 import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 const modes=process.argv.length>2?process.argv.slice(2):['desktop','portrait','landscape']
+const recipes=Object.assign({},...await Promise.all(['kitchen','garden'].map(async name=>
+  JSON.parse(await readFile(resolve('godot/data',name+'.json'),'utf8')).recipes)))
 const summary=[]
 for(const mode of modes){
   assert.match(mode,/^[a-z]+$/)
@@ -15,6 +17,10 @@ for(const mode of modes){
   const unique=new Set()
   const rows=[]
   for(const id of dishes){
+    const vessel=recipes[id].at(-1).vessel
+    // The glazed front of a mug is still there after the customer drinks.
+    // Sample its milk surface, the body above the dregs, or the cake.
+    const [half,minY,maxY]=({mug:[16,-46,-32],cup:[12,-46,-15],plate:[10,-25,0]})[vessel]
     const [x,y,k]=zones[id+'-table']
     const images=await Promise.all(['carry','serve','table','used'].map(async key=>{
       const file=id+'-'+key
@@ -39,7 +45,7 @@ for(const mode of modes){
       compared++
       if(serve[p]!==table[p]||serve[p+1]!==table[p+1]||serve[p+2]!==table[p+2])displaced++
       pixels.push(table[p],table[p+1],table[p+2])
-      if(Math.abs(dx)>10||dy< -25||dy>0)continue
+      if(Math.abs(dx)>half||dy<minY||dy>maxY)continue
       core++
       for(let c=0;c<3;c++){
         inMotion+=Math.abs(carry[p+c]-table[p+c])

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
-import {credentials,hashPassword,matches,digest,token,limit,validateSave} from '../guards.mjs'
+import {credentials,hashPassword,matches,digest,token,limit,burst,expireLimits,validateSave} from '../guards.mjs'
 
 const first=JSON.parse(await readFile(new URL('../../qa/fixtures/day-one.json',import.meta.url),'utf8'))
 test('account names and password length are checked before password hashing',()=>{
@@ -33,6 +33,27 @@ test('account, operation and request quotas stay separate',()=>{
   assert.throws(()=>limit('access',key,1,10000),{status:429})
   limit('save',key,1,10000)
   limit('access',token(),1,10000)
+})
+test('shared gateway admits bursts, then replenishes gradually with precise waits',t=>{
+  t.mock.timers.enable({apis:['Date'],now:20000})
+  const key=token()
+  const admit=()=>burst('register',key,3,2000)
+  for(let i=0;i<3;i++)admit()
+  assert.throws(admit,{status:429,retryAfter:2})
+  burst('register',token(),3,2000)
+  burst('access',key,3,2000)
+  t.mock.timers.tick(1100)
+  expireLimits()
+  assert.throws(admit,{status:429,retryAfter:1})
+  t.mock.timers.tick(900)
+  admit()
+  assert.throws(admit,{status:429,retryAfter:2})
+  t.mock.timers.tick(6000)
+  expireLimits()
+  for(let i=0;i<3;i++)admit()
+  assert.throws(admit,{status:429,retryAfter:2})
+  limit('ordinary',key,1,600000)
+  assert.throws(()=>limit('ordinary',key,1,600000),{status:429,retryAfter:600})
 })
 test('first order is valid only for the main edition',()=>{
   const encode=shift=>JSON.stringify({...first,shift:{...first.shift,...shift}})

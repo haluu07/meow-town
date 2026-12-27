@@ -6,6 +6,11 @@ const Paint=preload("res://scripts/prep_paint.gd")
 const Cups=preload("res://scripts/drink_glass.gd")
 const Coffee=preload("res://scripts/coffee_counter.gd")
 const Oven=preload("res://scripts/pastry_counter.gd")
+const PRESENT_SETTLED:=.47
+const MAT_CONTACT:=208.0
+# Leave at least 20 stage units of air between the tallest topping and
+# the lowest smile, including the cat's idle bob. A hot mug stays larger.
+const TOP_LIMIT:=-78.0
 var work: RecipeStep
 var pose:=PrepPose.new()
 var contents:=Cups.new()
@@ -13,11 +18,17 @@ var scene:=Transform2D.IDENTITY
 var tap_point:=Vector2.ZERO
 
 func paint_counter(r: Rect2) -> void:
-	pose.resolve(s,work)
 	var p:=pose
-	if p.kind in PrepPose.CUPS or p.kind=="mug":
-		contents.resolve(t,p)
-		p.seat_in_glass(contents.level)
+	var presenting:=s.motion.action=="present"
+	var glass: DrinkGlass
+	if presenting:
+		glass=finished_drink(t.guest.dish,int(s.recipe_sale.get("n",-1)) if t.phase=="make" else t.number)
+		_present_pose(p,glass,s.motion.u)
+	else:
+		p.resolve(s,work)
+		if p.kind in PrepPose.CUPS or p.kind=="mug":
+			contents.resolve(t,p)
+			p.seat_in_glass(contents.level)
 	var zoom:=minf(r.size.y/574.0,r.size.x/606.0)
 	var origin:=Vector2(r.get_center().x,r.position.y+zoom*295+(r.size.y-574*zoom)*.5)
 	var table_y:=origin.y+zoom*52
@@ -36,22 +47,69 @@ func paint_counter(r: Rect2) -> void:
 	draw_line(Vector2(0,table_y+4),Vector2(w,table_y+4),Color("#ffda8d"),4)
 	set_space(scene)
 	kit("mat",Vector2(0,185),1.12)
-	var shadow_pos:=Vector2(p.now.x,201)
+	var shadow_pos:=Vector2(p.now.x,MAT_CONTACT if presenting else 201)
 	if p.job=="chillshot":shadow_pos.x=p.tip.x
 	var shadow_alpha:=.27
 	if p.job in RecipeStep.BATHS:
 		var height:=p.now.y if p.job=="cool" else p.tip.y-78
 		shadow_alpha*=smoothstep(5,120,height)*(1.0-p.bath_depth)
 	if p.job=="shake":shadow_alpha*=smoothstep(68,193,p.now.y)
-	ellipse(shadow_pos,49 if p.job=="chillshot" else 126,18,Color("#532711",shadow_alpha))
+	ellipse(shadow_pos,49 if p.job=="chillshot" else (102 if presenting else 126),18,Color("#532711",shadow_alpha))
 	arm(-1,p.left)
 	arm(1,p.right)
-	_station(p)
-	_implement(p)
+	if presenting:
+		glass.present(self,t.art,p.now,p.stage.x.length(),false,s.motion.u)
+		_glints(p,s.motion.u)
+	else:
+		_station(p)
+		_implement(p)
 	glove(-1,p.left,.98,.09+tilt,p.glove_l)
 	glove(1,p.right,.98,-.12+tilt+clampf(p.tool.get_rotation(),-.7,.7)*.19,p.glove_r)
 	tap_point=scene*p.now
 	set_space(Transform2D.IDENTITY)
+
+func _present_pose(p: PrepPose,glass: DrinkGlass,u: float) -> void:
+	var mug: bool=work.step.vessel=="mug"
+	var ease:=smoothstep(0,PRESENT_SETTLED,u)
+	# The contact is the centre of the foot, not the lower edge of the
+	# artwork. The same reference is used on Mít's tray and the receipt.
+	var foot:=glass.foot()-5
+	var height:=foot-glass.bounds.position.y
+	var scale_to:=minf(1.6 if mug else 1.36,(MAT_CONTACT-TOP_LIMIT)/height)
+	var end:=Vector2(0,MAT_CONTACT-foot*scale_to)
+	var at:=Vector2(-30,187 if mug else 193).lerp(end,ease)
+	var factor:=lerpf(1.37 if mug else .96,scale_to,ease)
+	p.w=work
+	p.action="present"
+	p.job=work.job
+	p.kind=work.step.vessel
+	p.dish=t.guest.dish
+	p.clock=s.timer
+	p.stage=xform(at,factor)
+	var lift:=12.0*smoothstep(184,205,height)
+	p.chin=Vector2(lerpf(-55,0,ease),-27-(18+lift)*ease)
+	p.head=.034*sin(PI*ease)
+	p.left=Vector2(-136,137) if mug else Vector2(-92,154)
+	p.left=p.left.lerp(Vector2(-182 if mug else -135,160),ease)
+	p.right=Vector2(161,95).lerp(Vector2(162 if mug else 135,160),ease)
+	p.tool=Transform2D.IDENTITY
+	p.glove_l=false
+	p.glove_r=false
+
+func _glints(p: PrepPose,u: float) -> void:
+	for i in range(3):
+		var f:=PrepPose.range01(u,.17+i*.11,.66+i*.12)
+		if f<=0 or f>=1:continue
+		var center_at:=p.now+Vector2(1 if i==1 else -1,0)*(158 if p.kind=="mug" else 134)
+		center_at+=Vector2(-10*i,-114-36*(i%2)-34*f)
+		var k:=sin(PI*f)*(14 if i<2 else 9)
+		# Subpixel rays collapse onto the same vertex near the end of a flash.
+		if k<.55:continue
+		var rays:=PackedVector2Array()
+		for j in range(8):
+			rays.append(center_at+Vector2.UP.rotated(j*PI*.25)*k*(.26 if j%2 else 1.0))
+		draw_colored_polygon(rays,SUN)
+		ellipse(center_at,k*.41,k*.41,WHITE)
 
 func _station(p: PrepPose) -> void:
 	match p.kind:
@@ -72,7 +130,7 @@ func _tea(p: PrepPose) -> void:
 	var fill:=1.0 if ready or p.job=="steep" else (p.received if p.job=="water" else 0.0)
 	if p.job=="steep" and p.w.ms>p.w.high:liquid=liquid.darkened(.33)
 	if p.job=="cool":Paint.ice_bath(self,p,false)
-	if p.job=="tea_filter":kit("saucer",Vector2(150,174),.51)
+	if p.job=="tea_filter":kit("saucer",PrepPose.SAUCER,.51)
 	set_space(prev*p.stage)
 	kit("tea-glass",Vector2.ZERO)
 	var line:=lerpf(68,-25,fill)
@@ -139,7 +197,7 @@ func _tea(p: PrepPose) -> void:
 		Paint.sprite(self,"scoop",p.tool)
 		for i in range(14):
 			var start:=p.tip+Vector2(17*sin(i*2.4),-5-i%3*4)
-			var u:=PrepPose.range01(p.u,.22+i*.017,.60+i*.017)
+			var u:=PrepPose.range01(p.u,.39+i*.017,.60+i*.017)
 			if u>=1:continue
 			var to:=p.rim+Vector2(20*sin(i),0)
 			ellipse(Vector2(lerpf(start.x,to.x,u),lerpf(start.y,to.y,u*u)),5,2.8,Color("#6a6727") if i%3 else Color("#9d6728"))
@@ -152,19 +210,23 @@ func _implement(p: PrepPose) -> void:
 		"pinch":
 			if p.u<.69:
 				if p.job=="spice":Paint.piece(self,"cinnamon",p.tip,1.04,-.39)
-				else:Paint.piece(self,p.ingredient,p.tip,.96,-.44)
+				elif p.kind=="cup":
+					var angle:=lerp_angle(-.44,PrepPose.garnish_angle(p.ingredient),p.between(.15,.69))
+					Paint.piece(self,p.ingredient,p.tip,1.01*p.stage.x.length(),angle)
+				else:Paint.piece(self,p.ingredient,p.tip,.92,-.44)
 		"sieve":_sieve(p)
 		"roll":kit("roll",p.tip,.97)
 		"squeeze":_squeeze(p)
 		"bake_add":_bake_add(p)
 		"stir","masher","whisk","wire","knife","brush","spatula","fork","zester":
-			Paint.sprite(self,p.prop,p.tool)
+			if p.job=="trim":Paint.Fruit.knife(self,p)
+			else:Paint.sprite(self,p.prop,p.tool)
 			_contact(p)
 		_:
 			_source(p)
 
 func _source(p: PrepPose) -> void:
-	var fluid:=Paint.color(p.w.step,t.recipe)
+	var fluid:=contents.final_color if p.job in ["serve","decant"] else Paint.color(p.w.step,t.recipe)
 	var width:=8.0
 	var stream:=true
 	match p.prop:
@@ -275,6 +337,9 @@ func _spoon(p: PrepPose) -> void:
 			draw_polyline(edge,COCOA,4,true)
 			draw_polyline(edge,Color("#fff6cf"),1.8,true)
 		return
+	if p.job=="fruit":
+		_fruit_spoon(p)
+		return
 	if id=="ice":
 		kit("chill",p.hopper,.92)
 	elif id=="pearls":
@@ -315,7 +380,7 @@ func _spoon(p: PrepPose) -> void:
 	for j in range(n):
 		var window:=PrepPose.drop_window(j,n,false)
 		var a:=PrepPose.range01(u,window.x,window.y)
-		var start:=p.tool*Vector2(93+(j%2-.5)*25,-11-12*floorf(j*.5))
+		var start:=p.tool*Vector2(93+(j%2-.5)*25,(-18 if id=="ice" else -11)-12*floorf(j*.5))
 		var stop:=p.target+Vector2((j%2-.5)*28,-5)
 		var slot:=j
 		var size:=.8
@@ -323,10 +388,39 @@ func _spoon(p: PrepPose) -> void:
 			slot=(p.count-1)*n+j
 			stop=p.stage*PrepPose.measure_slot(id,slot)
 			size=Cups.piece_scale(id)*p.stage.x.length()
-		elif p.kind in PrepPose.CUPS and p.job=="fruit":
-			stop=p.stage*contents.landing(p,id,j)
-			size=Cups.piece_scale(id)*p.stage.x.length()
 		if a<1:Paint.cascade(self,id,start,stop,a,slot,size)
+
+## The portion in the bowl, on the spoon and in flight is one set of
+## pieces. The glass (or pastry bowl) takes over at the end of each fall.
+func _fruit_spoon(p: PrepPose) -> void:
+	var id:=p.ingredient
+	var in_glass:=p.kind in PrepPose.CUPS
+	var n:=contents.fruit_pieces(id) if in_glass else 2
+	var top:=p.hopper-Vector2(0,77)
+	kit("bowl",top,.79)
+	ellipse(top,61,14,Color("#985538"))
+	ellipse(top+Vector2(0,3),58,10,Color("#eeb881"))
+	Paint.sprite(self,"scoop",p.tool)
+	var gather:=p.between(.105,.185)
+	var scale:=Cups.piece_scale(id)*p.stage.x.length() if in_glass else .8
+	for j in range(n):
+		var window:=PrepPose.drop_window(j,n,false)
+		if p.u>=window.y:continue
+		var release:=PrepPose.range01(p.u,window.x,window.y)
+		var row:=floorf(j/2.0)
+		var side:=j%2-.5 if n!=3 or j<2 else 0.0
+		var source:=top+Vector2(47*side,-8-20*row)
+		var seat:=p.tool*Vector2(93-31*side,-13-19*row)
+		var aim:=p.stage*contents.landing(p,id,j) if in_glass else p.target+Vector2(28*side,-5)
+		var point:=source.lerp(seat,gather)
+		point.x=lerpf(point.x,aim.x,release)
+		point.y=lerpf(point.y,aim.y,release*release)
+		# The spoon is mirrored. Use its upright axis to avoid a half-turn
+		# the moment a slice is picked up.
+		var spin:=lerpf(side*.53,.31*sin(j+1)+Vector2.DOWN.angle_to(p.tool.y),gather)
+		spin=lerp_angle(spin,Cups.rest_angle(id,j) if p.kind=="cup" else sin(j*2.56),smoothstep(.04,1,release))
+		if Paint.Fruit.PIECES.has(id):Paint.Fruit.flesh(self,id,point,scale,spin)
+		else:Paint.piece(self,id,point,scale,spin)
 
 func _unload_spoon(p: PrepPose) -> void:
 	var bowl:=p.hopper-Vector2(0,73)
@@ -347,6 +441,7 @@ func _unload_spoon(p: PrepPose) -> void:
 		var slot:=p.count*n+j
 		var from:=p.stage*PrepPose.measure_slot(p.ingredient,slot)
 		var local:=Vector2(93+(j%2-.5)*26,-11-13*floorf(j*.5)) if n>1 else Vector2(93,-11)
+		if p.ingredient=="ice":local.y=-18
 		var carry:=from.lerp(p.tool*local,gather)
 		var rest:=bowl+Vector2((j-(n-1)*.5)*22,-4+2*sin(j))
 		Paint.cascade(self,p.ingredient,carry,rest,release,slot,Cups.piece_scale(p.ingredient)*p.stage.x.length())
@@ -375,11 +470,20 @@ func _sieve(p: PrepPose) -> void:
 		draw_circle(pt,1.45+i%3*.58,col,true,-1,true)
 
 func _squeeze(p: PrepPose) -> void:
-	var id:=p.ingredient
-	var center_at:=p.tool*Vector2.ZERO
-	Paint.piece(self,id,center_at,1.65-.34*p.contact,-.11)
-	if p.job=="kumquat":kit("sieve",p.tip+Vector2(0,18),.48)
-	Paint.pour(self,p.tip,p.target,Paint.color(p.w.step,t.recipe),6,p.flow,p.stream_start,p.stream_end)
+	Paint.Fruit.squeeze(self,p)
+	var col:=Paint.color(p.w.step,t.recipe)
+	if p.job=="kumquat":
+		# Rest the strainer across both sides of the open shaker. Juice
+		# crosses the mesh, but the pips stay behind.
+		var mesh:=p.rim-Vector2(0,4)
+		var outlet:=mesh+Vector2(0,40)
+		kit("sieve",mesh,1.08)
+		for i in range(floori(p.received*3)):
+			ellipse(mesh+Vector2(-18+12*i,4*sin(i*4)),3.8,2.2,CREAM)
+		Paint.pour(self,p.tip,mesh,col,6,p.flow,minf(1,p.stream_start*2),minf(1,p.stream_end*2),false)
+		Paint.pour(self,outlet,p.target,col,4.5,p.flow,maxf(0,p.stream_start*2-1),maxf(0,p.stream_end*2-1))
+	else:
+		Paint.pour(self,p.tip,p.target,col,6,p.flow,p.stream_start,p.stream_end)
 
 func _contact(p: PrepPose) -> void:
 	if p.prop in ["knife","zester","brush","fork","spatula"]:return

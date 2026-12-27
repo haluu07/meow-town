@@ -4,6 +4,7 @@
 import {chromium, webkit} from '@playwright/test'
 import {readFile, mkdir, writeFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
+import {performance} from 'node:perf_hooks'
 const opt=process.argv.slice(2)
 const flag=k=>opt.includes('--'+k)
 const mode=opt.find(k=>!k.startsWith('--'))||'phone'
@@ -12,12 +13,29 @@ assert.equal(base.hostname,'127.0.0.1')
 const kit=mode==='webkit'
 const mobile=mode!=='desktop'
 const viewport=({desktop:'desktop',tablet:'tablet',wide:'landscape',phonepic:'phonepic'})[mode]||'portrait'
-const route=JSON.parse(await readFile('tmp/godot/qa/'+viewport+'/route.json','utf8'))
+const cup=flag('cup')
+const run=process.env.MEOW_MENU_RUN||''
+assert.match(run,/^[a-z0-9-]*$/i)
+const path=cup?'menu-drag/'+(run?'run-'+run+'/':'')+'peach.json':'route.json'
+const route=JSON.parse(await readFile('tmp/godot/qa/'+viewport+'/'+path,'utf8'))
+if(cup){
+ assert.equal(route.guest,0)
+ assert.equal(route.id,'peach')
+ assert.ok(!flag('quick'))
+ for(const job of ['leaves','tea_filter','fruit','ice','cap','open','cool']){
+   assert.ok(route.events.some(e=>e.job===job&&e.points?.length>3),'regenerate menu-drag for '+job)
+ }
+}
 const {width,height}=route
 const dir='tmp/godot/browser/'+(process.env.QA_TAG||'local')+'/perf/'
 await mkdir(dir,{recursive:true})
 const browser=await (kit?webkit.launch():chromium.launch({channel:'chrome',args:['--enable-webgl','--enable-unsafe-swiftshader']}))
-const storageState=flag('muted')?{cookies:[],origins:[{origin:base.origin,localStorage:[{name:'meowtown.godot.v3.0',value:JSON.stringify(JSON.parse(await readFile('tmp/godot/qa/portrait/menu/peach.json','utf8')).save)}]}]}:undefined
+let storageState
+if(flag('muted')||flag('eco')){
+ const {save}=cup?route:JSON.parse(await readFile('tmp/godot/qa/portrait/menu/peach.json','utf8'))
+ Object.assign(save.prefs,{music:!flag('muted'),sound:!flag('muted'),eco:flag('eco')})
+ storageState={cookies:[],origins:[{origin:base.origin,localStorage:[{name:'meowtown.godot.v3.0',value:JSON.stringify(save)}]}]}
+}
 const context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mode==='retina'?3:1,locale:'vi-VN',storageState})
 const page=await context.newPage()
 const problems=[],packs=[]
@@ -77,6 +95,11 @@ await page.addInitScript(deep=>{
        const end=clock()
        if(draws!==prev){
          const a=q.actions.at(-1)
+         if(a?.down&&!a.firstDraw)a.firstDraw=round(end-a.down)
+         if(a?.motion!=null){
+           a.moves.push(round(end-a.motion))
+           a.motion=null
+         }
          if(a&&!a.draw&&a.up&&a.saved)a.draw=round(end-a.up)
          q.frames.push([round(t),round(end-t),last?round(stamp-last):0,draws-prev,q.phase])
          last=stamp
@@ -86,6 +109,10 @@ await page.addInitScript(deep=>{
  }
  const listen=kind=>addEventListener('pointer'+kind,()=>{const a=q.actions.at(-1);if(a)a[kind]=round(clock())},{capture:true})
  listen('down');listen('up')
+ addEventListener('pointermove',()=>{
+   const a=q.actions.at(-1)
+   if(a?.down&&!a.up&&a.motion==null)a.motion=round(clock())
+ },{capture:true})
  const types=PerformanceObserver.supportedEntryTypes
  for(const type of ['longtask','event'])if(types.includes(type))new PerformanceObserver(entries=>{
    for(const e of entries.getEntries()){
@@ -94,7 +121,7 @@ await page.addInitScript(deep=>{
    }
  }).observe({type,buffered:true,durationThreshold:16})
  window.readCafe=()=>[0,1].map(i=>JSON.parse(localStorage.getItem('meowtown.godot.v3.'+i)||'null')).filter(Boolean).sort((a,b)=>b.revision-a.revision)[0]
- window.markCafe=phase=>{q.phase=phase;q.actions.push({phase,at:round(clock())})}
+ window.markCafe=phase=>{q.phase=phase;q.actions.push({phase,at:round(clock()),moves:[]})}
  const prev=Storage.prototype.setItem
  Storage.prototype.setItem=function(key,val){
    const v=prev.apply(this,arguments)
@@ -104,7 +131,23 @@ await page.addInitScript(deep=>{
  }
 },flag('deep'))
 const wait=t=>page.waitForTimeout(t)
-const tap=pt=>mobile?page.touchscreen.tap(...pt):page.mouse.click(...pt)
+const tap=pt=>mobile&&!(kit&&cup)?page.touchscreen.tap(...pt):page.mouse.click(...pt)
+const touch=cup&&mobile&&!kit?await context.newCDPSession(page):null
+const finger=(type,pt)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints:pt?[{x:pt[0],y:pt[1],id:1}]:[]})
+async function gesture(e){
+ const [first,...trail]=e.points
+ if(!trail.length&&e.key!=='hold')return tap(first)
+ if(touch)await finger('touchStart',first)
+ else{await page.mouse.move(...first);await page.mouse.down()}
+ if(e.key==='hold')await wait(e.ms)
+ for(const pt of trail){
+   if(touch)await finger('touchMove',pt)
+   else await page.mouse.move(...pt)
+   await wait(46)
+ }
+ if(touch)await finger('touchEnd')
+ else await page.mouse.up()
+}
 const pauseUI=()=>page.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok(true)))))
 const get=()=>page.evaluate(()=>window.readCafe())
 const percentile=(a,p)=>a.length?[...a].sort((a,b)=>a-b)[Math.min(a.length-1,Math.floor(a.length*p))]:null
@@ -112,7 +155,7 @@ function summarize(rows){
  const cpu=rows.map(r=>r[1]),gap=rows.map(r=>r[2])
  return {n:rows.length,cpu:[.5,.95,1].map(p=>percentile(cpu,p)),gap:[.5,.95,.99,1].map(p=>percentile(gap,p)),over34:gap.filter(n=>n>34).length,draws:percentile(rows.map(r=>r[3]),.5)}
 }
-const suffix=mode+(flag('muted')?'-muted':'')+(flag('deep')?'-deep':'')
+const suffix=mode+(cup?'-cup':'')+(flag('muted')?'-muted':'')+(flag('eco')?'-eco':'')+(flag('deep')?'-deep':'')
 const file=dir+suffix
 let failed=false
 try{
@@ -123,23 +166,35 @@ try{
  await page.evaluate(()=>{const q=window.__meowProbe;q.boot=performance.now();q.phase='title';const gl=document.querySelector('canvas').getContext('webgl2');const dbg=gl?.getExtension('WEBGL_debug_renderer_info');q.driver=dbg?gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL):''})
  await wait(flag('idle')?2400:450)
  const events=route.events.filter(e=>e.key!=='capture')
+ let heatAt=0
  for(const [i,e] of events.entries()){
-   if((flag('quick')&&i===6)||e.job==='water')break
+   if((flag('quick')&&i===6)||(!cup&&e.job==='water')||e.key==='end')break
+   if(e.stop)await wait(Math.max(0,heatAt+e.ms+(e.job==='cool'?200:0)-performance.now()))
    const tag=e.key+(e.arg?'-'+e.arg:e.job?'-'+e.job:'')+(e.key==='use'?'-'+e.phase:'')
    await page.evaluate(name=>window.markCafe(name),tag)
    if(i!==0){const state=await get(); assert.equal(state.shift.sequence,e.seq,tag);assert.equal(state.shift.current.phase,e.phase,tag)}
-   await tap(e.points[0])
+   if(cup)await gesture(e)
+   else await tap(e.points[0])
+   if(e.key==='heat'&&!e.stop)heatAt=performance.now()
    const next=events[i+1]
-   if(i===0)await page.waitForFunction(()=>window.readCafe()?.revision>0)
+   if(i===0)await page.waitForFunction(()=>!!window.__meowProbe.actions[0].saved,null,{timeout:8000})
    else await page.waitForFunction(seq=>(window.readCafe()?.shift.sequence??-1)>=seq,next.seq,{timeout:10000})
    await pauseUI()
    await wait(e.settle?e.settle+220:i===1||i===4?820:i===0?610:210)
  }
- if(!flag('quick')){
+ if(cup){
+   const {shift}=await get()
+   assert.equal(shift.served,1)
+   assert.equal(shift.current.phase,'receipt')
+   assert.equal(shift.history[0].dish,'peach')
+   assert.equal(shift.history[0].stars,3)
+   assert.deepEqual(shift.current.missed,[])
+ }else if(!flag('quick')){
    assert.equal((await get()).shift.current.index,1)
    assert.equal((await get()).shift.current.phase,'make')
  }
  await wait(330)
+ if(flag('eco'))assert.ok((await get()).prefs.eco)
  assert.deepEqual(problems,[])
 }catch(e){
  failed=true
@@ -152,10 +207,22 @@ try{
    const by={}
    for(const row of q.frames)(by[row[4]]??=[]).push(row)
    const after=q.frames.filter(r=>r[0]>=q.boot)
-   const result={mode,driver:q.driver,pack:packs[0],failed,problems,load:Math.round(q.boot),raf:percentile(q.raf,.5),all:summarize(after),
-      long:q.tasks.filter(([t])=>t>=q.boot-1),interactions:q.actions.map(a=>[a.phase,a.saved,a.draw]),phases:Object.fromEntries(Object.entries(by).map(([n,r])=>[n,summarize(r)]))}
+   const first=q.actions.map(a=>a.firstDraw).filter(Number.isFinite)
+   const moves=q.actions.flatMap(a=>a.moves)
+   const delay=rows=>({n:rows.length,p50:percentile(rows,.50),p95:percentile(rows,.95),max:percentile(rows,1)})
+   const fps=after.length>1?Math.round((after.length-1)*10000/(after.at(-1)[0]-after[0][0]))/10:0
+   const result={mode,driver:q.driver,pack:packs[0],failed,problems,load:Math.round(q.boot),raf:percentile(q.raf,.5),fps,all:summarize(after),
+      firstDraw:delay(first),dragDraw:delay(moves),long:q.tasks.filter(([t])=>t>=q.boot-1),interactions:q.actions.map(a=>[a.phase,a.saved,a.draw]),phases:Object.fromEntries(Object.entries(by).map(([n,r])=>[n,summarize(r)]))}
    console.log(JSON.stringify(result))
    await writeFile(file+'.json',JSON.stringify({result,q}))
+   if(cup&&!failed&&(!moves.length||first.length<10)){
+     console.error('Missing direct input samples',first.length,moves.length)
+     process.exitCode=1
+   }
+   if(flag('cap')&&(!fps||fps>(flag('eco')?31:61))){
+     console.error('WebGL submission cap failed',mode,fps)
+     process.exitCode=1
+   }
  }
  await browser.close()
 }

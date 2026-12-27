@@ -230,7 +230,7 @@ func _powder_trip() -> void:
 	var p:=game.bench.pose
 	_check(p.sieved==0 and p.matcha_water==0 and p.matcha_foam==0,"empty first chawan")
 	await _snap("sift-zero")
-	await _tap("swipe")
+	await _swing()
 	if not s.quiet:
 		await _frame(3)
 		var part:=s.motion.u
@@ -250,14 +250,14 @@ func _powder_trip() -> void:
 	if not await _wait("","make"):return
 	_check(s.current.work.count==1 and s.current.work.job=="strain","physical board leaves dry dose intact")
 	await _turn(Vector2i(home.y,home.x))
-	await _tap("swipe")
+	await _swing()
 	await _settled()
 	_check(is_equal_approx(p.sieved,2.0/3.0) and p.matcha_foam==0,"two dry measures after rotation")
 	await _load_game()
 	if not _check(game.loaded and not s.recovered and s.current.work.count==2,"reload two sieves"):return
 	await _tap("start")
 	await _turn(home)
-	await _tap("swipe")
+	await _swing()
 	await _settled()
 	p=game.bench.pose
 	_check(p.job=="warm" and p.sieved==1 and p.matcha_water==0 and p.matcha_foam==0,"all dry before first pour")
@@ -278,7 +278,7 @@ func _powder_trip() -> void:
 	await _work(s.current.work)
 	await _settled()
 	_check(p.job=="whisk" and p.matcha_foam==0 and p.matcha_water==1,"no foam before whisking")
-	for i in range(3):await _tap("swipe")
+	for i in range(3):await _swing()
 	await _settled()
 	var foam:=p.matcha_foam
 	_check(foam>.25 and foam<.75,"foam grows over first three strokes")
@@ -286,7 +286,7 @@ func _powder_trip() -> void:
 	if not _check(game.loaded and s.current.work.job=="whisk","reload halfway through whisk"):return
 	await _tap("start")
 	_check(absf(game.bench.pose.matcha_foam-foam)<.001,"no foam reset on reload")
-	for i in range(3):await _tap("swipe")
+	for i in range(3):await _swing()
 	await _settled()
 	_check(s.current.work.job=="ice" and s.current.work.count==0,"six strokes advance once")
 	while not stopped and s.current.work and s.current.work.job!="matcha":await _work(s.current.work)

@@ -5,13 +5,13 @@ import {resolve,relative} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {readdir,readFile,writeFile,mkdir,lstat} from 'node:fs/promises'
 import {zipSync,unzipSync} from 'fflate'
-import {knownGodotOutput} from './godot-site.mjs'
+import {knownGodotOutput,stageName} from './godot-site.mjs'
 import assert from 'node:assert/strict'
 
 const tag=process.argv[2]
 assert.match(tag||'',/^[a-z0-9][a-z0-9-]{1,39}$/,'Specify a release tag')
 const root=fileURLToPath(new URL('../',import.meta.url))
-const stage=resolve(root,'tmp/vercel/meow-town-hem-nho')
+const stage=resolve(root,'tmp/vercel',stageName())
 const dist=resolve(root,'dist')
 const release=resolve(root,'release')
 const output=resolve(release,'Meow-Town-Web-'+tag+'.zip')

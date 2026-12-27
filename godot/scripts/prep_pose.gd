@@ -3,7 +3,11 @@ extends RefCounted
 ## A single kinematic solution in counter coordinates. Sprite anchors match
 ## tools/godot-parts.ts. Rendering and geometric regression tests share it.
 const Pastry=preload("res://scripts/pastry_motion.gd")
+const Fruit=preload("res://scripts/fruit_paint.gd")
 const CUPS := ["cup","shaker","blender","measure"]
+const CUP_LEVEL:=.922
+const CUP_RADIUS:=70.0
+const CUP_DEPTH:=150.0
 const SHAKER_LEVEL:=.72
 const BLENDER_LEVEL:=.78
 const MEASURE_LEVEL:=.88
@@ -16,12 +20,16 @@ const PITCHER := Vector2(-81,-74)
 const TEAPOT := Vector2(149,-65)
 const TAMP_FOOT := Vector2(0,10)
 const WAND := Vector2(119,57)
+const KNOCK_BOX := Vector2(97,137)
 const SHOT := Vector2(0,95)
+const SAUCER := Vector2(150,174)
 const POT_BATH := Vector2(131,147)
 const SHOT_BATH := Vector2(104,168)
 const SIEVE_GRAINS:=36
 const POWDER_GRAINS:=24
 const MATCHA_LIP:=Vector2(-92,-4)
+const DOSE_LIP:=Vector2(-38,-60)
+const DOSE_BEANS:=12
 const POUR_JOBS := ["cream","saltfoam","fill","honey","condense","honey_mix","rose","pandan","vanilla","caramel","syrup"]
 const PRESS_JOBS := ["lime","juice","kumquat","cake_juice"]
 const MIX_TOOLS := {"whisk":"whisk","mash":"masher","sesame":"masher","straw":"masher","mix":"wire","froth":"wire","beat":"wire","beat_wash":"wire","cream_butter":"wire","trim":"knife","cut":"knife","split":"knife","layers":"knife","score":"knife","triangles":"knife","trim_shell":"knife","butter":"knife","wash":"brush","fork":"fork","zest":"zester","smooth":"spatula","dry":"spatula","fold_dry":"spatula"}
@@ -72,6 +80,7 @@ var lid: Vector2
 var blade: float
 var bath_depth:=0.0
 var slosh:=0.0
+var surge:=0.0
 var sieve_left:=0.0
 var sieved:=0.0
 var matcha_water:=0.0
@@ -125,11 +134,14 @@ func resolve(s: CafeSession, step: RecipeStep) -> void:
 	clock=s.timer
 	var anim:=s.motion
 	action=anim.action if anim.task==step and not quiet else ""
-	u=anim.u if action!="" else 0.0
+	var preview:=s.pickup_u!=0 and s.input_action in ["scoop","place","heat"] and not quiet and not anim.task
+	if preview:action="immerse" if s.input_action=="heat" and not w.heating else s.input_action
+	u=absf(s.pickup_u) if preview else (anim.u if action!="" else 0.0)
 	held=s.held and action!="release"
 	var running:=action!=""
-	count=anim.count if running else w.count
+	count=w.count+int(action=="scoop") if preview else (anim.count if running else w.count)
 	direction=anim.side if running else w.direction
+	if preview and s.pickup_u<0:direction=-1
 	var phase:=smoothstep(0.0,1.0,u)
 	var tick:=step.method in RecipeStep.TIMERS
 	var stroke:=action=="stroke"
@@ -137,7 +149,7 @@ func resolve(s: CafeSession, step: RecipeStep) -> void:
 	sweep=sin(PI*phase)*direction if stroke else 0.0
 	if not quiet and s.input_action=="swipe" and not running:
 		turn+=s.gesture_arc
-		sweep=clampf((s.drag.x-s.pressed_at.x)/90.0,-1,1)
+		sweep=s.stroke_preview
 	# Personalized measures use a separate cup, so a correction is made
 	# before combining ingredients. No customer target drives this fill.
 	tipping=w.portions and not w.arranging and action=="confirm"
@@ -193,6 +205,7 @@ func resolve(s: CafeSession, step: RecipeStep) -> void:
 	blade=0.0
 	bath_depth=0.0
 	slosh=0.0
+	surge=0.0
 	lid=Vector2.ZERO
 	radius=75
 	depth=145
@@ -206,7 +219,7 @@ func resolve(s: CafeSession, step: RecipeStep) -> void:
 	left=Vector2(-172,157)
 	right=Vector2(158,158)
 	match kind:
-		"shaker","blender","cup","measure":_glass()
+		"shaker","blender","cup","measure":_glass(s)
 		"jug","coffee","mill":_coffee()
 		"pot":_pot()
 		"mug":
@@ -234,6 +247,9 @@ func resolve(s: CafeSession, step: RecipeStep) -> void:
 	if job in ["soften","egg","crack","transfer"]:
 		tip=rim+Vector2(43-42*between(.06,.44),-77+13*sin(f*PI))
 		if job in ["egg","crack"]:
+			# Bring the intact egg close to the bowl, then crack and lift
+			# above its centre. The halves separate only after the drop.
+			tip.y+=39.0*between(.02,.20)*(1.0-between(.21,.35))
 			var space:=61.0+36*between(.31,.66)
 			left=tip+Vector2(-space,-5-16*between(.55,.93))
 			right=tip+Vector2(space,-5-16*between(.55,.93))
@@ -262,8 +278,9 @@ func resolve(s: CafeSession, step: RecipeStep) -> void:
 	elif w.method in RecipeStep.SWINGS and job not in ["shake","grind","swirl"]:
 		_stroke()
 	elif job in PRESS_JOBS:
-		var aim:=rim+Vector2(28,-55-contact*6)
-		grip("squeeze",aim,Vector2(0,26),Vector2(39,-9),1.13,-.12)
+		var aim:=rim+Vector2(13 if job=="kumquat" else 28,-55-contact*6)
+		var hold:=37 if job=="kumquat" else 46
+		grip("squeeze",aim,Vector2(0,26),Vector2(hold,-8),1.08,-.12)
 	elif job in ["cap","lid","open","unlid"]:
 		right=stage*(lid+Vector2(0,-20))
 	elif job in ["petal","garnish","pat","spice"]:
@@ -276,7 +293,7 @@ static func grain_window(i: int) -> Vector2:
 	return Vector2(start,start+.30+.017*(i%5))
 
 func sieve_at(phase: float) -> Vector2:
-	if job=="flour":return rim+Vector2(13+22*sin(TAU*phase*2),-83)
+	if job=="flour":return rim+Vector2(13+(-22 if direction<0 else 22)*sin(TAU*phase*2),-83)
 	var wave:=direction*sin(PI*smoothstep(0,1,phase))
 	return rim+Vector2(4+wave*27,-90-5*absf(wave))
 
@@ -412,20 +429,25 @@ func _return_pour() -> void:
 	fraction_left=amount
 	prop="return"
 
-func _glass() -> void:
+func _glass(s: CafeSession) -> void:
 	var blender:=kind=="blender"
 	var shaker:=kind=="shaker"
-	radius=86 if blender else (76 if shaker else (64 if measuring else 70))
-	depth=173 if blender else (164 if shaker else (108 if measuring else 150))
+	radius=86 if blender else (76 if shaker else (64 if measuring else CUP_RADIUS))
+	depth=173 if blender else (164 if shaker else (108 if measuring else CUP_DEPTH))
 	var base:=Vector2(-30,193 if not blender else 151)
 	var active:=job=="shake" and not measuring
 	var a:=0.0
 	var lift:=0.0
 	if active and not quiet:
+		var upright:=s.stroke_axis==Vector2.DOWN
+		var preview:=s.stroke_preview
 		# Start and finish on the mat. Only the first and last beats
 		# include the extra lift, so the middle strokes have equal length.
 		lift=1.0 if count>0 else 0.0
 		if action=="stroke":
+			var clip:=s.motion.clips[0]
+			upright=clip.upright
+			preview=clip.preview*(1.0-smoothstep(0,.18,u))
 			var lead:=.26 if count==1 else 0.0
 			var time:=u*(.66+lead+(.26 if count==w.goal else 0.0))
 			var beat:=range01(time,lead,lead+.66)
@@ -435,7 +457,18 @@ func _glass() -> void:
 			a=direction*sin(wave)
 			# The ice and the liquid turn slightly after the hands.
 			slosh=direction*(.84*sin(wave)-.48*sin(2.0*wave))
-		base+=Vector2(71*a+9*lift,-47*lift-22*a-11*absf(a))
+		base+=Vector2(9*lift,-47*lift)
+		if upright:
+			# Leave room for the mat on the downbeat. Cold fruit and ice
+			# follow the hands with a delay inside the sealed shaker.
+			surge=slosh
+			slosh*=.16
+			base.y+=a*(37 if a>0 else 55)
+			base.y+=preview*(30*lift if preview>0 else 37)
+			a=a*.16+preview*.21
+		else:
+			base+=Vector2(71*a+42*preview,-22*a-11*absf(a))
+			a+=preview*.46
 		sweep=a
 	head=a*.059
 	if job=="blend":
@@ -453,7 +486,9 @@ func _glass() -> void:
 		right=stage*Vector2(27,34)
 	if job in ["cap","lid","open","unlid","shake","blend"]:
 		var lifted:=f if job in ["open","unlid"] else (1.0-f if job in ["cap","lid"] else 0.0)
-		lid=Vector2(106*lifted,-depth-9-34*lifted)
+		# Clear the rim before sliding the lid aside. Reverse the same
+		# path to seal the vessel, with the paw tracking the knob.
+		lid=Vector2(106*smoothstep(.30,1.0,lifted),-depth-9-34*lifted-54*sin(lifted*PI))
 
 func _pot() -> void:
 	stage=at(Vector2(-27,120),.94)
@@ -462,13 +497,15 @@ func _pot() -> void:
 	if job=="cool":
 		stage.origin=_bath_path(Vector2(-86,120),Vector2(POT_BATH.x,116),90.0)
 		lid=Vector2(0,-53)
-		if action!="heat":lid+=Vector2(88,-56)*(1.0-smoothstep(0,.115,f))
+		if action!="heat":lid+=Vector2(88,-56)*(1.0-smoothstep(0,.115,_bath_entry(.30)))
 	rim=stage*Vector2(0,-55)
 	var rise:=received if job=="water" else (0.0 if job in ["leaves","spice"] else 1.0)
 	surface=stage*Vector2(0,lerpf(60,-25,rise))
 	left=stage*Vector2(-129,14)
 	if job=="leaves":
-		grip("tea_scoop",rim+Vector2(77*(1-f),-72+20*sin(PI*f)),SPOON,Vector2(6,0),.93,-.85*f,true)
+		var reach:=between(0,.36)
+		var tilt:=between(.34,.60)
+		grip("tea_scoop",rim+Vector2(77*(1-reach),-72+20*tilt),SPOON,Vector2(6,0),.93,-.85*tilt,true)
 	if job=="steep":
 		# Reach for the loop only after stopping the clock.
 		var hand:=rim+Vector2(16,-22)
@@ -480,19 +517,25 @@ func _pot() -> void:
 		prop="strainer"
 	if job=="cool":right=stage*(lid+Vector2(13,-23))
 
+func _bath_entry(clear: float) -> float:
+	if action=="immerse":return clear*u
+	if w.carried_to_bath:return lerpf(clear,1.0,f)
+	return f
+
 # The hand lifts first, clears the rim, then lowers. From the ready state
 # the vessel stays put until the player deliberately takes it out.
 func _bath_path(start: Vector2,rest: Vector2,clearance: float) -> Vector2:
 	var out:=action=="heat"
-	var travel:=1.0-between(.43,.92) if out else smoothstep(.19,.32,f)
-	var up:=between(.01,.29) if out else smoothstep(.11,.22,f)
-	var down:=between(.80,1) if out else smoothstep(.30,.415,f)
+	var entry:=_bath_entry(.37 if job=="chillshot" else .30)
+	var travel:=1.0-between(.43,.92) if out else smoothstep(.19,.30,entry)
+	var up:=between(.01,.29) if out else smoothstep(.11,.22,entry)
+	var down:=between(.80,1) if out else smoothstep(.30,.415,entry)
 	if job=="chillshot":
 		if out:start=Vector2(-23,198)
 		else:
-			up=smoothstep(.015,.14,f)
-			travel=smoothstep(.09,.39,f)
-			down=smoothstep(.37,.51,f)
+			up=smoothstep(.015,.14,entry)
+			travel=smoothstep(.09,.37,entry)
+			down=smoothstep(.37,.51,entry)
 	bath_depth=1.0-up if out else down
 	var point:=start.lerp(rest,travel)
 	point.y-=clearance*(up-down)
@@ -500,6 +543,21 @@ func _bath_path(start: Vector2,rest: Vector2,clearance: float) -> Vector2:
 		var stir:=sin((f-.4)*TAU*2.8)*smoothstep(.42,.53,f)*(1.0-smoothstep(.83,1.0,f))
 		point.x+=stir*5.0
 	return point
+
+static func bean_start(i: int) -> float:
+	return .34+.016*i
+
+static func bean_end(i: int) -> float:
+	return .56+.024*i
+
+func mill_beans() -> int:
+	if job=="grind":return roundi(DOSE_BEANS*(1.0-f))
+	var n:=0
+	while n<DOSE_BEANS and u>=bean_end(n):n+=1
+	return n
+
+static func ground_start(i: int) -> float:
+	return .34+.005*i
 
 func _coffee() -> void:
 	if kind=="mill":
@@ -509,8 +567,7 @@ func _coffee() -> void:
 		left=stage*Vector2(-78,-40)
 		if job=="beans":
 			var lip:=rim+Vector2(91-60*between(0,.37)+59*between(.7,1),-39)
-			grip("bean_cup",lip,Vector2(-38,-60),Vector2(45,-28),1,-.15-1.39*between(.13,.61)+1.28*between(.74,1))
-			loose=range01(u,.52,.795)
+			grip("bean_cup",lip,DOSE_LIP,Vector2(45,-28),1,-.15-1.39*between(.13,.61)+1.28*between(.74,1))
 		else:
 			tip=stage*Vector2(77*cos(turn),-187+22*sin(turn))
 			right=tip-Vector2(0,18)
@@ -572,7 +629,7 @@ func _coffee() -> void:
 		match job:
 			"filter":
 				var lip:=rim+Vector2(76*(1.0-between(0,.32))+90*between(.72,1),-86)
-				grip("grounds",lip,Vector2(-38,-60),Vector2(47,-18),.96,-.24-1.36*between(.10,.48)+1.35*between(.76,1))
+				grip("grounds",lip,DOSE_LIP,Vector2(47,-18),.96,-.24-1.36*between(.10,.48)+1.35*between(.76,1))
 			"level":
 				var start:=surface+Vector2(sweep*49,-1)
 				grip("leveler",start,Vector2(0,47),Vector2(11,-27),1.1,-.03*sweep)
@@ -580,7 +637,8 @@ func _coffee() -> void:
 				var gap:=lerpf(68*(1.0-smoothstep(0,.38,f)),68.0,release)
 				grip("tamp",surface-Vector2(0,gap),TAMP_FOOT,Vector2(0,-75),1.19)
 			"wipe_rim":
-				var a:=-1.47+TAU*phase01()
+				f=phase01()
+				var a:=-PI*.5+TAU*f*(-1 if direction<0 else 1)
 				tip=rim+Vector2(cos(a)*63,sin(a)*21)
 				right=tip+Vector2(26,-19)
 				prop="rim_cloth"
@@ -611,7 +669,7 @@ func _coffee() -> void:
 			pos.y-=14*sin(travel*PI)
 			left=(pos+Vector2(42,-20)).lerp(Vector2(-156,212),between(.34,.61))
 			var drop:=sin(PI*between(.53,.75))
-			var pass_to:=Vector2(97,84+39*drop)
+			var pass_to:=KNOCK_BOX-Vector2(0,53-39*drop)
 			basket=at(rim.lerp(pass_to,lean)+Vector2(0,19*sin(PI*lean)),lerpf(.86*.77,.91,lean),.23*sin(f*PI))
 			right=basket*Vector2(132,5)
 			tip=basket.origin
@@ -737,6 +795,11 @@ func _scoop() -> void:
 	var a:=u
 	var start:=hopper+Vector2(7,-96)
 	var dip:=sin(PI*smoothstep(0,.24,a))*29
+	if job=="fruit":
+		# Leave the bowl visible while waiting for input. Dip beneath the
+		# portion before lifting it out of the bowl and over the vessel.
+		start=hopper+Vector2(14,-136)
+		dip=sin(PI*smoothstep(0,.32,a))*63
 	var end:=rim+Vector2(12,-49)
 	var travel:=smoothstep(.16,.49,a)*(1.0-smoothstep(.76,1.0,a))
 	var center_pt:=start.lerp(end,travel)
@@ -768,20 +831,47 @@ func _unload() -> void:
 	right+=Vector2.RIGHT.rotated(angle)*(22.0+maxf(0.0,point.y-rim.y-29.0)*dip)
 
 func _pinched() -> void:
-	var a:=smoothstep(.07,.7,u)
-	var dest:=stage*topping(garnish_slot,job) if kind=="cup" else rim
+	var a:=smoothstep(.07,.69,u)
+	var dest:=stage*topping(garnish_slot,job,ingredient) if kind=="cup" else rim
+	if job=="garnish" and kind=="plate":dest=stage*Vector2(0,-76)
 	tip=(rim+Vector2(100,-62)).lerp(dest,a)
-	right=tip+Vector2(35,-21)-Vector2(-45,52)*between(.74,1)
+	tip.y-=18*sin(PI*a)
+	var grip_x:=clampf(float(Fruit.SPANS.get(ingredient,40))*.45+14,31,43)
+	right=tip+Vector2(grip_x,-23)-Vector2(-45,52)*between(.70,.94)
 	prop="pinch"
 
 ## A garnish is pinched onto the glass, flakes are sprinkled over the
 ## drink. The same rest position is used during and after hand-off.
-func topping(slot: int, task: String) -> Vector2:
-	if task=="flake":return Vector2(0,-depth*.84-3)
-	if task=="petal":return Vector2(radius*.38 if slot else 0,-depth*.86)
+static func garnish_angle(id: String) -> float:
+	match id:
+		"apple","plum":return -.14
+		"pineapple":return .29
+		"mango","blueberry":return -.18
+		"rose":return .27
+		"cinnamon":return -.34
+		"watermelon","dragon":return -.23
+		"mint":return .13
+	return -.44
+
+func topping(slot: int, task: String, id: String) -> Vector2:
+	if task=="flake":return Vector2(0,-depth*CUP_LEVEL-3)
+	if task=="petal":return Vector2(radius*.38 if slot else 0,-depth*CUP_LEVEL)
+	if id in ["blueberry","lychee","mango","banana","berry","mint"]:
+		return Vector2(radius*(.32 if slot else -.24),-depth*CUP_LEVEL-6)
+	if id=="cinnamon":return Vector2(radius*(.62 if slot else -.62),-depth+7)
+	if id in ["orange","lime","apple","plum","watermelon","dragon","kumquat","pineapple"]:
+		return Vector2(radius*(.81 if slot else -.81),-depth+2)
 	return Vector2(radius*(.55 if slot else -.55),-depth-2)
 
 func _stroke() -> void:
+	if job=="trim":
+		var n:=clampi(count+int(action!="stroke"),1,w.goal)
+		var x:=Fruit.seam(w.goal,n)
+		var lower:=between(.17,Fruit.CUT_AT)*(1.0-between(.56,.83))
+		if n<w.goal:x=lerpf(x,Fruit.seam(w.goal,n+1),between(.81,1))
+		var point:=stage*Vector2(x,lerpf(-61,16,lower))
+		grip("knife",point,Vector2(0,147),Vector2(4,7),.89,.30*(1.0-lower))
+		return
 	var drift:=Vector2(cos(turn)*42,sin(turn)*12) if w.method=="circle" else Vector2(sweep*46,0)
 	if job=="roll" or job=="trim_butter":
 		tip=surface+Vector2(0,sweep*29)
@@ -790,7 +880,9 @@ func _stroke() -> void:
 		prop="roll"
 		return
 	if job=="strain":
-		grip("sieve",sieve_at(u),Vector2.ZERO,Vector2(108,0),.95)
+		var centre:=sieve_at(u)
+		if action=="":centre.x+=sweep*27
+		grip("sieve",centre,Vector2.ZERO,Vector2(108,0),.95)
 		return
 	if job=="whisk":
 		var path:=Vector2(34*sweep,7*sin(2.0*turn))
@@ -846,10 +938,18 @@ func _stroke() -> void:
 ## The nozzle and painted end of a stripe use the same glass-local path.
 ## The liquid line must not slide sideways as the glass is scaled.
 static func stripe_point(top: float,h: float,on_cream: bool,index: int,progress: float) -> Vector2:
-	if not on_cream:return Vector2(-42+index*36+14*progress,-h+9+60*progress)
-	var x:=lerpf(-28.0,28.0,progress)
-	if index%2==1:x=-x
-	return Vector2(x,top-37+index*12+6*sin(PI*progress))
+	if not on_cream:
+		# Start just under the lip, sweep the bottle around the shoulder,
+		# then let gravity pull each run of syrup down the inside wall.
+		var at: float=[-44.0,-14.0,21.0][index]
+		var arc: float=[14.0,22.0,19.0][index]
+		var fall: float=[63.0,92.0,44.0][index]
+		var bend:=1.0-pow(1.0-progress,4.0)
+		var x:=at+arc*bend+3*sin(progress*TAU+index)*progress
+		return Vector2(x,-h+8+fall*progress*(.48+.52*progress))
+	var sweep:=23.0+index*5
+	var x:=lerpf(-sweep,sweep,progress if index%2==0 else 1.0-progress)
+	return Vector2(x,top-39+index*13+6*sin(PI*progress)-.18*x+2*sin(progress*TAU+index))
 
 func _drizzle(top: float) -> void:
 	var moving:=action=="stroke"
@@ -867,9 +967,14 @@ func _drizzle(top: float) -> void:
 		nozzle=Vector2(last.x,minf(rim.y-20,last.y-23))
 	grip("bottle-honey",nozzle,Vector2.ZERO,Vector2(0,-90),.71,.44)
 
+static func cream_size(step: Dictionary) -> float:
+	# The scoop setting is in 5 ml units, the standard pour is in ml.
+	var ml:=float(step.goal)*float(step.get("unit",1))
+	return pow(ml/35.0,1.0/3.0)
+
 func _pipe_drink(top: float) -> void:
 	var size:=.72 if kind=="mug" else .89
-	var radius_now:=size*received
+	var radius_now:=size*received*cream_size(w.step)
 	var x:=sin(TAU*2.35*received)*28*(1.0-received)
 	target=stage*Vector2(x,top-71*radius_now)
 	var lip:=target-Vector2(0,14+21*(1-contact))
@@ -909,7 +1014,7 @@ func seat_in_glass(volume: float) -> void:
 	target=immersion
 
 ## Before committing a tart, a berry is either on this order's side dish,
-## in the tongs, or resting in cream. A minus tap reverses the trip.
+## in the tongs, or resting in cream. Pull down on the tart to take one off.
 func in_tongs() -> bool:
 	return prop=="tongs" and action in ["scoop","remove"] and u>=Pastry.PICK and u<Pastry.SET_DOWN
 

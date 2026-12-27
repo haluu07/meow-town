@@ -185,10 +185,12 @@ func _recap() -> void:
 		[tr2("Điểm trung bình","Average review"),"%.1f / 3"%(float(ledger.stars)/maxi(1,n))],
 		[tr2("Đánh giá xấu do đổi món","Bad substitution reviews"),str(store.reviews)],
 		[tr2("Thu sau giảm giá","Sales after discounts"),"+%d"%ledger.day_income],
-		[tr2("Phí bàn bẩn","Cleaning fees"),"−%d"%ledger.penalties],
-		[tr2("Nhập hàng ngày mai","Tomorrow’s supplies"),"−%d"%store.spent],
-		[tr2("Mua nội thất","Furniture"),"−%d"%s.shift.night.cost(s.shift.night.purchased)],
+		[tr2("Phí bàn bẩn","Cleaning fees"),_expense(ledger.penalties)],
+		[tr2("Nhập hàng ngày mai","Tomorrow’s supplies"),_expense(store.spent)],
+		[tr2("Mua nội thất","Furniture"),_expense(s.shift.night.cost(s.shift.night.purchased))],
 		[tr2("Quỹ cuối ngày","Cash at close"),tr2("%d xu","%d coins")%s.shift.coins]]
+	if ledger.peak_income>0:
+		rows.insert(4,[tr2("Trong đó, thưởng cao điểm","Peak tips included"),str(ledger.peak_income)])
 	var step:=(r.size.y-head-(74 if small else 103))/rows.size()
 	for i in range(rows.size()):
 		var line:=Rect2(left,r.position.y+head+step*i,wide,step-2)
@@ -197,5 +199,8 @@ func _recap() -> void:
 		elif i%2==0:box(line,Color("#f6e5c1"),9)
 		var fs:=18 if small or tall else 22
 		label(rows[i][0],Rect2(line.position+Vector2(8,0),Vector2(wide*.67,step)),fs,TEAL if last else DARK,TITLE if last else BODY,0)
-		label(rows[i][1],Rect2(line.position+Vector2(wide*.68,0),Vector2(wide*.32-8,step)),fs+1,RED if i in [4,5,6] else TEAL,TITLE,2)
+		label(rows[i][1],Rect2(line.position+Vector2(wide*.68,0),Vector2(wide*.32-8,step)),fs+1,RED if rows[i][1].begins_with("−") else TEAL,TITLE,2)
 	action(center(Vector2(w*.5,r.end.y-(40 if small else 55)),wide,49 if small else 63),"next_day",tr2("Mở cửa ngày %d","Open day %d")%(ledger.day+1),null,"gold",23,"E")
+
+func _expense(amount: int) -> String:
+	return "−%d"%amount if amount>0 else "0"

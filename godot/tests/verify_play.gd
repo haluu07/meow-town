@@ -183,25 +183,66 @@ func _next_supply(t: CounterTicket) -> String:
 		if s.book!="cabinet" or t.opened==s.menu.cabinet_of[id]:return id
 	return ""
 
+func _lift_cup(up: bool=true) -> void:
+	var a:=_find("handle" if s.current.work.method=="draw" else "dose")
+	if not _check(not a.is_empty(),"cup or handle is reachable"):return
+	var p: Vector2=a.p
+	var path:=Vector2(2,-56 if up else 56)
+	_pointer(p,true)
+	for fraction: float in [.3,.67,1.0]:_drag(p+path*fraction)
+	_pointer(p+path,false)
+	await _frame(2)
+
+func _swing() -> void:
+	var a:=_find("swipe")
+	if not _check(not a.is_empty(),"tool is reachable"):return
+	var p: Vector2=a.p
+	var w:=s.current.work
+	var end:=p
+	_pointer(p,true)
+	if w.method=="circle":
+		var radius:=minf(65.0,minf(p.y,s.canvas.y-p.y)-6)
+		for i in range(17):
+			end=p+Vector2.RIGHT.rotated(i*TAU/16)*radius
+			_drag(end)
+	else:
+		var vertical:=w.job in ["trim","cut","layers","triangles","roll","trim_butter"] or (w.job=="shake" and args.has("upright"))
+		var path:=(Vector2.DOWN if vertical else Vector2.RIGHT)*(-1 if w.direction==1 else 1)
+		for length: int in [16,37,66]:
+			end=p+path*length
+			_drag(end)
+	_pointer(end,false)
+	await _frame(2)
+
+func _transfer(key: String,w: RecipeStep) -> void:
+	var sweep:=w.job in ["wipe_rim","flour"]
+	if not args.has("drag") or not (s.drop_target.has_area() or sweep):
+		await _tap(key)
+		return
+	var before:=s.shift.sequence
+	var tool:=_find(key)
+	if not _check(not tool.is_empty(),"missing "+key+" for "+w.job+" before drag"):return
+	var source: Vector2=tool.p
+	# A forgiving area spans the wand and towel. Start on the actual
+	# cloth so the replay works even with a thumb at the end of the tool.
+	if w.job=="wipe_wand" or sweep:
+		var bench: CafeBench=game.practice if game.practice and game.practice.visible else game.bench
+		source=bench.scene*bench.pose.tip
+	var dest:=s.drop_target.get_center()
+	if sweep:dest=source+Vector2(-48 if w.count%2==0 else 48,0)
+	_pointer(source,true)
+	for alpha: float in [.27,.57,.82,1.0]:_drag(source.lerp(dest,alpha))
+	_check(s.shift.sequence==before and s.carrying_tool,"no early deposit "+w.job)
+	# Keep a preview on screen for the frame sampler before releasing.
+	if args.has("proof") and w.job in ["beans","filter","cool","chillshot","knock","wipe_wand","wipe_rim","flour","egg","crack","egg_paste"]:await _frame(2)
+	_pointer(dest,false)
+	await _frame(2)
+
 func _work(w: RecipeStep,wrong: bool=false) -> void:
 	var before:=s.shift.sequence
 	await _snap("bench-"+w.job)
 	match w.method:
-		"place":await _tap("place")
-		"stroke","circle":
-			var a:=_find("swipe",null,false)
-			if not _check(not a.is_empty(),"gesture surface"):return
-			var p: Vector2=a.p
-			if w.count==0:
-				_pointer(p,true)
-				if w.method=="circle":
-					for i in range(14):_drag(p+Vector2.RIGHT.rotated(float(i)*.43)*70)
-					_pointer(p+Vector2(70,0),false)
-				else:
-					_drag(p+Vector2(97,0))
-					_pointer(p+Vector2(97,0),false)
-				await _frame(2)
-			else:await _tap("swipe")
+		"stroke","circle":await _swing()
 		"press","pour","pulse":
 			var a:=_find("hold")
 			if not _check(not a.is_empty(),"hold pad"):return
@@ -215,16 +256,16 @@ func _work(w: RecipeStep,wrong: bool=false) -> void:
 			_pointer(a.p,false)
 			await _frame(2)
 		"oven","steep":
-			await _tap("heat")
+			await _transfer("heat",w)
 			for i in range(_budget(w.cap/1000.0+1.0)):
 				if w.ms>=w.target:break
 				await _frame()
 			_check(w.heating and w.band()=="good","heating")
 			await _snap("hot-"+w.job)
-			await _tap("heat")
-		"scoop":
-			if w.portions and w.count==(1 if wrong and w.goal!=1 else (2 if wrong else w.goal)):await _tap("confirm")
-			else:await _tap("scoop")
+			await _transfer("heat",w)
+		"scoop","place":
+			if w.portions and w.count==(1 if wrong and w.goal!=1 else (2 if wrong else w.goal)):await _lift_cup()
+			else:await _transfer(w.method,w)
 		"draw":
 			for line: Array in w.guide:
 				var p:=Vector2.ZERO
@@ -238,7 +279,7 @@ func _work(w: RecipeStep,wrong: bool=false) -> void:
 			await _frame(2)
 			_check(w.grade>=w.min_art,"draw guide by hand")
 			await _snap("art")
-			await _tap("confirm")
+			await _lift_cup()
 	_check(s.shift.sequence>before,"registered work "+w.job)
 	for i in range(_budget(10.0)):
 		if not s.motion.closing:break
@@ -352,6 +393,11 @@ func _office() -> void:
 	await _snap("orders")
 	await _tap("launches")
 	await _snap("new-items")
+	var preview: String=s.keyboard_choices()[0].arg
+	await _tap("detail",preview)
+	_check(s.book=="recipe" and s.detail==preview and _find("practise").is_empty(),"preview tomorrow's recipe without practising locked items")
+	await _snap("new-recipe")
+	await _tap("back")
 	await _tap("back")
 	await _tap("office_tab",1)
 	await _snap("all-stock")

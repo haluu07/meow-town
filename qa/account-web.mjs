@@ -3,7 +3,9 @@
 import {chromium,webkit} from '@playwright/test'
 import assert from 'node:assert/strict'
 import {randomBytes} from 'node:crypto'
-import {mkdir} from 'node:fs/promises'
+import {mkdir,readFile} from 'node:fs/promises'
+import {journey} from './godot-journey.mjs'
+import {checkPostcard} from './godot-postcard.mjs'
 const live=process.argv.includes('--live')
 const base=live?'https://mew-town.qtech.ai.vn':'http://127.0.0.1:'+Number(process.env.MEOW_PORT||1007)
 const dir='tmp/cloud-release/'+(process.env.QA_TAG||(live?'live':'browsers'))+'/'
@@ -27,8 +29,8 @@ const shot=async(p,label)=>{
   const filled=await p.locator('.mt-field input').evaluateAll(fields=>fields.some(input=>input.value))
   await p.screenshot({path:dir+label+'.png',mask:filled?[p.locator('.mt-field input:visible')]:[],scale:'css'})
 }
-async function browser(mobile){
-  const b=mobile?await webkit.launch():await chromium.launch({channel:'chrome',args:['--enable-webgl','--enable-unsafe-swiftshader']})
+async function browser(mobile,kit=mobile){
+  const b=kit?await webkit.launch():await chromium.launch({channel:'chrome',args:['--enable-webgl','--enable-unsafe-swiftshader']})
   kits.push(b)
   const ctx=await b.newContext({viewport:mobile?{width:390,height:844}:{width:1280,height:720},isMobile:mobile,hasTouch:mobile,locale:'vi-VN'})
   const p=await ctx.newPage()
@@ -102,7 +104,78 @@ const cleanup=async()=>{
   }
   if(!removed)throw Error('Disposable account cleanup needs review')
 }
-try{
+// Replay only the first customer of a brand-new shop. The menu file supplies
+// input coordinates and expected outcomes. No save is imported or seeded.
+async function firstCup(){
+  const run=process.env.MEOW_MENU_RUN||''
+  assert.match(run,/^[a-z0-9-]*$/i)
+  const menu='tmp/godot/qa/portrait/menu-drag/'+(run?'run-'+run+'/':'')
+  const fixture=JSON.parse(await readFile(menu+'peach.json','utf8'))
+  const photoReference=fixture.card?.area?menu+'card-peach.png':null
+  if(process.argv.includes('--photo'))assert.ok(photoReference,'record with snap cards first')
+  assert.equal(fixture.guest,0)
+  assert.equal(fixture.id,'peach')
+  assert.equal(fixture.events[0].key,'start')
+  assert.ok(fixture.events.some(e=>e.job==='leaves'&&e.points?.length>=4))
+  first=await browser(true,false)
+  await first.addInitScript(()=>{
+    window.gameSave=()=>[0,1].map(i=>JSON.parse(window.meowCloud.disk.getItem('meowtown.godot.v3.'+i)||'null'))
+      .filter(Boolean).sort((a,b)=>b.revision-a.revision)[0]
+  })
+  await loadGate(first)
+  await control(first,'register').click()
+  await auth(first,true)
+  const pack=await packName(first)
+  assert.ok(pack)
+  const folder=dir+'cup/'
+  await mkdir(folder,{recursive:true})
+  await journey({
+    page:first,context:first.context(),mode:'phone',width:390,height:844,mobile:true,kit:false,fixture,folder,reopen:true,
+    photoReference,sweeps:true,
+    save:()=>save(first),snap:key=>first.screenshot({path:folder+key+'.png',scale:'css'}),
+    boot:async()=>{
+      await first.reload({waitUntil:'domcontentloaded'})
+      await boot(first)
+      assert.equal(await packName(first),pack)
+    },
+    note:console.log,tap:(x,y)=>first.touchscreen.tap(x,y)
+  })
+  await first.waitForFunction(key=>JSON.parse(localStorage.getItem(key))?.dirty===false,'meow.account.v1.'+id+'.main')
+  const actual=(await save(first)).shift
+  const stored=await http(first,'session')
+  assert.equal(stored.account.id,id)
+  assert.equal(actual.served,1)
+  assert.equal(actual.history[0].stars,3)
+  assert.deepEqual(JSON.parse(stored.slot.raw).shift,actual)
+  other=await browser(true)
+  await loadGate(other,'/godot/')
+  await auth(other,false)
+  assert.equal(await packName(other),pack)
+  await press(other,195,723,true,550)
+  const restored=(await save(other)).shift
+  for(const field of ['served','history','coins','stock'])assert.deepEqual(restored[field],actual[field],field+' on second device')
+  await shot(other,'receipt-webkit')
+  if(photoReference){
+    // The second device starts from a server save and must recreate the
+    // same first drink without uploading an image or paying a second time.
+    const copy=dir+'webkit-cup/'
+    await mkdir(copy,{recursive:true})
+    await checkPostcard({
+      page:other,fixture,folder:copy,reference:photoReference,
+      save:()=>save(other),tap:(x,y)=>other.touchscreen.tap(x,y),
+      snap:key=>other.screenshot({path:copy+key+'.png',scale:'css'}),
+      frames:n=>other.evaluate(async count=>{while(count-->0)await new Promise(requestAnimationFrame)},n),
+      note:console.log
+    })
+    const after=await http(other,'session')
+    assert.equal(after.account.id,id)
+    assert.deepEqual(JSON.parse(after.slot.raw).shift,actual,'same receipt after downloading on two devices')
+    console.log('ACCOUNT_PHOTO_OK',pack,fixture.id)
+  }
+  console.log('ACCOUNT_CUP_OK',pack,actual.served,actual.history[0].stars,stored.slot.version)
+  return pack
+}
+async function crossBrowser(){
   first=await browser(false)
   await loadGate(first)
   await shot(first,'01-login')
@@ -173,6 +246,10 @@ try{
   assert.equal(await packName(first),undefined)
   assert.equal(await first.evaluate(()=>Object.keys(localStorage).some(k=>k.startsWith('meow.account.')&&!k.endsWith('.offered'))),false)
   console.log('Sign-out returned to required login, no game mounted')
+  return pack
+}
+try{
+  const pack=await (process.argv.includes('--cup')?firstCup():crossBrowser())
   assert.ok(uploads.length>0&&uploads.every(s=>s===200))
   assert.deepEqual(errors,[])
   await cleanup()

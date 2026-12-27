@@ -38,15 +38,21 @@ const imported=(id,extension)=>{
   if(extension==='.ctex')assert.equal(payload.subarray(0,4).toString(),'GST2',path)
 }
 const art=id=>imported('art/'+(id==='berry'?'tart-three':id)+'.webp','.ctex')
+const scaledArt=id=>{
+  art(id)
+  const source='godot/art/'+(id==='berry'?'tart-three':id)+'.webp.import'
+  assert.match(readFileSync(source,'utf8'),/^mipmaps\/generate=true\r?$/m,source+' should be filtered during motion')
+}
 const kit=id=>imported('kit/'+id+'.webp','.ctex')
+art('window-sill')
 const cafe=data('cafe'),kitchen=data('kitchen'),garden=data('garden'),guests=data('guests')
 const dishes={...cafe.barMenu,...kitchen.extra,...garden.extra}
 const bins={...cafe.bins,...kitchen.bins,...garden.bins}
 const recipes={...kitchen.recipes,...garden.recipes}
 assert.deepEqual(Object.keys(dishes).sort(),Object.keys(recipes).sort())
 for(const [name,recipe] of Object.entries(recipes)){
-  art(name)
-  if(recipe.some(step=>step.method==='draw'))art('service-'+name)
+  scaledArt(name)
+  if(recipe.some(step=>step.method==='draw'))assert.ok(!dir.has('art/service-'+name+'.webp.import'),name+' must use the live drawing')
   for(const step of recipe)if(step.bin)assert.ok(Object.hasOwn(bins,step.bin),name+' '+step.bin)
 }
 for(const name of Object.keys(bins))art('bin-'+name)
@@ -62,19 +68,27 @@ for(const scene of ['cafe','rain','night']){
   art(scene+'-tall')
 }
 for(const bed of ['mint','luna','bloom']){
-  for(const pose of ['','-sit','-grip','-yawn','-tuck','-sleep'])art('bed-'+bed+pose)
+  for(const pose of ['','-sit','-grip','-yawn','-tuck','-sleep'])scaledArt('bed-'+bed+pose)
 }
 for(let i=0;i<4;i++){
-  art('walk-apron-'+i)
-  art('walk-pj-'+i)
+  scaledArt('walk-apron-'+i)
+  scaledArt('walk-pj-'+i)
 }
 for(const name of ['whole-berry','pantry-drawers','alley-bar','alley-window','barista-morning','sunroom','storeroom','mochi-home','mochi-lane','dining-chair','dining-table','used-tray'])art(name)
 for(const name of ['brew','cold','chilled','finish','flour','orchard','sun','sweet','bench'])art('case-'+name)
-const retired=new Set(['blender-banana-ice','blender-berry-ice','blender-cocoa-ice','blender-mango-ice','mug-1','shaker-milk','green-bowl'])
+const retired=new Set(['blender-banana-ice','blender-berry-ice','blender-cocoa-ice','blender-mango-ice','mug-1','shaker-milk','green-bowl','latte-tea','latte-coffee'])
 for(const id in data('pivots'))if(!retired.has(id))kit(id)
-assert.ok(!dir.has('kit/green-bowl.webp.import'),'The pre-filled matcha bowl must stay out of the game')
+for(const id of retired)assert.ok(!dir.has('kit/'+id+'.webp.import'),'Obsolete art in bundle '+id)
 kit('bowl')
-for(const name of ['alley','bell','blend','clack','clink','ice','lock','meow','mill','page','pop','pour','pump','scoop','shake','steam','stream'])imported('music/'+name+'.mp3','.mp3str')
+kit('orchard')
+for(const name of ['glassware','accents','liquids','teatime']){
+  kit(name)
+  assert.match(readFileSync('godot/kit/'+name+'.webp.import','utf8'),/^mipmaps\/generate=true\r?$/m,name+' needs mipmaps')
+}
+imported('kit/round-mask.svg','.ctex')
+for(const name of ['bell','blend','clack','clink','ice','lock','meow','mill','page','pop','pour','pump','scoop','shake','steam','stream'])imported('music/'+name+'.mp3','.mp3str')
+if(process.argv.includes('--native'))imported('music/alley.mp3','.mp3str')
+else assert.ok(!dir.has('music/alley.mp3.import'),'Web music should only ship as a streaming HTTP asset')
 for(const file of readdirSync('godot/data').filter(f=>f.endsWith('.json'))){
   assert.ok(get('data/'+file).equals(readFileSync('godot/data/'+file)),'Stale game data '+file)
 }

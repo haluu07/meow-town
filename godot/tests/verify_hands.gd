@@ -148,9 +148,12 @@ func _measuring() -> void:
 	_check(w.count==extra,"rapid additions stay bounded")
 	await _settle()
 	var n:=w.count
-	await _tap("remove")
+	await _lift_cup(false)
 	_check(w.count==n-1,"one subtraction")
-	await _frame(6)
+	# Sample the middle of the pour, even on the 12 fps gameplay runner.
+	for tick in range(_budget(.64)):
+		if s.motion.u>=.46 or not s.motion.task:break
+		await _frame()
 	_check(game.bench.pose.backwards and game.bench.pose.prop=="return","visible subtraction")
 	await _snap("return-milk")
 	await _settle()
@@ -163,8 +166,8 @@ func _measuring() -> void:
 	await _settle()
 	_check(s.current.work.index==w.index+1 and s.current.portion_misses==0,"no delayed extra actions")
 	w=await _prepare("peach","ice")
-	await _tap("remove")
-	_check(w.count==0,"minus at zero")
+	await _lift_cup(false)
+	_check(w.count==0,"pull down at zero")
 	for i in range(w.capacity()+5):_key_once(KEY_E)
 	_check(w.count==w.capacity() and s.last_event=="full","capacity protects against held key")
 	for i in range(w.capacity()-w.goal):_key_once(KEY_MINUS)
@@ -182,7 +185,7 @@ func _scoop_back() -> void:
 		await _settle()
 		for j in range(n):
 			var start:=w.count
-			await _tap("remove")
+			await _lift_cup(false)
 			_check(w.count==start-1 and s.current.work==w,"subtract one portion")
 			var at:=0
 			for tick in range(_budget(1.3)):

@@ -18,7 +18,9 @@ const TINT := {
 	"yeast":"#c88b45","baking":"#fff3d9","salt":"#fffcf6"}
 const LIQUIDS := ["milk","oats","coffee","tea","matcha","serve","decant","condense","coconut","syrup","saltfoam","cream","honey_mix","coldwater","juice","lime","kumquat","sparkle","caramel","pandan","rose","vanilla","creamcup","water","warm","jug","cake_juice"]
 const BITS := ["ice","pearls","fruit","paste","yogurt","garnish","chocolate","petal","flake","chips"]
+const Ware=preload("res://scripts/cafe_ware.gd")
 const WHISKED_MATCHA:=Color("#71922b")
+const Fruit=preload("res://scripts/fruit_paint.gd")
 
 static func tint(id: String) -> Color:
 	return Color(TINT.get(id,"#dfbb86"))
@@ -34,19 +36,19 @@ static func color(item: Dictionary, recipe: Dictionary) -> Color:
 		"glaze_orange":return Color("#fff0b5")
 	return tint(item.get("bin","cream"))
 
-static func sprite(c: CatRig, id: String, mat: Transform2D, modulate: Color=Color.WHITE) -> void:
+static func sprite(c: CafePaint, id: String, mat: Transform2D, modulate: Color=Color.WHITE) -> void:
 	var a: Array=c.s.pivots[id]
 	c.draw_set_transform_matrix(c.base*mat)
 	c.draw_texture_rect(c.s.part(id),Rect2(a[0],a[1],a[2],a[3]),false,modulate)
 	c.draw_set_transform_matrix(c.base)
 
-static func poly(c: CatRig, points: PackedVector2Array, fill: Color, edge: Color=Color.TRANSPARENT, width: float=3.0) -> void:
+static func poly(c: CafePaint, points: PackedVector2Array, fill: Color, edge: Color=Color.TRANSPARENT, width: float=3.0) -> void:
 	c.draw_colored_polygon(points,fill)
 	if edge.a>0.0:
 		points.append(points[0])
 		c.draw_polyline(points,edge,width,true)
 
-static func line(c: CatRig, a: Vector2, b: Vector2, width: float, tint_a: Color, edge: Color=CafePaint.INK) -> void:
+static func line(c: CafePaint, a: Vector2, b: Vector2, width: float, tint_a: Color, edge: Color=CafePaint.INK) -> void:
 	for i in range(2):
 		var col:=edge if i==0 else tint_a
 		var size:=width+(5 if i==0 else 0)
@@ -104,8 +106,14 @@ static func ice_bath(c: CatRig,p: PrepPose,front: bool) -> void:
 				if v>.68:c.ellipse(Vector2(0,6),47*v,11*v,Color("#e9ffff",1.0-v),3)
 	c.set_space(prev)
 
-static func piece(c: CatRig, id: String, p: Vector2, k: float=1, angle: float=0) -> void:
+static func piece(c: CafePaint, id: String, p: Vector2, k: float=1, angle: float=0) -> void:
 	if k<.01:return
+	if id=="ice" or Ware.GARNISH.has(id):
+		Ware.portion(c,id,p,k,angle)
+		return
+	if Fruit.PIECES.has(id):
+		Fruit.piece(c,id,p,k,angle)
+		return
 	if c.s.pivots.has("slice-"+id):
 		c.kit("slice-"+id,p,k,angle)
 		return
@@ -118,48 +126,18 @@ static func piece(c: CatRig, id: String, p: Vector2, k: float=1, angle: float=0)
 			c.ellipse(Vector2.ZERO,12,8,ink)
 			c.ellipse(Vector2.ZERO,12,8,Color("#361712"),2)
 			c.draw_polyline(PackedVector2Array([Vector2(-8,0),Vector2(-2,-1),Vector2(2,1),Vector2(8,0)]),Color("#e1a25b"),1.9,true)
-		"kumquat","orange":
-			c.draw_circle(Vector2.ZERO,23,ink,true,-1,true)
-			c.draw_circle(Vector2.ZERO,21,col,true,-1,true)
-			c.draw_circle(Vector2.ZERO,18,CafePaint.CREAM,true,-1,true)
-			for i in range(8):
-				var a:=Vector2.RIGHT.rotated(TAU*i/8.0)
-				poly(c,PackedVector2Array([a.rotated(.39)*2,a.rotated(.06)*16,a.rotated(.39)*17,a.rotated(.72)*16]),col)
-		"apple","plum","watermelon","dragon":
-			var peel: Color={"apple":Color("#cf422a"),"plum":Color("#662446"),"watermelon":Color("#76a03d"),"dragon":Color("#da3164")}[id]
-			var cut:=Color("#ffebcb") if id=="dragon" else col
-			for j in range(3):
-				var r:=27.0-j*3
-				var points:=PackedVector2Array([Vector2(0,-17)])
-				for i in range(12):
-					points.append(Vector2(0,-17)+Vector2.DOWN.rotated(-.93+i*.169)*r*1.42)
-				poly(c,points,[ink,peel,cut][j])
-			if id in ["watermelon","dragon"]:
-				for a in range(7):c.ellipse(Vector2(sin(a*5.11)*11,1+sin(a*2.73)*7),1.4,2.2,CafePaint.INK)
-		"avocado":
-			c.ellipse(Vector2.ZERO,17,26,Color("#4e773b"))
-			c.ellipse(Vector2.ZERO,14,23,Color("#d7df76"))
-			c.ellipse(Vector2(0,5),9,11,Color("#f5ecac"))
-		"pineapple","chips":
+		"chips":
 			poly(c,PackedVector2Array([Vector2(-22,9),Vector2(-10,-17),Vector2(15,-13),Vector2(21,9),Vector2(-4,17)]),col,ink)
 			c.draw_line(Vector2(-9,-10),Vector2(10,-6),col.lightened(.5),4,true)
-		"cinnamon":
-			line(c,Vector2(-17,12),Vector2(17,-10),9,col)
-			line(c,Vector2(-16,11),Vector2(15,-10),2,col.lightened(.4),col)
-		"rose":
-			c.ellipse(Vector2.ZERO,16,8,col)
-			c.ellipse(Vector2(8,-4),11,9,col.lightened(.26))
-			c.draw_line(Vector2(-14,0),Vector2(9,-4),Color("#bf495f"),2,true)
 		"flakes":
 			for i in range(5):
 				var v:=Vector2(cos(i*1.8)*12,sin(i*5)*8)
 				c.draw_line(v,v+Vector2(8,-5),col,4,true)
 		_:
-			var r:=13 if id=="blueberry" else 19
+			var r:=19
 			c.draw_circle(Vector2.ZERO,r+1.6,ink,true,-1,true)
 			c.draw_circle(Vector2.ZERO,r,col,true,-1,true)
 			c.ellipse(Vector2(-.26,-.36)*r,r*.35,r*.18,Color("#fffde5ac"))
-			if id=="blueberry":c.star(Vector2(3,5),5,Color("#302341"))
 	c.set_space(prev)
 
 ## Time of flight matters. Begin a narrow stream at the lip, then grow it
@@ -186,7 +164,11 @@ static func pour(c: CatRig, start: Vector2, end: Vector2, drop: Color, width: fl
 			var offset:=Vector2((16+size)*(1 if i==0 else -1)*f,-10*sin(PI*f))
 			c.draw_circle(end+offset,2.3-f,drop.lightened(.26),true,-1,true)
 
-static func cascade(c: CatRig, id: String, start: Vector2, end: Vector2, u: float, seed_value: int, k: float) -> void:
+static func cascade(c: CatRig, id: String, start: Vector2, end: Vector2, u: float, seed_value: int, k: float, rest: float=INF,frost: float=1.0) -> void:
 	var p:=Vector2(lerpf(start.x,end.x,u),lerpf(start.y,end.y,u*u))
 	var spin:=sin(seed_value)*.7+u*1.19
-	piece(c,id,p,k,lerp_angle(spin,sin(seed_value*2.56),smoothstep(.45,1.0,u)))
+	if rest==INF:rest=sin(seed_value*2.56)
+	var angle:=lerp_angle(spin,rest,smoothstep(.45,1.0,u))
+	if id=="ice":
+		Ware.portion(c,id,p,k,angle,Color.WHITE,frost)
+	else:piece(c,id,p,k,angle)

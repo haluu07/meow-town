@@ -2,6 +2,14 @@
 
 Game quản lý quán cà phê mèo. Trên VPS, [trang chủ](https://mew-town.qtech.ai.vn/) và `/godot/` cùng mở bản chính Godot 4.7.2 trên mọi trình duyệt. [Bản nhẹ React](https://mew-town.qtech.ai.vn/choi) có tiến độ riêng. Nếu trước đây bạn chơi bản nhẹ ở trang chủ, mở `/choi` bằng trình duyệt cũ để tiếp tục.
 
+## Một ngày ở quán
+
+Hỏi khách, lấy nguyên liệu trong tủ rồi kéo, rót, lắc hoặc vẽ trực tiếp trên bàn pha. Quán mở dần 48 món nước và 9 món bánh. Khi quên định lượng, chọn **Xem đơn**. Từ **Sổ ca**, bạn có thể xem lại 30 hóa đơn gần nhất và tập lại đúng món khách đã gọi mà vẫn giữ nguyên kho và tiền của ca đang chơi.
+
+Sau khi giao món, chạm vào ly hoặc biểu tượng máy ảnh trên hóa đơn để lưu ảnh kỷ niệm. Ảnh giữ lại cả nét latte bạn vừa vẽ. Bạn cũng có thể mở lại ảnh từ **Sổ ca**.
+
+Từ ngày thứ ba, thử nhận hai đơn cùng lúc để lấy thêm tiền thưởng giờ cao điểm. Cuối ca, kiểm hàng trên máy tính trong kho, đóng cửa rồi đi bộ về nhà. Xem [cách thao tác, tính thưởng và kết thúc ngày](docs/PHAT-HANH-GODOT.md).
+
 ## Chơi trên nhiều thiết bị
 
 1. Mở đúng bản game trên thiết bị đang có quán. Trên VPS bạn cần đăng nhập hoặc đăng ký trước khi chơi. Game kiểm tra phiên trực tuyến mỗi lần mở trang. Khi phiên còn hiệu lực bạn sẽ vào thẳng game.
@@ -70,6 +78,12 @@ docker compose logs --tail=40 web
 ```
 
 Để quay lại mã cũ, dùng `git switch --detach <commit-trước>` rồi dựng lại bằng `docker compose up -d --build --wait`. Kiểm tra tính tương thích của cấu trúc dữ liệu trước. Bản `vps-1007` chỉ có web tĩnh, khi dùng bản đó người chơi tạm thời không truy cập được tài khoản. Giữ nguyên volume. Dùng `git switch main` trước lần cập nhật tiếp theo.
+
+### Nhiều người chơi qua cùng proxy
+
+Mặc định API nhận tối đa 30 lượt tạo tài khoản mỗi 10 phút trên một địa chỉ. Nếu Nginx trong game chỉ thấy địa chỉ của proxy phía trước, có thể đặt `MEOW_SHARED_PROXY=1` trong `.env` của game rồi cập nhật dịch vụ `api`. Chế độ này cho phép một đợt 36 lượt đăng ký, sau đó cấp lại một lượt mỗi 2 giây. Tổng lượt vào cổng đăng ký và đăng nhập có mức đầu 100 và cấp lại một lượt mỗi 400 ms. Giới hạn từng tên đăng nhập, hàng đợi băm mật khẩu và hạn mức lưu từng tài khoản vẫn hoạt động. Nginx luôn đặt lại `X-Meow-Peer` theo địa chỉ kết nối. Khi trả HTTP 429, API gửi thời gian chờ qua `Retry-After`.
+
+Chỉ chạy thử tải trên Docker cục bộ. `node qa/account-capacity.mjs 20` tạo tài khoản tạm, lưu và đọc lại 10 vòng rồi dọn tài khoản. Khi đã bật chế độ proxy trên máy thử, có thể dùng 60 thay cho 20 để kiểm tra cả thời gian chờ. `node qa/account-recovery.mjs` kiểm tra mất mạng và đồng bộ giữa hai máy. `node qa/account-tabs.mjs` thử hai tab, chặn cookie và chặn lưu cục bộ.
 
 ## Phát triển và xuất bản
 

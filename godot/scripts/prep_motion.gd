@@ -7,12 +7,13 @@ const SOFT_SCOOPS:=["flour","sugarcake","yeast","baking","dough_salt","pinch","c
 const GESTURES:={
 	"shake":.66,"whisk":.51,"grind":.72,"swirl":1.1,"mash":.69,"straw":.69,
 	"stir":.65,"lift":.87,"strain":.58,"froth":.82,"sesame":.76,"level":.54,
-	"drizzle":.72,"trim":.66,"zest":.55,"wash":.63,"cut":.79,"split":1.36,
+	"drizzle":.72,"trim":.88,"zest":.55,"wash":.63,"cut":.79,"split":1.36,
 	"layers":.89,"fold":.89,"roll":.80,"knead":.90,"fold_dry":.92,
 	"rub":.86,"cream_butter":.86,"smooth":.75,"beat":.70,"dry":.79,"glaze_orange":1.93
 }
 const PLACEMENTS:={
 	"tea_filter":1.86,"leaves":1.02,"cap":.89,"open":.83,"lid":.92,"unlid":.91,
+	"fruit":1.36,"garnish":1.13,"petal":1.02,
 	"beans":1.0,"filter":1.03,"prepare_filter":1.54,"wipe_rim":.98,"mount":1.28,
 	"knock":1.34,"flush":1.42,"purge":.91,"wipe_wand":1.54,
 	"preheat":2.45,"oven_in":1.15,"pan":1.38,"line_pan":1.16,"remove_pan":1.27,
@@ -25,6 +26,8 @@ class Clip:
 	var action: String
 	var count: int
 	var side: int
+	var upright:=false
+	var preview:=0.0
 	var duration: float
 	var elapsed: float = 0.0
 	var struck: bool = false
@@ -68,7 +71,7 @@ func begin_hold(w: RecipeStep) -> void:
 	clear()
 	hold_origin=w.fraction()
 
-func record(w: RecipeStep, key: String, result: String) -> void:
+func record(w: RecipeStep,key: String,result: String,pickup_u:=0.0,axis:=Vector2.RIGHT,preview:=0.0) -> void:
 	var partial:=result=="short" and (w.method=="pour" or w.job in ["tamp","steam"]) and hold_age>0.0
 	if not partial and result not in ["done","plated","pulse","more","measure","less"]:return
 	# A release clip still needs the starting volume and the time the
@@ -86,6 +89,8 @@ func record(w: RecipeStep, key: String, result: String) -> void:
 			seconds=.87 if w.step.get("unit",1)==1 else .49
 			if w.job in ["flour","yogurt","ice","cream"]:seconds=.95
 			if w.job=="egg_paste":seconds=1.76
+			if w.job=="fruit":seconds=1.36
+			if w.job=="garnish" and not w.arranging:seconds=1.13
 		"remove":seconds=.91 if w.step.get("unit",1)==1 or w.job=="cream" else .64
 		"stroke":
 			seconds=GESTURES.get(w.job,.63 if w.method=="stroke" else .74)
@@ -108,11 +113,31 @@ func record(w: RecipeStep, key: String, result: String) -> void:
 		clear()
 		return
 	task=w
-	clips.append(Clip.new(key,w,seconds))
+	var next:=Clip.new(key,w,seconds)
+	if pickup_u<0:next.side=-1
+	if key=="stroke" and w.job=="shake":
+		# Keep the direction on this beat. The player may have switched
+		# axes by the time a queued beat reaches the front.
+		next.upright=axis==Vector2.DOWN
+		if clips.is_empty():next.preview=preview
+	# Continue from the hand's last visible position without dipping twice.
+	if clips.is_empty() and (key in ["scoop","place"] or (key=="heat" and w.job in RecipeStep.BATHS)):
+		next.elapsed=seconds*absf(pickup_u)
+	clips.append(next)
 	if closing:
 		# One progress bar for the whole remaining sequence, even if the
 		# player has already tapped every beat or confirmed several scoops.
 		for clip: Clip in clips:closing_seconds+=clip.duration-clip.elapsed
+
+# One short look at the completed drink, after the last pour, pinch or
+# drawing has finished. This clip cannot commit stock or advance a ticket.
+func show_drink(w: RecipeStep) -> void:
+	if w.step.vessel not in ["cup","mug"]:return
+	task=w
+	closing=true
+	var clip:=Clip.new("present",w,.96)
+	clips.append(clip)
+	closing_seconds+=clip.duration
 
 ## Returns the contact sound for this frame. Freeze the queue while paused.
 func advance(dt: float, held: bool) -> String:
@@ -150,7 +175,9 @@ func contact_time() -> float:
 	if action=="scoop" and task.job in SOFT_SCOOPS:return .69
 	if action=="confirm" and task.job=="cream":return .41
 	match task.job:
-		"ice","pearls","fruit","garnish":return .79
+		"ice","pearls","fruit":return .79
+		"garnish","petal":return .69
+		"trim":return .51
 		"cap","open","lid","unlid","mount":return .74
 		"knock":return .64
 		"grind":return .045
@@ -167,6 +194,7 @@ func contact_time() -> float:
 	return .48
 
 func contact_sound() -> String:
+	if action=="present":return ""
 	if task.arranging:return "clink" if action=="confirm" else "pop"
 	if action=="release":return ""
 	if action=="remove":return "clink" if task.job=="ice" else ""

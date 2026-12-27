@@ -2,24 +2,51 @@
 
 ## Chơi và lưu tiến độ
 
-Mở [Meow Town](https://meow-town-hem-nho.vercel.app/godot/) trong trình duyệt có WebGL 2. Có thể chơi trên màn hình dọc hoặc ngang và không cần bật toàn màn hình. [Bản nhẹ](https://meow-town-hem-nho.vercel.app/choi) vẫn hoạt động độc lập.
+Mở [Meow Town](https://mew-town.qtech.ai.vn/) trong trình duyệt có WebGL 2. Đăng nhập hoặc tạo tài khoản trước khi mở quán. Có thể chơi trên màn hình dọc hoặc ngang và không cần bật toàn màn hình.
 
-Mỗi bản lưu riêng trên trình duyệt, thiết bị và tên miền hiện tại. Để tiếp tục một ca, dùng lại đúng bản và hồ sơ trình duyệt. Xóa dữ liệu trang hoặc đóng phiên duyệt riêng tư có thể làm mất tiến độ. Khi có hai cửa sổ, tiếp tục chơi ở cửa sổ có tiến độ mới nhất.
+Trước khi đổi thiết bị, mở **Tạm dừng → Tài khoản** và chờ **Đã đồng bộ**. Dùng cùng tài khoản trên thiết bị tiếp theo. Nếu có quán cũ, xem [cách mang quán vào tài khoản](../README.md#chơi-trên-nhiều-thiết-bị). Gói tĩnh chạy riêng không có máy chủ tài khoản và chỉ lưu trong trình duyệt.
 
 ## Chơi ngày đầu
 
 - Hỏi khách, xác nhận món và chọn dùng tại quán hoặc mang về. Đọc lời dặn khi chốt đơn.
 - Chạm nguyên liệu trên phiếu để đi tới tủ, tự chọn nguyên liệu trong ngăn rồi về bàn pha. Bàn pha hiện lượng đã đong. Nếu quên, chạm **Xem đơn** hoặc nhấn **N** để đến bảng cạnh lò bánh. Đọc xong chọn **Đã nhớ rồi** và quay lại làm tiếp.
-- Với bước rót, giữ rồi thả trong vùng xanh. Với trà và lò bánh, bấm bắt đầu và bấm lần nữa để dừng. Khi đong riêng, dùng dấu trừ để bớt trước khi chốt. Hai lần chốt sai sẽ có gợi ý đến bảng.
-- Chọn đúng bàn cho Mít bưng món hoặc giao đúng khách mang về. Khách dùng xong mới dọn được bàn.
+- Thao tác trực tiếp trên dụng cụ bằng ngón tay hoặc chuột. Dòng dưới bàn pha chỉ hiện hướng dẫn, tiến độ và đồng hồ. Chạm ấm để ủ trà hoặc chạm lò để nướng, chạm lại khi vạch vào vùng xanh. Giữ bình để rót, giữ tay nén để nén cà phê hoặc giữ máy để chiết xuất. Thả tay ở vùng xanh.
+- Chạm muỗng hoặc kéo nguyên liệu vào ca để thêm một phần. Khi kéo, đợi vòng ở miệng ca hiện dấu tích rồi thả. Thả bên ngoài vòng hoặc đưa muỗng về khay để huỷ. Vuốt ca xuống để bớt, vuốt lên để chốt. Nếu đổi ý, đưa tay về điểm bắt đầu trước khi thả. Với bánh dâu, kéo dâu lên bánh rồi vuốt đĩa. Hai lần chốt sai sẽ có gợi ý đến bảng.
+- Kéo muỗng trà vào ấm, kéo rây sang đĩa khi ủ xong. Làm nguội bằng cách kéo ấm hoặc ca espresso vào thau đá. Đợi chuông rồi mới chạm lại hoặc vuốt lên để nhấc ra. Nếu đã đặt tay lên ấm trước khi chuông reo, hãy nhấc tay và chạm lại.
+- Với cà phê, kéo cốc hạt vào máy xay, xoay tay quay rồi kéo cốc bột vào tay pha. Sau khi nén, vuốt khăn sang trái hoặc phải để lau vành. Kéo tay pha tới hộp gõ bã và kéo khăn tới vòi đánh sữa khi cần vệ sinh.
+- Kéo nắp đến miệng bình trước khi lắc hoặc xay. Khi máy dừng, kéo nắp lên để mở. Kéo tay pha vào đầu máy để khóa, kéo khay bánh vào lò để đặt lên vỉ. Chạm nhanh vào dụng cụ cũng được.
+- Vuốt ngang rây và chổi matcha. Lắc bình qua lại theo chiều ngang hoặc dọc. Di chuyển theo vòng tròn để khuấy hoặc xay. Với latte, vẽ theo nét chấm trên mặt sữa rồi vuốt quai tách lên để hoàn tất. Vuốt quai xuống để lùi một nét hoặc giữ quai rồi thả để xoá hết.
+- Khi làm bánh, vuốt ngang hoặc chạm rây cho từng phần bột. Kéo quả trứng đến miệng âu để đập. Với su kem, kéo bát trứng đã đánh tới âu ba lần, để Mochi trộn từng phần. Đưa bát về chỗ cũ trước khi thả nếu muốn huỷ.
+- Phím **E** thực hiện thao tác, **C** chốt, **Backspace** bớt một phần hoặc lùi một nét. Trong **Sổ món**, chọn công đoạn của một món đã mở để tập. Khi quay lại, đơn, tiền, đồng hồ và kho của ca thật vẫn như cũ.
+- Chọn đúng bàn cho Mít bưng món. Khách dùng xong mới dọn được bàn. Với đơn mang về, nhìn tên trên phiếu rồi giao cho đúng khách tại quầy gỗ.
 - Cuối ca, vào kho, ngồi vào ghế và mở máy tính. So lượng tồn với dự báo, chọn số gói và xác nhận. Hàng về sáng hôm sau. Thiếu nguyên liệu, tư vấn đổi món sẽ giảm 8 xu và giới hạn đánh giá ở 1 sao.
 - Đóng cửa, đi về cuối ngõ, vào nhà, đánh răng, súc miệng, rửa mặt và lau khô. Có thể mở **Nội thất** để xem thử trước khi mua. Lên giường, đắp chăn và đợi Mochi ngủ mới xem tổng kết.
+
+## Xem lại đơn và luyện tay
+
+Sau khi giao món, chạm vào món trên khay hoặc biểu tượng máy ảnh ở hàng tên món. Chọn **Lưu ảnh** để tải tệp PNG 900 × 1080 về máy. Ảnh có tên món, ngày, số đơn, khách trong game, mèo phụ trách và số sao. Tên đăng nhập và số dư của bạn được giữ riêng. Trên bàn phím, dùng **Z** để xem ảnh, **S** để lưu, **Esc** hoặc **Enter** để quay lại.
+
+Muốn lưu ảnh cũ, mở **Tạm dừng → Sổ ca**, chọn hóa đơn rồi chạm vào hình món. Ảnh được dựng từ hóa đơn khi mở, giữ nguyên nét vẽ latte. Bạn có thể xem hoặc lưu lại mà không thay đổi tiền và nguyên liệu.
+
+Mở **Tạm dừng → Sổ ca**, chọn một trong 30 hóa đơn gần nhất để xem món đã giao, nét vẽ trên latte, người pha, số sao, tiền thưởng, phí và số xu thực nhận. Chọn **Xem công thức** rồi chọn bước muốn **Tập**. Nếu trước đó khách đã đổi món, bạn sẽ tập món thực tế đã giao. Đóng phần tập để trở lại ca. Tập lại không tiêu nguyên liệu, không phát thưởng và không ghi đè hóa đơn.
+
+## Phối hợp hai đơn
+
+Chọn **Nhận thêm đơn** khi quán cho phép. Chuyển mèo bằng phím **Q** hoặc chạm mèo phụ trách đơn kia. Tranh thủ lúc ủ trà hoặc nướng bánh để chuẩn bị đơn còn lại. Từ khi món đầu tiên sẵn sàng, bạn có 25 giây để đặt cả hai khay ở quầy và nhận 12 xu ở hóa đơn đầu. Đồng hồ thưởng tạm dừng trong lúc bạn phải chờ mèo thực hiện xong động tác.
+
+Từ ngày 3, nếu cả hai đơn đều đạt 3 sao và hai khay lên quầy kịp mốc dưới đây, hóa đơn thứ hai có thêm tiền thưởng. Nếu lỡ mốc cao điểm, bạn vẫn có thể lấy thưởng khay đôi trong 25 giây.
+
+| Ngày | Thời gian đặt cả hai khay | Thưởng thêm |
+| --- | ---: | ---: |
+| 3–4 | 18 giây | 18 xu |
+| 5–7 | 15 giây | 22 xu |
+| Từ 8 | 12 giây | 26 xu |
 
 ## Gói phát hành
 
 Để chạy trên VPS, xem [hướng dẫn Docker Compose](../README.md). Mã bản đóng gói đang dùng nằm ở trường `version` trong [deploy/snapshot.json](../deploy/snapshot.json).
 
-Gói `release/Meow-Town-Web-20261227-rc1300.zip` là mốc Docker đầu tiên, chứa `site/` và `vercel.json`. Tệp `.sha256` bên cạnh dùng để kiểm tra toàn vẹn. Giải nén vào thư mục riêng, dùng thư mục chứa cả hai làm gốc dự án Vercel. Bản dựng tĩnh dùng `site` làm thư mục đầu ra. Giữ nguyên cấu trúc và các quy tắc HTTP trong cấu hình. Không cần đưa nguồn, test, tệp lưu, công cụ biên tập hay thông tin đăng nhập vào vùng phát hành.
+Mỗi lần đóng gói tạo `release/Meow-Town-Web-<version>.zip`, chứa `site/` và `vercel.json`. Tệp `.sha256` bên cạnh dùng để kiểm tra toàn vẹn. Giải nén vào thư mục riêng, dùng thư mục chứa cả hai làm gốc dự án Vercel. Bản dựng tĩnh dùng `site` làm thư mục đầu ra. Giữ nguyên cấu trúc và các quy tắc HTTP trong cấu hình. Không cần đưa nguồn, test, tệp lưu, công cụ biên tập hay thông tin đăng nhập vào vùng phát hành.
 
 Gói này phục vụ tại đường dẫn `/godot/`. Máy chủ cần gửi tệp WASM với `Content-Type: application/wasm` và `Content-Encoding: br`. Tệp đã được nén sẵn. Các tệp có tên theo nội dung được lưu đệm dài hạn. Kiểm tra lại HTML mỗi lần mở. Giữ hỗ trợ yêu cầu từng phần của tệp MP3 cho trình duyệt dùng bộ phát dự phòng.
 
@@ -46,6 +73,66 @@ node qa/godot-cache.mjs
 node qa/godot-coexist.mjs
 ```
 
-Bài tải song song chỉ chạy trên máy cục bộ. Số người chơi thực tế còn phụ thuộc băng thông, bộ nhớ đệm, giới hạn dịch vụ và thiết bị người chơi. Mỗi trình duyệt thực hiện logic và lưu trạng thái của riêng mình.
+Bài tải song song chỉ chạy trên máy cục bộ. Số người chơi thực tế còn phụ thuộc băng thông, bộ nhớ đệm, giới hạn dịch vụ và thiết bị người chơi. Trình duyệt xử lý trò chơi. Khi chạy bằng Docker, máy chủ lưu tiến độ theo tài khoản.
 
-Để đóng gói lại, dùng `node tools/package-godot.mjs ten-ban-moi` sau khi đã dựng và kiểm tra. Khi cập nhật, đưa đủ tệp lên cùng lúc, thử bản mới, giữ bản cũ để có thể chuyển lại nếu cần. Kiểm tra cả trang công khai và việc tiếp tục một đơn sau khi tải lại.
+Để kiểm tra cử chỉ, chạy từ thư mục dự án. Bài thử `verify_menu` ghi lại các điểm chạm bằng giao diện hiện tại. Chạy lại sau khi đổi bố cục trước khi thử trên web. Lệnh cuối dùng hồ sơ trình duyệt tạm và tải lại giữa món.
+
+```powershell
+& $godot --headless --path godot res://tests/verify_recipes.tscn
+& $godot --fixed-fps 24 --audio-driver Dummy --path godot res://tests/verify_touch.tscn -- portrait snap
+& $godot --fixed-fps 12 --audio-driver Dummy --path godot res://tests/verify_menu.tscn -- portrait
+node qa/godot-web.mjs phone --dish=peach --reopen
+& $godot --fixed-fps 12 --audio-driver Dummy --path godot res://tests/verify_menu.tscn -- portrait drag
+node qa/godot-web.mjs phone --dish=boba --drag --tools --sweeps --reopen --bath-resume
+node qa/godot-web.mjs phone --dish=heart-latte --drag --tools --sweeps --reopen
+node qa/godot-web.mjs phone --dish=choux --drag --tools --sweeps --reopen
+node qa/godot-recovery.mjs bridge two-tabs backup blocked full
+```
+
+Tuỳ chọn `--sweeps` kiểm tra việc trả lại dụng cụ, huỷ vuốt và thả tay. Dùng `--bath-resume` với món có bước ngâm đá để kiểm tra cả lúc tải lại và lúc giữ tay qua chuông. Để đối chiếu với dữ liệu tài khoản, đặt `CAFE_URL` thành `http://127.0.0.1:1007/godot/`, đặt `MEOW_PORT` thành `1007` và thêm `--cloud`. Chỉ dùng chế độ này với Docker thử ở máy cục bộ.
+
+## Kiểm tra cả thực đơn trên Docker cục bộ
+
+Dựng gói, chụp lại danh sách tệp và khởi động Docker theo [hướng dẫn phát triển](../README.md#phát-triển-và-xuất-bản). Đặt mã mới cho mỗi lượt xuất. Dùng cùng mã trong `run-` và `MEOW_MENU_RUN` để nhận đúng tọa độ của bản đang thử.
+
+```powershell
+$env:MEOW_MENU_RUN = 'wm'
+$env:QA_TAG = 'menuWebM'
+$env:MEOW_PORT = '1007'
+& $godot --fixed-fps 12 --audio-driver Dummy --path godot res://tests/verify_menu.tscn -- portrait drag snap cards "run-$env:MEOW_MENU_RUN"
+& $godot --fixed-fps 24 --audio-driver Dummy --path godot res://tests/verify_menu.tscn -- portrait drag masks "run-$env:MEOW_MENU_RUN"
+node qa/godot-menu.mjs
+node qa/godot-menu.mjs --check
+node qa/godot-menu-pixels.mjs
+```
+
+Mỗi món chạy trong trình duyệt với một tài khoản tạm. Bài thử thực hiện cử chỉ, tải lại khi đang chế biến, đối chiếu hóa đơn, tải ảnh PNG và xóa tài khoản. Lệnh `--check` kiểm tra bằng chứng từ lần chơi trước. Thêm mã món để chạy một nhóm, chẳng hạn `node qa/godot-menu.mjs matcha choux`. Đổi `QA_TAG` để buộc chơi lại từ đầu.
+
+Bài thử ảnh cần Godot có đồ họa. Chạy `snap cards` trước để ghi lại cử chỉ và hình ảnh của cả thực đơn. Lượt `masks` dựng riêng từng món trên nền trong suốt. Bài thử so sánh toàn khung, phần trên, thân và chân món khi giao, cùng khung thành phẩm lúc vừa pha xong với đồ uống.
+
+Để kiểm tra WebKit trên máy tính, chạy các lệnh dưới đây sau khi tạo dữ liệu dọc. Chế độ `mixed` phối hợp chạm và kéo bằng chuột. Chế độ `touch` dùng thao tác chạm của Playwright và mô phỏng đường kéo bằng sự kiện cảm ứng trên canvas. Dùng thêm thiết bị thật để đánh giá độ nhạy tay và tốc độ trên điện thoại.
+
+```powershell
+$env:CAFE_URL = 'http://127.0.0.1:1007/godot/'
+$env:QA_TAG = 'webkit-local'
+node qa/godot-web.mjs webkit --cloud --dish=peach --drag --tools --sweeps --reopen --bath-resume --upright --photo --webkit-input=mixed
+node qa/godot-web.mjs webkit --cloud --dish=heart-latte --drag --tools --sweeps --reopen --photo --webkit-input=mouse
+node qa/godot-web.mjs webkit --cloud --dish=matcha --drag --tools --sweeps --reopen --photo --webkit-input=touch
+node qa/godot-web.mjs webkit --cloud --dish=choux --drag --tools --sweeps --reopen --photo --webkit-input=touch
+```
+
+```powershell
+& $godot --fixed-fps 24 --audio-driver Dummy --path godot res://tests/verify_glass.tscn -- desktop snap
+foreach ($mode in 'portrait','landscape','desktop','phonepic') {
+  & $godot --fixed-fps 12 --audio-driver Dummy --path godot res://tests/verify_service.tscn -- $mode snap
+  & $godot --fixed-fps 24 --audio-driver Dummy --path godot res://tests/verify_prep.tscn -- $mode snap proof run-wm-final drag matcha warm-matcha pink-matcha coco-matcha oat-matcha mango-matcha rose-matcha vanilla-latte mocha butter berry croissant
+  node qa/godot-prep-pixels.mjs $mode wm-final
+}
+node qa/godot-service-pixels.mjs portrait landscape desktop phonepic
+& $godot --fixed-fps 24 --audio-driver Dummy --path godot res://tests/verify_journal.tscn -- portrait snap vi drag
+& $godot --fixed-fps 12 --audio-driver Dummy --path godot res://tests/verify_peak.tscn -- portrait drag snap
+$env:CAFE_URL = 'http://127.0.0.1:1007/godot/'
+node qa/godot-web.mjs phone --cloud --peak=3-vi
+```
+
+Khi cập nhật, đưa đủ tệp lên cùng lúc, thử bản mới và giữ bản cũ để có thể chuyển lại nếu cần. Kiểm tra cả trang công khai và việc tiếp tục một đơn sau khi tải lại.

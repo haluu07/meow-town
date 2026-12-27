@@ -53,16 +53,15 @@ try{
    if(e===first)break
    assert.equal(sh.current.phase,e.phase)
    if(e.job)assert.equal(sh.current.index,e.index)
+   // This part runs on the archived version, whose prep controls were
+   // below the worktop. Use its original coordinates up to the upgrade.
+   const legacy=e.job?[195,e.ms?803:789]:e.points[0]
    if(e.key==='hold'){
      assert.equal(e.job,'milk')
-     await touch('touchStart',e.points[0]);await wait(1722);await touch('touchEnd')
-   }else if(e.points.length>1){
-     await touch('touchStart',e.points[0])
-     for(const p of e.points.slice(1)){await touch('touchMove',p);await wait(19)}
-     await touch('touchEnd')
+     await touch('touchStart',legacy);await wait(1722);await touch('touchEnd')
    }else{
      if(e.stop)await wait(e.job==='melt'?2120:2080)
-     await tap(e.points[0])
+     await tap(legacy)
    }
    await wait(e.settle?e.settle+160:105)
  }

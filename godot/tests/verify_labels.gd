@@ -62,10 +62,25 @@ func _show(tag: String,keys: Array,capture:=false) -> void:
 	await _frame(2)
 	states+=1
 	_header_spacing(tag)
+	if tag in ["talk","asked","taken","assign","takeaway","receipt","seated"]:
+		var safe:=Rect2(Vector2.ZERO,s.canvas).grow(-5)
+		_check(safe.encloses(game.order.guest_bounds),"guest fits "+window_id+" "+tag)
+		if tag not in ["talk","asked"]:
+			var item:=game.order.drink_bounds
+			_check(item.has_area() and safe.encloses(item),"whole dish and handle fit "+window_id+" "+tag)
+			_check(not item.intersects(game.order.spoken),"dish stays clear of dialogue "+window_id+" "+tag)
+		if tag in ["takeaway","receipt","seated"]:
+			var tray:=game.order.tray_bounds
+			var contact:=game.order.contact_at
+			_check(tray.has_area() and safe.encloses(tray) and not tray.intersects(game.order.spoken),"tray visible "+window_id+" "+tag)
+			_check(game.order.table_top.encloses(tray),"tray rests on surface "+window_id+" "+tag)
+			_check(tray.has_point(contact) and game.order.drink_bounds.has_point(contact),"foot contacts tray "+window_id+" "+tag)
+		else:
+			_check(not game.order.tray_bounds.has_area(),"no tray until preparation is complete")
 	for key: String in keys:
 		if _find(key).is_empty():blocked[tag+" "+key+" "+window_id]=str(s.canvas)
 	for a: Dictionary in s.actions:
-		if a.key in ["pin","recommend","service","assign","hand","slip","swap","confirm","add","remove","close","notes","guide","pause"] and _find(a.key,a.arg).is_empty():
+		if a.key in ["pin","recommend","service","assign","hand","slip","swap","dose","add","scoop","close","notes","guide","pause"] and _find(a.key,a.arg).is_empty():
 			blocked[tag+" "+a.key+" "+str(a.arg)+" "+window_id]=str(a.area)
 	if tag=="notes":
 		for item: Dictionary in s.menu.instructions(s.current.number):
@@ -116,7 +131,7 @@ func _visit(n: int) -> void:
 	var ix:=t.jobs.find_custom(func(a: Dictionary)->bool:return a.manual)
 	if ix>=0:
 		t.open_task(ix)
-		await _show("bench",["notes","scoop","remove","confirm","swap"],capture)
+		await _show("bench",["notes","scoop","dose","swap"],capture)
 	t.phase="review"
 	t.foot=FloorPlan.SCREEN
 	s.book="monitor"
@@ -127,6 +142,12 @@ func _visit(n: int) -> void:
 	t.phase="pass"
 	t.table=0
 	await _show("takeaway",["hand"],capture)
+	t.phase="receipt"
+	s.shift.history=[{"n":n,"stars":3,"bonus":0,"fee":0,"cut":0,"coins":int(t.recipe.price)+7}]
+	var keep: bool=capture or t.guest.dish in ["black","mocha","heart-latte","peach"]
+	await _show("receipt",["next","photo"],keep)
+	t.table=1
+	await _show("seated",["next","photo"],keep)
 
 func _run() -> void:
 	await _load_game()
@@ -137,6 +158,13 @@ func _run() -> void:
 	game.order.label_probe=_probe.bind("order")
 	game.bench.label_probe=_probe.bind("bench")
 	game.reader.label_probe=_probe.bind("book")
+	if args.has("preview"):
+		for n in [0,1,2,5,118,119]:
+			await _visit(n)
+			if stopped:return
+		print("MEOW_ORDER_PREVIEW_OK ",mode," ",passed," checks ",grabbed.size()," captures")
+		get_tree().quit(0)
+		return
 	for language in [0,1]:
 		s.menu.language=language
 		seen.clear()

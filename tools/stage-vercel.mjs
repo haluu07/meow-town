@@ -3,9 +3,9 @@
 import {readFile,writeFile,mkdir,readdir,copyFile,lstat,unlink} from 'node:fs/promises'
 import {resolve,dirname} from 'node:path'
 import {fileURLToPath} from 'node:url'
-import {godotFiles,godotHeaders,knownGodotOutput} from './godot-site.mjs'
+import {godotFiles,godotHeaders,knownGodotOutput,stageName} from './godot-site.mjs'
 const root=fileURLToPath(new URL('../',import.meta.url))
-const stage=resolve(root,'tmp/vercel/meow-town-hem-nho')
+const stage=resolve(root,'tmp/vercel',stageName())
 const destination=resolve(stage,'site')
 const html=/^(?:assets\/index-[a-zA-Z0-9_-]+\.(?:js|css)|art\/[a-z0-9-]+\.webp|audio\/[a-z0-9-]+\.mp3|fonts\/[a-z0-9-]+\.(?:woff2|txt)|index\.html|sw\.js|manifest\.webmanifest|meow-\d+\.png)$/
 const items=[]

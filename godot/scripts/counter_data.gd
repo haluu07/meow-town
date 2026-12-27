@@ -4,6 +4,19 @@ extends RefCounted
 
 const BONUS := 12
 const FRESH_MS := 25000
+
+# A second, optional goal on the same pair. Only the interval between
+# plating the first item and parking both trays counts, never the whole recipe.
+static func peak_ms(d: int) -> int:
+	if d<3:return 0
+	if d<5:return 18000
+	return 15000 if d<8 else 12000
+
+static func peak_tip(d: int) -> int:
+	if d<3:return 0
+	if d<5:return 18
+	return 22 if d<8 else 26
+
 const EQUIPMENT := ["oven","coffee","mill","shaker","blender","pot","bowl","mug","tray","plate","stove","cup","jug","board","tea","rack"]
 const CABINETS := {
 	"case-brew":["beans","leaves","powder","cocoa","jasmine","oolong","hibiscus"],
@@ -226,6 +239,11 @@ func shuffled(source: Array, key: int) -> Array:
 		result[i] = result[j]
 		result[j] = old
 	return result
+
+# House samples have no guest. A replacement has the original ticket's
+# number and difficulty, without the original drink's special requests.
+func served_tasks(number: int,id: String) -> Array:
+	return tasks(maxi(number,0),id if number<0 or visit(number).dish!=id else "")
 
 func tasks(number: int, swap: String="") -> Array:
 	var key:=str(number)+"-"+swap

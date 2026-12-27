@@ -19,8 +19,8 @@ var progress_last:=0.0
 var previous_pose: Dictionary={}
 var show_proof:=false
 
-# Only this uninterrupted frame sampler owns a virtual device that never
-# loses focus. The player, route, timer and night suites use the real hook.
+# The frame and menu samplers own virtual devices. The player, route,
+# timer and night suites use the real focus hook.
 class SamplingCafe extends Game:
 	func _suspend() -> void:
 		print("FRAME_SAMPLER_HOST_BLUR")
@@ -56,6 +56,24 @@ func _sample() -> void:
 			progress_last=0
 		_check(s.motion.completion>=progress_last and s.motion.completion<=1.0,"progress never resets inside a queue "+p.job)
 		progress_last=s.motion.completion
+	if p.action=="present":
+		_check(s.current.phase=="carry" and s.motion.closing,"drink shown after completion")
+		_check(_find("hold").is_empty() and _find("scoop").is_empty(),"finished drink has no active tools")
+		if s.motion.u>=CafeWorktop.PRESENT_SETTLED:
+			var glass:=game.bench.finished_drink(p.dish,s.current.number)
+			var top:=(p.stage*glass.bounds).position.y
+			var foot:=p.stage*Vector2(0,glass.foot()-5)
+			_check(absf(foot.y-CafeWorktop.MAT_CONTACT)<.01 and absf(foot.x)<.01,"foot on mat "+p.dish)
+			_check(top-(game.bench.body*Vector2(0,-48)).y>=19.9,"top clears the smile "+p.dish)
+			_check(p.stage.x.length()>=1.1,"finished drink legible "+p.dish)
+			_check(game.bench.board.encloses(game.bench.scene*p.stage*glass.bounds),"full drink on mat "+p.dish)
+		var name_tag:=p.dish+"-ready"
+		if args.has("cast"):name_tag+="-"+s.current.cat
+		if captures and p.w and s.motion.u>.52 and not files.has(name_tag):
+			var proof:=view.get_texture().get_image()
+			_check(proof.save_png(out_dir.path_join(name_tag+".png"))==OK,"store completed drink")
+			files[name_tag]=true
+		return
 	_materials(p)
 	_check(p.left.is_finite() and p.right.is_finite() and p.rim.is_finite(),"finite paw positions")
 	var bench:=game.bench
@@ -103,6 +121,14 @@ func _sample() -> void:
 		_check(p.tip.y<shot.y-39 and absf(p.tip.x-shot.x)<.02,"glass beneath both streams")
 		_check(p.stream_end>.001 and p.stream_start<p.stream_end,"visible extraction stream")
 	if p.prop=="scoop":_check(p.tip.distance_to(p.tool*PrepPose.SPOON)<.02,"scoop contact")
+	if p.job in ["beans","filter"]:
+		_check((p.tool*PrepPose.DOSE_LIP).distance_to(p.tip)<.02,"dry dose falls from cup lip")
+	if p.job=="beans":
+		var outside:=0
+		for i in range(PrepPose.DOSE_BEANS):
+			if p.u<PrepPose.bean_end(i):outside+=1
+		_check(p.mill_beans()+outside==PrepPose.DOSE_BEANS,"one bean at a time")
+	if p.job=="grind" and p.count==0:_check(p.mill_beans()==PrepPose.DOSE_BEANS,"no extra beans on first turn")
 	if p.job=="blend" and p.blade>.01:_check(p.lid.y==-p.depth-9,"sealed before spinning")
 	if p.w.arranging:
 		_check(p.prop=="tongs" and p.kind=="plate" and not p.measuring and not p.tipping,"garnish directly on plate")
@@ -115,7 +141,7 @@ func _sample() -> void:
 		_check(p.load_count==p.count-1,"no duplicate on scoop")
 	if p.job=="cream" and p.kind=="plate":
 		_check(p.tip.y+15.99<=p.target.y and p.target.distance_to(p.stage*PrepPose.Pastry.glaze(p.dish,p.received))<.03,"pastry bag tracks the cream spiral")
-	if not captures:return
+	if not captures or args.has("cast"):return
 	if show_proof:
 		_checkpoint(p)
 		return
@@ -145,6 +171,11 @@ func _sample() -> void:
 	if args.has("tempo") and p.job in ["cool","chillshot","steep","tea_filter","extract","steam","preheat"] and (p.action!="" or p.held or p.w.heating):
 		file=key+("-end" if p.action!="" else "-time")+"%02d"%roundi((p.u if p.action!="" else p.f)*12)
 	if p.w.arranging and p.action=="scoop":file+="-"+str(p.count)
+	if args.has("orchard"):
+		if p.job not in ["trim","fruit","garnish","mash","shake","serve","juice","lime","kumquat","cake_juice","blend","decant"]:return
+		if p.action!="":file=key+"-pass"+str(p.count)+"-%02d"%roundi(p.u*12)
+		elif p.held:file=key+"-hold-%02d"%roundi(p.f*12)
+		else:file=key+"-ready"+str(p.count)
 	if args.has("tempo") and p.job in ["glaze_orange","egg_paste"] and p.action!="":
 		file=key+"-pass"+str(p.count)+"-%02d"%roundi(p.u*12)
 	if files.has(file):return
@@ -160,6 +191,27 @@ func _sample() -> void:
 	if args.has("trace"):print("FRAME ",file," ",timeline[file])
 
 func _materials(p: PrepPose) -> void:
+	if p.w.method=="scoop" and not p.w.portions and p.action=="" and not s.carrying_tool and s.input_action=="":
+		var hint:=game.bench._hint()
+		var expected: String={"mug":"tách","shaker":"bình lắc","blender":"cối xay","cup":"ly"}.get(p.kind,"")
+		if s.menu.language==1:expected={"mug":"mug","shaker":"shaker","blender":"blender","cup":"glass"}.get(p.kind,"")
+		if expected!="":
+			_check(not hint.contains("bánh") and not hint.contains("pastry"),"no pastry instruction on "+p.dish)
+			if p.job not in ["garnish","flake"]:_check(hint.contains(expected),"correct destination on "+p.dish+" "+hint)
+	if p.job=="trim":
+		_check(FruitPaint.HALVES.has(p.ingredient),"whole fruit before cutting "+p.ingredient)
+		_check(p.prop=="knife" and p.tip.distance_to(p.tool*Vector2(0,147))<.01,"knife anchored to blade")
+		var moving:=p.action=="stroke"
+		var cuts:=FruitPaint.separation(p.count,moving,p.u)
+		_check(cuts>=0 and cuts<=p.w.goal,"number of cuts on board")
+		if moving and p.u<=FruitPaint.CUT_AT:_check(is_equal_approx(cuts,p.count-1.0),"no cut before contact")
+		if moving and p.u>=.50 and p.u<=.56:
+			var point:=p.stage.affine_inverse()*p.tip
+			_check(absf(point.x-FruitPaint.seam(p.w.goal,p.count))<.01 and point.y>14,"edge touches the correct seam")
+	if p.job in PrepPose.PRESS_JOBS:
+		_check(FruitPaint.HALVES.has(p.ingredient),"press a halved fruit")
+		_check(p.tip.distance_to(p.tool*Vector2(0,26))<.01 and p.target.y>p.tip.y,"juice falls from the fruit")
+		if p.job=="kumquat" and p.flow>.01:_check(p.target.y>p.rim.y+36,"mesh above liquid")
 	if p.job in ["strain","flour"]:
 		_check(p.sieved>=0.0 and p.sieved<=1.0 and p.sieve_left>=0 and p.sieve_left<=1.0,"bounded dry measure")
 		if p.action in ["stroke","scoop"]:
@@ -228,6 +280,12 @@ func _checkpoint(p: PrepPose) -> void:
 	var mat:=p.stage
 	var v:="bowl"
 	match p.job:
+		"beans","filter":
+			mat=p.tool
+			v="dose"
+			if p.action=="":tag=p.job+"-ready"
+			elif p.u>.28 and p.u<.34:tag=p.job+"-lift"
+			elif p.u>.85:tag=p.job+"-empty"
 		"strain":
 			if p.action=="":tag="dry-"+str(p.count)
 			elif p.u>.975:tag="dry-"+str(p.count)
@@ -266,6 +324,38 @@ func _checkpoint(p: PrepPose) -> void:
 
 func _drink_contacts(p: PrepPose) -> void:
 	var glass:=game.bench.contents
+	if p.kind=="cup" and p.dish in ["milk","salt-coffee"]:
+		if p.job=="condense" or p.job=="coffee":
+			_check(glass.stirred_coffee==0,"condensed milk cannot mix before stirring")
+		elif p.job=="stir":
+			_check(is_equal_approx(glass.stirred_coffee,p.f),"colour follows each stir")
+		elif p.job in ["ice","saltfoam"]:
+			_check(glass.stirred_coffee==1,"mixed coffee stays mixed under ice and foam")
+	if p.dish=="caramel-boba" and p.kind=="cup":
+		if p.job=="drizzle":
+			_check(glass.level==0 and glass.bits.is_empty(),"only syrup on the dry inside wall")
+		if p.job in ["pearls","serve"]:
+			_check(glass.syrup==1,"syrup stays on wall after the bottle is removed")
+	if p.job=="fruit":
+		var n:=glass.fruit_pieces(p.ingredient)
+		var landed:=0
+		for b: Dictionary in glass.bits:
+			if b.job=="fruit" and b.id==p.ingredient:landed+=b.n
+		var flying:=0
+		var waiting:=0
+		for i in range(n):
+			var span:=PrepPose.drop_window(i,n,false)
+			if p.u<span.x:waiting+=1
+			elif p.u<span.y:flying+=1
+		_check(n==waiting+flying+landed,"each fruit piece has a single owner "+p.dish)
+		if p.action=="":_check(landed==0,"no fruit before scoop")
+		var cut:=0
+		var garnish:=0
+		for step: Dictionary in s.current.jobs:
+			if step.get("bin")!=p.ingredient:continue
+			if step.job=="trim":cut=int(step.goal)
+			if step.job=="garnish":garnish+=1
+		if cut>0:_check(cut+1==n+garnish,"account for the portion held for garnish")
 	if p.dish=="cocoa-ice" and p.kind=="blender":
 		for b: Dictionary in glass.bits:
 			_check(b.id!="cocoa","powder must not become chocolate chunks")
@@ -278,7 +368,7 @@ func _drink_contacts(p: PrepPose) -> void:
 	var marks: Array[Vector2]=[]
 	for b: Dictionary in glass.bits:
 		if b.job in PrepPose.TOPPINGS:
-			var point:=p.topping(b.slot,b.job)
+			var point:=p.topping(b.slot,b.job,b.id)
 			for mark in marks:_check(point.distance_to(mark)>27,"different toppings on "+p.dish)
 			marks.append(point)
 			if p.prop=="pinch" and p.u>=.70 and b.slot==p.garnish_slot:
@@ -287,8 +377,17 @@ func _drink_contacts(p: PrepPose) -> void:
 		if p.measuring:_check(b.job=="measure","loose ingredients stay in the measure")
 	if p.job=="serve":
 		var bits:=0
+		var fresh:=0
 		for b: Dictionary in glass.bits:
 			if b.id=="ice":bits+=b.n
+			if b.job=="fruit":fresh+=b.n
+		if glass.shaker_fruit!="":
+			var total:=glass.fruit_pieces(glass.shaker_fruit)
+			var remaining:=0
+			for j in range(total):
+				if p.received<DrinkGlass.arrival(j,total,.52):remaining+=1
+			_check(fresh+remaining==total,"transfer each fruit once at the lip "+p.dish)
+			if p.received>=.93:_check(fresh==total,"empty shaker at the end of a pour")
 		_check(bits==DrinkGlass.transferred(glass.shaker_ice,p.received),"count each cube once")
 		if p.dish in ["apple-oolong","taro","berry-tea","plum-hibiscus","pineapple-jasmine"]:
 			_check(glass.shaker_fruit=="" and glass.pulp!="","pulp stays crushed in "+p.dish)
@@ -351,8 +450,15 @@ func _run() -> void:
 				if s.menu.visit(ix).dish==id:
 					n=ix
 					break
-		await _play_one(n)
-		if stopped:return
+		if args.has("cast"):
+			for cat: String in s.menu.data.catIds:
+				await _play_one(n,cat)
+				if stopped:return
+				if captures and s.menu.data.barMenu[id].zone!="oven":
+					_check(files.has(id+"-ready-"+cat),"completed drink with "+cat)
+		else:
+			await _play_one(n)
+			if stopped:return
 	if captures:
 		var log:=FileAccess.open(out_dir.path_join("frames.json"),FileAccess.WRITE)
 		log.store_string(JSON.stringify(timeline))
@@ -367,12 +473,12 @@ func _run() -> void:
 	print("MEOW_PREP_OK ",mode," ",passed," checks across ",nframes," frames, ",nprocessed," gestures, ",selected.size()," recipes, ",files.size()," captures")
 	get_tree().quit(int(stopped))
 
-func _play_one(n: int) -> void:
+func _play_one(n: int,cat: String="") -> void:
 	active_test=false
 	s.motion.clear()
 	game.controls.reset()
 	var t:=CounterTicket.new(s.menu,n)
-	t.cat=s.menu.expert(n)
+	t.cat=s.menu.expert(n) if cat.is_empty() else cat
 	t.phase="make"
 	t.foot=FloorPlan.TABLE
 	t.tray=t.recipe.needs.duplicate()

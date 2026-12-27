@@ -253,17 +253,21 @@ static func _matcha(c: CatRig,p: PrepPose) -> void:
 				c.ellipse(pool+spot,(4+i%4)*clumps,(2+i%3)*clumps,tint.darkened(.29))
 	if p.matcha_foam>.001:
 		var froth:=p.matcha_foam
+		# The chasen drives fine bubbles to the rim. Make them wide enough
+		# to remain distinct when the play area is scaled down on a phone.
+		var fine:=clampf(.72/maxf(.32,c.base.x.length()*c.s.zoom)-1.0,0,.65)
+		c.ellipse(pos,74,14,Color("#c9e179",.24*froth))
 		for layer in range(3):
 			var arc:=PackedVector2Array()
 			for i in range(14):
 				var a:=p.sweep*.33+layer*TAU/3.0+i*.114
 				arc.append(pos+Vector2((70-layer*7)*cos(a),13*sin(a)))
-			c.draw_polyline(arc,Color("#d5e785",.67*froth),2.5,true)
-		for i in range(46):
+			c.draw_polyline(arc,Color("#e1ed97",.82*froth),2.8+fine,true)
+		for i in range(52):
 			var a:=i*2.4+p.sweep*.19
-			var pt:=pos+Vector2(68*cos(a),13*sin(a))*sqrt((i+.6)/46)
-			var amount:=smoothstep(.0,.34,froth-i*.014)
-			c.ellipse(pt,amount*(1.5+i%3),amount*(.9+i%2),Color("#e0ed98"))
+			var pt:=pos+Vector2(68*cos(a),12*sin(a))*pow((i+.6)/52,.36)
+			var amount:=smoothstep(.0,.32,froth-i*.012)
+			c.ellipse(pt,amount*(2.1+i%3+fine),amount*(1.45+i%2+fine),Color("#e5f2a3"))
 
 static func _veil(c: CatRig,p: PrepPose,rx: float,ry: float) -> void:
 	var chill:=p.job in ["chill","cold_cookie","chill_shell","rest_fold"]
@@ -295,10 +299,7 @@ static func _board(c: CatRig,p: PrepPose) -> void:
 			Paint.piece(c,"mint",at+Vector2(i*(55-42*touch),-6),.92,i*.31)
 		return
 	if p.job=="trim":
-		var n:=1+floori(p.f*3)
-		for j in range(n):
-			var pt:=Vector2((j-(n-1)*.5)*43,-12+10*sin(j*4))
-			Paint.piece(c,p.ingredient,pt,1.36-p.f*.5,.3*j)
+		Paint.Fruit.board(c,p)
 		return
 	if p.kind=="rack" and not p.quiet:
 		var hot:=1-p.f if p.job=="rest" else 1.0
@@ -447,9 +448,7 @@ static func _food(c: CatRig,p: PrepPose) -> void:
 							var v:=clampf(glazed*8-i,0,1)
 							if v>.001:Paint.line(c,pos,pos+Vector2(3,10+16*absf(sin(i*4.2)))*v,6,Food.LIGHT,Color("#fff0b6"))
 				if job=="garnish" and p.u>=.69:
-					var n:=3 if id=="banana" else 1
-					for j in range(n):
-						Paint.piece(c,p.ingredient,Vector2((j-(n-1)*.5)*34,-76),.92,j*.29)
+					Paint.piece(c,p.ingredient,Vector2(0,-76),.92,-.44)
 
 static func _berry(c: CatRig,at: Vector2,angle: float,carried:=false) -> void:
 	if not carried:c.ellipse(at+Vector2(0,24),22,5,Color("#79361566"))

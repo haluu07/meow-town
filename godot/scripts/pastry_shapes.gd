@@ -15,7 +15,7 @@ static func oval(c: CatRig, pos: Vector2, rx: float, ry: float, tint: Color, lin
 	c.ellipse(pos,rx,ry,line)
 	c.ellipse(pos,maxf(.15,rx-width),maxf(.15,ry-width),tint)
 
-static func specks(c: CatRig, pos: Vector2, x: float, y: float, ink: Color, n: int=14) -> void:
+static func specks(c: CafePaint, pos: Vector2, x: float, y: float, ink: Color, n: int=14) -> void:
 	for i in range(n):
 		var a:=i*2.4
 		var offset:=Vector2(x*cos(a),y*sin(a))*sqrt((i+.5)/n)

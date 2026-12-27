@@ -56,6 +56,38 @@ async function run(id,test){
  }
 }
 try{
+ await run('bridge',async ctx=>{
+   const page=await screen(ctx)
+   await enter(page)
+   await page.evaluate(()=>{
+     const bridge=window.meowTownSaves
+     window.io={read:0,commit:0}
+     for(const op of ['read','commit']){
+       const original=bridge[op]
+       bridge[op]=(...args)=>{window.io[op]++;return original(...args)}
+     }
+   })
+   await tap(page)
+   await tap(page,714,356)
+   await page.waitForFunction(()=>window.topSave().shift?.current.phase==='talk')
+   const counts=await page.evaluate(()=>window.io)
+   assert.ok(counts.commit>=2,'two real saves')
+   assert.equal(counts.read,0,'no large save strings sent back to the engine while playing')
+   const altered=await page.evaluate(k=>{
+     // Same revision, changed preferences in the backup slot. Merely
+     // reading it must not adopt another tab's update as our own.
+     const other=1-window.topSave().i
+     const old=JSON.parse(localStorage.getItem(k+other))
+     old.prefs.sound=!old.prefs.sound
+     const raw=JSON.stringify(old)
+     localStorage.setItem(k+other,raw)
+     if(window.meowTownSaves.read(other)!==raw)throw Error('backup not visible')
+     return window.slots()
+   },prefix)
+   await tap(page,395,211)
+   await page.waitForFunction(n=>window.io.commit>n,counts.commit)
+   assert.deepEqual(await state(page),altered,'backup changed, refusing to overwrite')
+ })
  await run('two-tabs',async ctx=>{
    const a=await screen(ctx)
    await enter(a)

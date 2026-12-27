@@ -146,7 +146,7 @@ func _run() -> void:
 	if not await _wait("","make"):return
 	_check(s.current.work.index==index_before and s.current.work.count==1,"no extra scoop after travel")
 	await _snap("resumed-scoop")
-	await _tap("confirm")
+	await _lift_cup()
 	_check(s.current.work.index==index_before+1,"confirm resumed portion")
 	print("MEOW_RESUME_OK ",mode," ",passed," checks")
 	get_tree().quit(int(stopped))

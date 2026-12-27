@@ -10,6 +10,8 @@ var touch_override := -1
 var floor_view := CafeFloor.new()
 var order := CafeOrder.new()
 var bench := CafeBench.new()
+const Practice=preload("res://scripts/practice_bench.gd")
+var practice: Practice
 var hud := CafeHud.new()
 var room := CafeDining.new()
 var closing := CafeClosing.new()
@@ -21,13 +23,37 @@ var painters: Array[CafePaint]
 var books_stack: Array[Dictionary] = []
 var last_saved := 0.0
 var wake_assets: Array = []
+var evening_assets: Array[String]=[]
+var warm_at:=0.0
 var active := false
 var loaded := false
+var conflict_callback: JavaScriptObject
+var web_touches: JavaScriptObject
+var last_touch_ms:=-999
+var last_touch_at:=Vector2.ZERO
+const COMPAT_CLICK_MS:=480
+const COMPAT_CLICK_RADIUS:=18.0
+
+func _frame_rate() -> void:
+	var fps:=30 if s.low_power else 60
+	if OS.has_feature("web"):
+		var frames: JavaScriptObject=JavaScriptBridge.get_interface("window").meowTownFrames
+		if frames:
+			frames.pace(fps)
+			Engine.max_fps=0
+			return
+	Engine.max_fps=fps
 
 func _ready() -> void:
+	if OS.has_feature("web"):
+		web_touches=JavaScriptBridge.get_interface("window").meowTownTouches
+		if web_touches:web_touches.start()
 	archive=CafeArchive.new(s,save_path)
 	loaded=archive.load_best()
-	Engine.max_fps=30 if s.low_power else 60
+	if s.account and s.account.onConflict:
+		conflict_callback=JavaScriptBridge.create_callback(_conflict)
+		s.account.onConflict(conflict_callback)
+	_frame_rate()
 	s.launch=loaded
 	add_child(audio)
 	audio.setup(s)
@@ -43,9 +69,9 @@ func _ready() -> void:
 		layer.visible=false
 		layer.bind(s)
 		add_child(layer)
-	# Load the maps once, outside the assign and walk actions. Prepare the
-	# customer's art and all baristas while the entrance is visible.
-	for id: String in ["alley-window","alley-bar","pantry-drawers","mochi","diary","coin","tray"]:
+	# Decode the daytime rooms before the first interactive frame. A WebP
+	# map is too large to upload between a pointer press and its release.
+	for id: String in ["alley-window","alley-bar","pantry-drawers","barista-morning","sunroom","mochi","diary","coin","tray"]:
 		s.icon(id)
 	for id: String in ["mochi"]+s.menu.data.workers:
 		s.icon(id)
@@ -55,8 +81,13 @@ func _ready() -> void:
 		wake_assets.append("back-"+id)
 		wake_assets.append("side-"+id)
 	_prime_visit()
-	wake_assets.append_array(["barista-morning","sunroom","dining-chair","dining-table","mit","used-tray","storeroom","night-tall" if s.portrait else "night"])
-	if s.shift.room.closing!=0:_prime_home()
+	s.part("orchard")
+	wake_assets.append_array(["dining-chair","dining-table","mit","used-tray"])
+	evening_assets.assign(["night-tall" if s.portrait else "night","storeroom","mochi-lane","mochi-home"])
+	if s.shift.room.closing!=0:
+		for id: String in evening_assets:s.icon(id)
+		evening_assets.clear()
+		_prime_home()
 	active=true
 	_sync_views(0)
 	print("MEOW_CAFE_BOOT ",OS.get_name()," · ",DisplayServer.get_name()," · ",s.shift.served)
@@ -71,7 +102,7 @@ func _prime_visit() -> void:
 		if not s.textures.has("art/"+id) and not wake_assets.has(id):wake_assets.append(id)
 
 func _prime_home() -> void:
-	var ids:=["mochi-lane","mochi-home","pj-down","pj-right","pj-up","pj-brush-l","pj-brush-r","pj-rinse","pj-soap","pj-splash","pj-towel"]
+	var ids:=["pj-down","pj-right","pj-up","pj-brush-l","pj-brush-r","pj-rinse","pj-soap","pj-splash","pj-towel"]
 	for i in range(4):
 		ids.append("walk-apron-"+str(i))
 		ids.append("walk-pj-"+str(i))
@@ -87,14 +118,37 @@ func _layout() -> void:
 	if touch_override>=0:touch=touch_override==1
 	s.layout(size,touch)
 	controls.reset(true)
+	# A phone rotation changes how many rows fit on a page. Keep the
+	# first visible order/step, or the exact bill if one is open.
+	if s.book in ["diary","recipe"]:
+		for item: Dictionary in s.actions:
+			if item.key in ["sale","practise"]:
+				books.anchor=int(item.arg)
+				break
 	s.actions.clear()
 	if s.office_anchor=="":s.office_anchor=s.office_first
-	s.page=0
+	if practice and practice.visible:practice.reshape(s)
+	elif s.book not in ["sale","diary","recipe"]:s.page=0
 	s.focus=-1
 	if active:_sync_views(0)
 
 func _input(event: InputEvent) -> void:
 	if not active:return
+	# Consume every release before routing it to the practice or shop bench.
+	# A canceled grip must never confirm a pour, charge a scoop or draw a line.
+	if event is InputEventScreenTouch:
+		last_touch_ms=Time.get_ticks_msec()
+		last_touch_at=event.position
+		if web_touches and not event.pressed and web_touches.finish(event.index):
+			event.canceled=true
+	elif event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed:
+		# Browsers may replay a tap as a click, even after changing benches.
+		# Ignore only the matching press. A mouse at another tool is usable
+		# immediately, and an existing drag always gets its release.
+		if Time.get_ticks_msec()-last_touch_ms<COMPAT_CLICK_MS and event.position.distance_to(last_touch_at)<=COMPAT_CLICK_RADIUS:return
+	if practice and practice.visible:
+		if not s.account or not s.account.choosingSave:practice.handle(event)
+		return
 	if event is InputEventMouseMotion and event.position/s.zoom==s.hovered and s.pointer_owner==-99 and s.stick_owner==-99:return
 	s.dirty=true
 	controls.event(event)
@@ -104,7 +158,19 @@ func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_WM_CLOSE_REQUEST]:
 		_suspend()
 
+func _conflict(_args: Array) -> void:
+	# The web account can lock between two frames (expired session, a
+	# second tab or a save decision). Let the current action finish first.
+	_pause_for_choice.call_deferred()
+
+func _pause_for_choice() -> void:
+	if not active or not s.entered or not s.account or not s.account.choosingSave:return
+	if practice and practice.visible:practice.suspend()
+	if s.book in ["","room"]:_open("pause")
+	_flush()
+
 func _suspend() -> void:
+	if practice and practice.visible:practice.suspend()
 	controls.reset(true)
 	if s.entered and s.book=="" and (s.current.phase=="make" or s.shift.room.closing==2 or s.shift.freshness() or s.current.serving() or s.shift.timers_running()):_open("pause")
 	_flush()
@@ -134,11 +200,14 @@ func _changed(result: String) -> void:
 		s.age=0
 		s.ttl=0
 		_flush()
-	if result=="dirty" and s.book=="" and s.current.phase!="make":s.signal_text(result)
+	if result=="dirty" and s.book=="" and not s.in_room and s.current.phase!="make":s.signal_text(result)
 
 func _process(delta: float) -> void:
 	if not active:return
 	var dt:=minf(.12,delta)
+	if practice and practice.visible:
+		practice.advance(dt)
+		return
 	s.clock+=dt
 	# A book freezes the work behind it, including the exact pose and camera.
 	# Keep the separate save clock running even on a paused screen.
@@ -185,7 +254,14 @@ func _process(delta: float) -> void:
 			s.wipe_table=0
 			_attempt("clean",n)
 	if s.clock-last_saved>.8:_flush()
-	if not wake_assets.is_empty():s.icon(wake_assets.pop_front())
+	if not wake_assets.is_empty():
+		s.icon(wake_assets.pop_front())
+	elif not evening_assets.is_empty() and s.entered and s.clock>=warm_at and s.age>.45 and s.pointer_owner==-99 and not s.moving and not s.held and s.book=="":
+		# Space night scenes over natural breaks between orders, never during
+		# a timed pour, a paired ticket, or a walk across the floor.
+		if s.shift.room.closing!=0 or (s.current.phase in ["receipt","talk"] and s.shift.served>0 and not s.shift.partner):
+			s.icon(evening_assets.pop_front())
+			warm_at=s.clock+2.0
 	_sync_views(dt)
 
 ## Keep the last canvas commands AND the hit map that was painted with them.
@@ -198,7 +274,7 @@ func _resting() -> bool:
 	if s.shift.room.closing==2:
 		if s.shift.night.phase=="recap":return true
 		return s.quiet and not s.moving and s.shift.night.phase not in ["sleeping","shutter"]
-	if not s.quiet or s.moving or s.held or s.pen_down or s.motion.task or s.in_room:return false
+	if not s.quiet or s.moving or s.held or s.pen_down or s.input_action=="handle" or s.motion.task or s.in_room:return false
 	if s.shift.freshness() or s.current.serving():return false
 	return not s.shift.timers_running()
 
@@ -233,6 +309,7 @@ func _present(layer: CafePaint,show_layer: bool,interactive: bool) -> void:
 
 func _open(book: String) -> void:
 	if book==s.book:return
+	books.anchor=-1
 	if s.book!="":books_stack.append({"book":s.book,"page":s.page,"detail":s.detail})
 	s.book=book
 	s.focus=-1
@@ -253,11 +330,14 @@ func _back() -> void:
 		s.actions.clear()
 		return
 	if s.book=="cabinet":s.current.opened=""
+	if s.book=="photo":books.close_photo()
+	books.anchor=s.page if s.book=="sale" else -1
+	if s.book=="recipe":s.recipe_sale={}
 	controls.reset(true)
 	s.actions.clear()
 	s.focus=-1
 	s.ttl=0
-	s.wipe_table=0
+	if s.book=="room":s.wipe_table=0
 	if books_stack.is_empty():
 		s.book=""
 	else:
@@ -281,10 +361,31 @@ func _toggle(key: String) -> void:
 			var trip:=s.motion.pending_navigation
 			s.motion.clear()
 			s.motion.pending_navigation=trip
-	if key=="low_power":Engine.max_fps=30 if s.low_power else 60
+	if key=="low_power":_frame_rate()
 	audio.sync()
 	_edited()
 	_flush()
+
+func _practise(index: int) -> void:
+	if s.book!="recipe" or not s.entered or not s.menu.available(s.detail,s.shift.room.day):return
+	if index<0 or index>=s.menu.data.barMenu[s.detail].actions.size():return
+	_flush()
+	controls.reset(true)
+	if not practice:
+		practice=Practice.new()
+		practice.visible=false
+		add_child(practice)
+		practice.setup(s,audio)
+		practice.leave.connect(_end_practice)
+	practice.begin(s,s.detail,index)
+
+func _end_practice() -> void:
+	books.anchor=practice.origin
+	practice.finish()
+	controls.reset(true)
+	s.dirty=true
+	s.actions.clear()
+	_sync_views(0)
 
 func _command(key: String,arg: Variant=null) -> void:
 	s.dirty=true
@@ -320,6 +421,7 @@ func _command(key: String,arg: Variant=null) -> void:
 			_flush()
 		"toggle":_toggle(arg)
 		"page":
+			books.anchor=-1
 			if s.book=="":
 				s.office_page=posmod(s.office_page+int(arg),maxi(1,s.page_count))
 				s.office_anchor=""
@@ -365,9 +467,30 @@ func _command(key: String,arg: Variant=null) -> void:
 				_attempt(key,arg)
 		"take":
 			if s.book=="cabinet":_attempt(key,arg)
+		"sale":
+			if s.book!="diary" or not arg is int or arg<0 or arg>=s.shift.history.size():return
+			_open("sale")
+			s.page=arg
+		"photo":
+			if not s.entered or not arg is int or arg<0 or arg>=s.shift.history.size():return
+			if s.book=="sale":
+				if arg!=s.page:return
+			elif s.book!="" or arg!=0 or s.current.phase!="receipt" or s.shift.room.closing!=0:return
+			_open("photo")
+			books.prepare_photo(s.shift.history[arg])
+		"save_photo":
+			if s.book=="photo":books.save_photo()
 		"detail":
+			if s.book not in ["guide","sale","launches"] or not arg is String:return
+			if s.book=="launches":
+				if arg not in s.menu.introduced(s.shift.stock.tomorrow):return
+			elif not s.menu.available(arg,s.shift.room.day):return
+			if s.book=="sale" and s.shift.history[s.page].dish!=arg:return
+			s.recipe_sale=s.shift.history[s.page] if s.book=="sale" else {}
 			_open("recipe")
 			s.detail=arg
+		"practise":
+			if arg is int:_practise(arg)
 		"outfit":
 			s.clothing[s.card_name]=arg
 			_edited()
@@ -453,6 +576,10 @@ func _go(id: String) -> void:
 
 func _attempt(key: String,arg: Variant=null) -> void:
 	var t:=s.current
+	var pickup_u:=s.pickup_u
+	# A final movement resets the pointer before its animation is queued.
+	var axis:=s.stroke_axis
+	var preview:=s.stroke_preview
 	var old:=t.work
 	var phase:=t.phase
 	var code:=s.shift.attempt(key,arg)
@@ -474,7 +601,9 @@ func _attempt(key: String,arg: Variant=null) -> void:
 		controls.reset()
 		s.actions.clear()
 	if old and phase=="make" and not s.quiet:
-		s.motion.record(old,key,code)
+		s.motion.record(old,key,code,pickup_u,axis,preview)
+		# A second order on heat takes priority over admiring the glass.
+		if code=="plated" and not s.shift.timers_running():s.motion.show_drink(old)
 	match code:
 		"inside","brushed","rinsed","washed","dried","in_bed","asleep":
 			if not s.quiet and key in NightRoutine.FINISH_SECONDS and s.shift.night.phase!=key:

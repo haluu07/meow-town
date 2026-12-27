@@ -2,31 +2,92 @@
 import {journey} from './godot-journey.mjs'
 import {chromium, webkit} from '@playwright/test'
 import {mkdir, readFile, writeFile} from 'node:fs/promises'
+import {randomBytes} from 'node:crypto'
 import assert from 'node:assert/strict'
 const base=process.env.CAFE_URL||'http://127.0.0.1:5295/'
 const mode=process.argv[2]||'desktop'
 const mobile=['phone','phonepic','webkit','wide','tablet','retina'].includes(mode)
 const kit=mode==='webkit'
+const kitInput=process.argv.find(a=>a.startsWith('--webkit-input='))?.slice(15)
+if(kitInput!==undefined)assert.ok(kit&&['touch','mouse','mixed'].includes(kitInput),'--webkit-input=touch|mouse|mixed')
 const viewport=({phone:[390,844],phonepic:[588,966],webkit:[390,844],wide:[844,390],tablet:[768,1024],retina:[390,844],desktop:[1280,720],laptop:[1366,768]})[mode]
 const [width,height]=viewport, dpr=mode==='retina'?3:1
 const tag=process.env.QA_TAG||'local'
+assert.match(tag,/^[a-zA-Z0-9_-]+$/)
 const ticket=process.argv.find(a=>a.startsWith('--dish='))?.slice(7)
-let fixture=null,storageState
+const peak=process.argv.find(a=>a.startsWith('--peak='))?.slice(7)
+const cloud=process.argv.includes('--cloud')
+const reopen=process.argv.includes('--reopen')
+const drag=process.argv.includes('--drag')
+const sweeps=process.argv.includes('--sweeps')
+const upright=process.argv.includes('--upright')
+if(upright)assert.ok(drag&&ticket,'--upright needs a drink with a shaker')
+if(sweeps)assert.ok(drag,'--sweeps requires a drag route')
+const bathResume=process.argv.includes('--bath-resume')
+if(bathResume)assert.ok(drag&&reopen,'--bath-resume needs a live drag route and reload')
+if(drag)assert.ok(ticket,'--drag requires --dish')
+if(reopen)assert.ok(ticket,'--reopen requires --dish')
+if(cloud)assert.equal(new URL(base).origin,'http://127.0.0.1:'+Number(process.env.MEOW_PORT||1007),'Disposable browser accounts only on loopback')
+let fixture=null,storageState,photoReference
+if(peak){
+  assert.equal(new URL(base).hostname,'127.0.0.1')
+  assert.match(peak,/^(3|5|8)-(vi|en)$/)
+  assert.ok(!ticket)
+  const view=({phone:'portrait',webkit:'portrait',wide:'landscape'})[mode]||mode
+  fixture=JSON.parse(await readFile('tmp/godot/qa/'+view+'/peak-'+peak+'/route.json','utf8'))
+  assert.ok(fixture.peak>0)
+}
 if(ticket){
   assert.equal(new URL(base).hostname,'127.0.0.1','Only seed local isolated browsers')
   assert.match(ticket,/^[a-z][a-z-]+$/)
-  assert.equal(mode,'phone')
-  fixture=JSON.parse(await readFile('tmp/godot/qa/portrait/menu/'+ticket+'.json','utf8'))
+  const view=({phone:'portrait',webkit:'portrait',retina:'portrait',wide:'landscape'})[mode]||mode
+  const suite=drag?'menu-drag':'menu'
+  const run=process.env.MEOW_MENU_RUN||''
+  assert.match(run,/^[a-z0-9-]*$/i)
+  const fixtureDir='tmp/godot/qa/'+view+'/'+suite+'/'+(run?'run-'+run+'/':'')
+  fixture=JSON.parse(await readFile(fixtureDir+ticket+'.json','utf8'))
+  if(process.argv.includes('--photo'))assert.ok(fixture.card?.area,'record with snap cards first')
+  if(fixture.card?.area)photoReference=fixtureDir+'card-'+ticket+'.png'
+  if(drag)for(const e of fixture.events){
+    if(e.key==='scoop'&&!['flour','egg_paste'].includes(e.job))assert.ok(e.points.length>=4,'missing drag for '+e.job)
+    if(e.key==='place'&&['leaves','tea_filter','beans','filter','spice','garnish','petal','fruit'].includes(e.job))assert.ok(e.points.length>=4,'missing drag for '+e.job)
+    if(run&&e.key==='place'&&['cap','lid','open','unlid','oven_in','mount'].includes(e.job))assert.ok(e.points.length>=4,'missing equipment drag for '+e.job)
+    if(process.argv.includes('--tools')&&['heat','place'].includes(e.key)&&['cool','chillshot','knock','wipe_wand','egg','crack'].includes(e.job))assert.ok(e.points.length>=4,'missing equipment gesture '+e.job)
+    if(sweeps&&['scoop','place'].includes(e.key)&&['wipe_rim','flour','egg_paste'].includes(e.job)){
+      assert.ok(e.points.length>=4,'record the sweep or egg transfer '+e.job)
+      if(e.job!=='egg_paste')assert.ok(Math.abs(e.points.at(-1)[0]-e.points[0][0])>=24,'deliberate horizontal sweep '+e.job)
+    }
+  }
   assert.equal(fixture.id,ticket)
+  if(upright){
+    const beats=fixture.events.filter(e=>e.job==='shake'&&e.key==='swipe')
+    assert.ok(beats.length>=2,'select a drink with a shaker')
+    for(const e of beats){
+      const [x0,y0]=e.points[0]
+      // Keep the natural height of the grip. Start by lifting off the mat.
+      e.points=e.points.map(([x,y])=>[x0,y0-(x-x0||y-y0)])
+      assert.ok(e.points.every(([,y])=>y>0&&y<e.readout),'vertical path inside the bench')
+    }
+  }
+}
+if(fixture&&!cloud){
   storageState={cookies:[],origins:[{origin:new URL(base).origin,localStorage:[{name:'meowtown.godot.v3.0',value:JSON.stringify(fixture.save)}]}]}
 }
-const folder='tmp/godot/browser/'+tag+'/'+mode+'/'+(ticket?ticket+'/':'')
+const folder='tmp/godot/browser/'+tag+'/'+mode+'/'+(fixture?fixture.id+'/':'')
 await mkdir(folder,{recursive:true})
 const browser=kit?await webkit.launch():await chromium.launch({channel:'chrome',args:['--enable-webgl','--enable-unsafe-swiftshader']})
 const log=[],errors=[],warnings=[],files={},visits=[]
 const note=(...x)=>{log.push(x);console.log(...x)}
 const context=await browser.newContext({locale:'vi-VN',viewport:{width,height},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:dpr,storageState})
 const page=await context.newPage()
+const qaName='qa_'+randomBytes(9).toString('hex'),secret=randomBytes(18).toString('hex')
+let playerId
+async function account(op,body={}){
+  const url=new URL(base).origin
+  const response=await context.request.post(url+'/api/v1/'+op,{headers:{Origin:url,'X-Meow-Client':'1'},data:{game:'main',...body}})
+  assert.ok(response.ok(),op+' '+response.status())
+  return response.json()
+}
 page.setDefaultTimeout(15000)
 page.on('console',msg=>{
   const t=msg.text().slice(0,500)
@@ -70,7 +131,7 @@ await page.addInitScript(()=>{
     }).observe({type,buffered:true,durationThreshold:16})
   }
   for(const ev of ['mouseup','touchend','keydown'])document.addEventListener(ev,()=>{q.last=performance.now()},true)
-  window.gameSave=()=>[0,1].map(i=>JSON.parse(localStorage.getItem('meowtown.godot.v3.'+i)||'null')).filter(v=>v).sort((a,b)=>b.revision-a.revision)[0]
+  window.gameSave=()=>[0,1].map(i=>JSON.parse((window.meowCloud?.disk||localStorage).getItem('meowtown.godot.v3.'+i)||'null')).filter(v=>v).sort((a,b)=>b.revision-a.revision)[0]
 })
 const snap=async n=>{await page.screenshot({path:folder+n+'.png',scale:'css'})}
 const save=async()=>page.evaluate(()=>window.gameSave())
@@ -99,7 +160,7 @@ async function boot(reload=false){
  await page.waitForTimeout(430)
  note(reload?'reloaded':'loaded',page.url(),await page.evaluate(()=>[performance.now()|0,innerWidth,innerHeight,document.querySelector('canvas').width,document.querySelector('canvas').height,devicePixelRatio]))
 }
-const tap=async(x,y)=>{if(mobile)await page.touchscreen.tap(x,y);else await page.mouse.click(x,y)}
+const tap=async(x,y)=>{if(mobile&&kitInput!=='mouse')await page.touchscreen.tap(x,y);else await page.mouse.click(x,y)}
 async function pick(tag,x,y,test){
  const rev=(await save())?.revision||0
  await tap(x,y)
@@ -119,10 +180,27 @@ async function pick(tag,x,y,test){
  note(tag,time)
 }
 try{
+ if(cloud){
+  const player=await account('register',{name:qaName,password:secret,initial:fixture?JSON.stringify(fixture.save):null})
+  playerId=player.account.id
+ }
  await boot()
  await snap('entry')
  if(process.argv.includes('--day')||fixture){
-  await journey({page,context,mode,width,height,mobile,kit,save,snap,boot,folder,note,tap,fixture})
+  const readCloud=cloud?async()=>{
+    const state=await account('session')
+    assert.equal(state.account.id,playerId)
+    return JSON.parse(state.slot.raw).shift
+  }:null
+  if(kit)note('WEBKIT_INPUT',kitInput||'mixed')
+  await journey({page,context,mode,width,height,mobile,kit,kitInput,save,snap,boot,folder,note,tap,fixture,reopen,bathResume,readCloud,sweeps,photoReference})
+  if(cloud){
+   await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k))?.dirty===false,'meow.account.v1.'+playerId+'.main')
+   const server=await account('session')
+   assert.equal(server.account.id,playerId)
+   assert.deepEqual(JSON.parse(server.slot.raw),(await save()),'latest full order and preferences persisted on server')
+   note('CLOUD_JOURNEY_OK',mode,server.slot.version)
+  }
  }else if(!process.argv.includes('--smoke')){
   const coords=mobile&&width<height&&mode!=='tablet'?[[195,723],[265,787],[149,510],[200,796],[200,774],[286,675]]:mobile&&width>height?[[422,328],[714,356],[395,211],[671,321],[463,334],[329,320]]:[[640,608],[1090,669],[600,395],[1000,610],[670,617],[505,615]]
   for(const [i,what] of ['start','talk','asked','assign','service','walk'].entries()){
@@ -148,6 +226,12 @@ try{
  await snap('failed').catch(()=>{})
  process.exitCode=1
 }finally{
+ if(playerId)try{
+  assert.equal((await account('status')).account?.id,playerId)
+  assert.equal((await account('delete',{id:playerId,password:secret,confirm:qaName})).ok,true)
+  assert.equal((await account('status')).account,null)
+  note('CLOUD_CLEANUP_OK',mode)
+ }catch(e){errors.push('QA account cleanup failed');console.error('QA account cleanup failed',e.message);process.exitCode=1}
  await collect()
  const metrics=visits.at(-1)
  await writeFile(folder+'results.json',JSON.stringify({log,errors,warnings,files,metrics,visits},null,2))

@@ -10,6 +10,7 @@
   let account=null, page=0, language=0, connected=true, changedTab=false, expired=false
   let cache=null, key='', serialized=null, conflict=null, request=null, timer=null, retry=0, lastCheck=0
   let blocked=false, memoryOnly=false, switching=false, checking=false, saveError=''
+  let unanswered=null, sending=null, pauseForConflict=null, locked=false
   let gate='checking', unlock, verified=false, problem='', migration=null
   const ready=new Promise(resolve=>{unlock=resolve})
   let render=()=>{}, openPanel=()=>{}
@@ -18,6 +19,19 @@
   const remember=(k,v)=>{try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v);return true}catch{return false}}
   const localAccount=()=>parse(read(marker))
   const active=()=>!switching&&!expired&&!changedTab
+  // Freeze the same simulation for a save choice, a revoked session or a
+  // stale tab. Only the active account may resume or upload a local edit.
+  function updateLock(){
+    const next=!!(main&&(changedTab||expired||conflict))
+    if(next&&!locked&&pauseForConflict)queueMicrotask(()=>{if(locked)pauseForConflict?.()})
+    locked=next
+  }
+  function sessionLost(user){
+    if(user?.id&&user.id!==account?.id)changedTab=true
+    else expired=true
+    updateLock()
+    render()
+  }
   function fail(code){return Object.assign(new Error(code),{code})}
   function progress(raw){
     if(main||!raw)return raw
@@ -51,14 +65,19 @@
         body,signal:ctrl.signal,keepalive:keep&&new Blob([body]).size<60000
       })
       const result=await res.json()
-      if(!res.ok)throw fail(result.error||'unavailable')
+      if(!res.ok){
+        const error=fail(result.error||'unavailable')
+        if(error.code==='session'&&account)sessionLost()
+        if(res.status===429)error.wait=Math.min(600,Number(res.headers.get('retry-after'))||0)
+        throw error
+      }
       return result
     }catch(error){throw error.code&&typeof error.code==='string'?error:fail('offline')}
     finally{clearTimeout(timeout)}
   }
   function persist(next){
     if(changedTab||switching)throw fail('tab')
-    if(!memoryOnly&&read(key)!==serialized){changedTab=true;render();throw fail('tab')}
+    if(read(key)!==serialized){changedTab=true;updateLock();render();throw fail('tab')}
     const raw=JSON.stringify(next)
     const ok=remember(key,raw)
     if(ok)serialized=raw
@@ -84,9 +103,19 @@
     const old=parse(serialized)
     if(old?.values&&Number.isSafeInteger(old.base)&&keys.includes(old.current))cache=old
     if(cache?.dirty&&progress(latest())!==slot.raw){
-      if(cache.base!==slot.version)conflict=slot
+      // A keepalive can commit the previous step after the tab has closed.
+      // Fast-forward only an exact acknowledgement of our in-flight value.
+      if(acknowledged(cache.awaiting,cache.base,slot)){
+        persist({...cache,base:slot.version,at:slot.at,awaiting:null})
+      }else if(cache.base!==slot.version)conflict=slot
+      else{
+        // Session lookup and the previous page's final keepalive may cross.
+        // Even without another edit in that page, retain its exact value
+        // until the first successful save here or a genuine divergence.
+        unanswered=cache.awaiting?.base===cache.base?cache.awaiting:{base:cache.base,raw:progress(latest())}
+      }
     }else if(cache&&cache.base===slot.version&&progress(latest())===slot.raw){
-      if(cache.dirty)persist({...cache,dirty:false})
+      if(cache.dirty)persist({...cache,dirty:false,awaiting:null})
     }else persist(remoteCopy(slot))
     remember(marker,JSON.stringify(account))
   }
@@ -97,13 +126,19 @@
     },
     setItem(k,value){
       if(switching)return
-      if(!account||gate||!active())throw fail('session')
+      if(!account||gate||changedTab)throw fail('session')
       if(cache.values[k]===value)return
       const fresh=main?keys.includes(k):k===keys[0]
       const next={...cache,values:{...cache.values,[k]:value}}
-      if(fresh){next.current=k;next.dirty=true}
+      if(fresh){
+        next.current=k;next.dirty=true;next.editedAt=Date.now()
+        // Only duplicate the outgoing value if there is a newer edit.
+        // A reload can then distinguish it from another device's save.
+        const older=sending||unanswered
+        if(older&&older.base===next.base&&older.raw!==progress(value))next.awaiting=older
+      }
       persist(next)
-      if(fresh){schedule(cache.base===0?0:1200);render()}
+      if(fresh){schedule(cache.base===0?0:memoryOnly?450:1200);render()}
     },
     removeItem(k){
       if(switching)return
@@ -130,48 +165,74 @@
       const result=await call('status')
       if(!active()||base!==cache.base||request)return
       connected=true
-      if(result.account?.id!==account.id){expired=true;return}
+      if(result.account?.id!==account.id)return sessionLost(result.account)
       if(result.slot.version===base)return
       await compare()
     }catch{connected=false}
     finally{checking=false;render()}
   }
+  function acknowledged(attempt,base,slot){
+    return attempt?.base===base&&slot.version===base+1&&slot.raw===attempt.raw
+  }
   async function compare(){
     const base=cache.base
     const actual=await call('session')
     if(!active()||cache.base!==base)return
-    if(actual.account?.id!==account.id){expired=true;return}
-    const slot=actual.slot
-    if(slot.raw===progress(latest())){
-      persist({...cache,base:slot.version,at:slot.at,dirty:false})
+    if(actual.account?.id!==account.id)return sessionLost(actual.account)
+    reconcile(actual.slot)
+  }
+  function reconcile(slot){
+    connected=true
+    retry=0
+    const base=cache.base
+    const same=slot.raw===progress(latest())
+    // The response may have disappeared while the player continued working.
+    // Only recognise our own exact write, one version past the original base.
+    if(same||acknowledged(unanswered,base,slot)){
+      persist({...cache,base:slot.version,at:slot.at,dirty:!same,awaiting:null})
+      unanswered=null
       conflict=null
+      updateLock()
+      if(gate==='conflict')start()
+      if(!same)schedule(0)
     }else if(slot.version!==cache.base){
       conflict=slot
+      unanswered=null
       // Refresh a clean title page, never an order the player is working on.
       if(page===1&&!cache.dirty&&!document.querySelector('.mt-dialog[open]'))reload()
+      else updateLock()
     }
   }
   async function flush(keep=false){
     if(request)return request
     if(timer){clearTimeout(timer);timer=null}
     if(!verified||!active()||!account||!cache?.dirty||conflict||blocked||saveError)return
-    const raw=latest()
-    if(!raw)return
-    const base=cache.base
+    if(!latest())return
     request=(async()=>{
+      let attempt
       try{
-        const response=await call('save',{base,raw:progress(raw),id:account.id},keep)
+        if(unanswered&&unanswered.raw!==progress(latest())){
+          await compare()
+          if(!active()||conflict||!cache.dirty)return
+        }
+        const raw=latest(),base=cache.base
+        sending=attempt={base,raw:progress(raw)}
+        const response=await call('save',{...attempt,id:account.id},keep)
         if(!active()||cache.base!==base)return
-        persist({...cache,base:response.slot.version,at:response.slot.at,dirty:latest()!==raw})
-        connected=true;retry=0
+        persist({...cache,base:response.slot.version,at:response.slot.at,dirty:latest()!==raw,awaiting:null})
+        unanswered=null;connected=true;retry=0
       }catch(e){
         if(e.code==='conflict'){
           try{await compare()}catch{retryLater()}
         }else if(e.code==='session')expired=true
         else if(['save','size','origin'].includes(e.code))saveError=e.code
-        else if(e.code!=='tab')retryLater()
+        else if(e.code!=='tab'){
+          if(attempt&&e.code==='offline')unanswered=attempt
+          retryLater()
+          if(e.wait)retry=Math.max(retry,e.wait*1000)
+        }
       }finally{
-        request=null
+        sending=null;request=null
         schedule(retry||1200)
         render()
       }
@@ -253,6 +314,23 @@
     if(verify.account?.id!==result.account.id)throw fail('cookies')
     accept(verify,true)
   }
+  async function renew(password){
+    if(!account||!expired||changedTab||switching)throw fail('session')
+    // A replacement account with the same display name must never inherit
+    // the old account's unsent progress. Check the session and immutable ID.
+    const current=await call('status')
+    if(current.account&&current.account.id!==account.id)return sessionLost(current.account)
+    if(changedTab||switching)throw fail('tab')
+    const login=await call('login',{name:account.name,password})
+    if(login.account?.id!==account.id)return sessionLost(login.account)
+    const actual=await call('session')
+    if(actual.account?.id!==account.id||changedTab||switching)throw fail('session')
+    expired=false
+    reconcile(actual.slot)
+    updateLock()
+    schedule(0)
+    render()
+  }
   function forget(){
     for(const mode of ['main','light']){
       const k=cacheKey(account.id,mode)
@@ -285,6 +363,14 @@
   async function resolve(source,version){
     if(!conflict||version!==conflict.version||!active())throw fail('changed')
     if(source==='server'){
+      // Do not discard the device's unsent work if the choice shown to the
+      // player has since changed, the session expired, or the network went away.
+      const actual=await call('session')
+      if(!active()||actual.account?.id!==account.id){sessionLost(actual.account);throw fail('session')}
+      if(!conflict||version!==conflict.version||actual.slot.version!==version||actual.slot.raw!==conflict.raw){
+        if(conflict&&actual.slot.version>conflict.version)conflict=actual.slot
+        throw fail('conflict')
+      }
       persist(remoteCopy(conflict))
       reload()
     }else{
@@ -292,32 +378,45 @@
       if(!raw)throw fail('save')
       try{
         const result=await call('save',{id:account.id,base:version,raw})
-        persist({...cache,base:result.slot.version,at:result.slot.at,dirty:progress(latest())!==raw})
-        conflict=null;connected=true;retry=0;schedule()
+        persist({...cache,base:result.slot.version,at:result.slot.at,dirty:progress(latest())!==raw,awaiting:null})
+        conflict=null;unanswered=null;connected=true;retry=0;updateLock();schedule()
         if(gate)start()
         else render()
       }catch(error){
-        if(error.code==='conflict')await compare()
+        if(error.code==='conflict'){
+          await compare()
+          if(!conflict&&active())return
+        }
         throw error
       }
     }
   }
   function state(){
     return {main,account,page,language,connected,expired,changedTab,conflict,blocked,memoryOnly,saveError,gate,problem,
-      dirty:cache?.dirty,at:cache?.at,guest,latest}
+      dirty:cache?.dirty,at:cache?.at,editedAt:cache?.dirty?cache.editedAt:cache?.at,guest,latest}
   }
   window.addEventListener('storage',event=>{
     if(switching||gate==='checking')return
     if(event.key===marker||event.key===null){
-      if((localAccount()?.id||null)!==(account?.id||null)){changedTab=true;render()}
-    }else if(account&&event.key===key&&read(key)!==serialized){changedTab=true;render()}
+      if((localAccount()?.id||null)!==(account?.id||null)){changedTab=true;updateLock();render()}
+    }else if(account&&event.key===key&&read(key)!==serialized){changedTab=true;updateLock();render()}
   })
   const resume=()=>{
     if(document.hidden)return
     if(cache?.dirty)void flush()
     else if(Date.now()-lastCheck>4000)void refresh()
   }
-  window.addEventListener('online',resume)
+  window.addEventListener('online',()=>{
+    if(!active()||document.hidden)return
+    if(cache?.dirty)void flush()
+    else if(account)void refresh()
+  })
+  window.addEventListener('beforeunload',event=>{
+    if(!switching&&memoryOnly&&cache?.dirty){
+      event.preventDefault()
+      event.returnValue=true
+    }
+  })
   window.addEventListener('offline',()=>{connected=false;render()})
   window.addEventListener('pageshow',e=>{if(e.persisted)resume()})
   window.addEventListener('focus',resume)
@@ -326,8 +425,10 @@
   setInterval(()=>{if(!document.hidden&&account&&!cache.dirty&&Date.now()-lastCheck>30000)void refresh()},40000)
   window.meowCloud={
     disk,ready,validated,screen,openPanel:()=>openPanel(),
+    onConflict(fn){pauseForConflict=fn},
+    get choosingSave(){return locked},
     mount(factory){
-      const ui=factory({state,signIn,importOld,logout,password,erase,resolve,flush,refresh,reload})
+      const ui=factory({state,signIn,renew,importOld,logout,password,erase,resolve,flush,refresh,reload})
       render=ui.render
       openPanel=ui.open
       render()

@@ -1,6 +1,6 @@
 import {createServer} from 'node:http'
 import pg from 'pg'
-import {Problem,requireThat,credentials,checkPassword,hashPassword,matches,digest,token,limit,expireLimits,validateSave} from './guards.mjs'
+import {Problem,requireThat,credentials,checkPassword,hashPassword,matches,digest,token,limit,burst,expireLimits,validateSave} from './guards.mjs'
 
 const db=new pg.Pool({
   host:'/var/run/postgresql',user:'meow_api',database:'meow',
@@ -10,6 +10,7 @@ db.on('error',err=>console.error('Pool connection',err.code||'unavailable'))
 const origin=new URL(process.env.MEOW_ORIGIN)
 if(origin.protocol!=='https:'||origin.origin!==process.env.MEOW_ORIGIN.replace(/\/$/,''))throw Error('MEOW_ORIGIN must be an HTTPS origin')
 const ttl=30*86400
+const sharedProxy=process.env.MEOW_SHARED_PROXY==='1'
 const maxBytes=1600000
 const ready=async()=>db.query('SELECT 1 FROM players,sessions,saves LIMIT 0')
 async function transaction(run){
@@ -87,11 +88,14 @@ async function issue(c,id,oldHash){
 async function enter(action,data,peer,cookie,res){
   credentials(data)
   const {name,password,game,initial}=data
-  limit('access',peer,100,60000)
+  if(sharedProxy)burst('access',peer,100,400)
+  else limit('access',peer,100,60000)
   if(initial!=null)validateSave(game,initial)
   let entry
   if(action==='register'){
-    limit('register',peer,30,600000)
+    if(sharedProxy)burst('register',peer,36,2000)
+    else limit('register',peer,30,600000)
+    limit('new-name',name.toLowerCase(),6,120000)
     const hash=await hashPassword(password)
     entry=await transaction(async c=>{
       const saved=await c.query('INSERT INTO players(name,password_hash) VALUES ($1,$2) ON CONFLICT DO NOTHING RETURNING id,name',[name,hash])
@@ -178,7 +182,7 @@ const server=createServer({maxHeaderSize:16384,requestTimeout:15000,headersTimeo
     const expected=error instanceof Problem
     if(!expected)console.error('Request failed',error.code||error.name)
     res.statusCode=expected?error.status:503
-    if(res.statusCode===429)res.setHeader('Retry-After','60')
+    if(res.statusCode===429)res.setHeader('Retry-After',String(error.retryAfter||2))
     res.end(JSON.stringify({error:expected?error.message:'unavailable'}))
   }
 })

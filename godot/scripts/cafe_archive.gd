@@ -22,17 +22,37 @@ func _init(s: CafeSession, path: String="") -> void:
 	if path=="":
 		folder="user://"
 		if OS.has_feature("web"):
-			state.account=JavaScriptBridge.get_interface("meowCloud")
+			# Static exports run without the Docker account bridge. Asking Godot
+			# for a missing interface reports an engine error on every load.
+			if JavaScriptBridge.eval("!!window.meowCloud",true):
+				state.account=JavaScriptBridge.get_interface("meowCloud")
 			JavaScriptBridge.eval("""window.meowTownSaves=(function(){
 				try {
 					const prefix="meowtown.godot.v3.";
 					const storage=window.meowCloud?.disk||window.localStorage;
-					storage.getItem(prefix+0);
+					// Keep the two exact strings on the browser side. A save sends
+					// only the new snapshot over the WebAssembly bridge.
+					const seen=[];
+					const read=i=>storage.getItem(prefix+i)||"";
 					return {
-						read(i){try{return storage.getItem(prefix+i)||""}catch(e){return "!"}},
-						write(i,v){try{storage.setItem(prefix+i,v);return storage.getItem(prefix+i)===v}catch(e){return false}}
+						read(i){
+							try{
+								const v=read(i);
+								if(seen[i]===undefined)seen[i]=v;
+								return v
+							}catch(e){return "!"}
+						},
+						commit(i,v){
+							try{
+								if(read(0)!==seen[0]||read(1)!==seen[1])return -1;
+								storage.setItem(prefix+i,v);
+								if(read(i)!==v)return 0;
+								seen[i]=v;
+								return 1
+							}catch(e){return 0}
+						}
 					}
-				} catch(e) {return {read(){return "!"},write(){return false}}}
+				} catch(e) {return {read(){return "!"},commit(){return 0}}}
 			})(); void 0""",true)
 			# A blocked browser reports unreadable slots, never empty saves.
 			state.host=JavaScriptBridge.get_interface("meowTownSaves")
@@ -56,7 +76,9 @@ func _read(index: int) -> String:
 
 func _save(index: int, raw: String) -> bool:
 	if state.host:
-		return state.host.write(index,raw)==true
+		var result:=int(state.host.commit(index,raw))
+		if result<0:blocked=true
+		return result==1
 	var f := FileAccess.open(file(index),FileAccess.WRITE)
 	if not f: return false
 	f.store_string(raw)
@@ -69,7 +91,7 @@ func load_best() -> bool:
 	var prefs := {}
 	for i in range(2):
 		var raw := _read(i)
-		previous[i]=raw
+		if not state.host:previous[i]=raw
 		if raw.is_empty():continue
 		bad+=1
 		if raw.length()>LIMIT:continue
@@ -109,7 +131,7 @@ func save() -> bool:
 	if blocked or busy:return false
 	# Detect a newer tab before committing. Never silently rewind another tab.
 	var next := (slot+1)%2
-	if _read(next)!=previous[next] or (slot!=-1 and _read(slot)!=previous[slot]):
+	if not state.host and (_read(next)!=previous[next] or (slot!=-1 and _read(slot)!=previous[slot])):
 		blocked=true
 		state.saved=false
 		return false
@@ -120,7 +142,8 @@ func save() -> bool:
 	busy=true
 	var ok := _save(next,packed)
 	busy=false
-	previous[next]=_read(next)
+	# _save has already verified the exact bytes of a successful write.
+	if not state.host:previous[next]=packed if ok else _read(next)
 	state.saved=ok
 	if ok:
 		changed=false

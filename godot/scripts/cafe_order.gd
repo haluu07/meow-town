@@ -5,6 +5,11 @@ extends CafePaint
 var cut: float
 var head: float
 var spoken: Rect2
+var guest_bounds: Rect2
+var drink_bounds: Rect2
+var tray_bounds: Rect2
+var contact_at: Vector2
+var table_top: Rect2
 var choices: Array = []
 
 func _draw() -> void:
@@ -14,11 +19,10 @@ func _draw() -> void:
 	var counter_height := (170.0 if paid else (269.0 if dispatch else 306.0)) if tall else ((111.0 if small else 159.0) if paid else (150.0 if small else 222.0))
 	cut=h-counter_height
 	head=81 if tall else (66 if small else 91)
-	cover("alley-window",Rect2(0,0,w,cut+18),Vector2(.46,.45))
-	weather(Rect2(0,0,w,cut))
-	draw_rect(Rect2(0,0,w,cut),Color("#5a17090b"))
 	_desk(counter_height)
 	if t.shortage:
+		cover("alley-window",Rect2(0,0,w,cut),Vector2(.46,.45))
+		weather(Rect2(0,0,w,cut))
 		_shortage()
 		return
 	_dialogue()
@@ -78,6 +82,73 @@ func _shortage() -> void:
 		label(detail,Rect2(x,mid+2,tw,24),16 if small or tall else 19,COCOA,BODY,0)
 		register("express" if rush else "substitute",r,null if rush else id,heading)
 
+# The window art includes both the street and the wood of the sill. Split it
+# behind the guest's paws so the food stands on the counter even on a phone.
+func _behind_guest(face: Rect2,seated: bool,counter_y: float) -> void:
+	var mid:=face.get_center()
+	if seated:
+		cover("sunroom",Rect2(0,0,w,cut),Vector2(.45,.20))
+		var chair:=face.size.y*1.1
+		picture("dining-chair",center(mid-Vector2(0,chair*.02),chair*.96,chair))
+	else:
+		var alley:=s.icon("alley-window")
+		var size_px:=alley.get_size()
+		var reach:=Vector2(w,counter_y+2)
+		var crop:=reach/maxf(w/size_px.x,reach.y/(size_px.y*.71))
+		var from:=(Vector2(size_px.x,size_px.y*.71)-crop)*Vector2(.46,.38)
+		draw_texture_rect_region(alley,Rect2(Vector2.ZERO,reach),Rect2(from,crop))
+		weather(Rect2(Vector2.ZERO,reach))
+	draw_rect(Rect2(0,0,w,counter_y),Color("#5a17090b"))
+
+func _surface(face: Rect2,seated: bool,counter_y: float) -> void:
+	var mid:=face.get_center()
+	var unit:=face.size.y
+	if seated:
+		var table:=s.icon("dining-table")
+		var width:=unit*1.08
+		var xy:=Vector2(mid.x-width*.5,mid.y+unit*.19)
+		var scale_by:=width/table.get_size().x
+		var visible_h:=minf(cut-xy.y,table.get_size().y*scale_by)
+		draw_texture_rect_region(table,Rect2(xy,Vector2(width,visible_h)),Rect2(0,0,table.get_size().x,visible_h/scale_by))
+		table_top=Rect2(xy+Vector2(width*.05,width*.035),Vector2(width*.90,width*.285))
+	else:
+		var alley:=s.icon("alley-window")
+		var source:=alley.get_size()
+		var depth:=cut-counter_y
+		var crop:=Vector2(w,depth)/maxf(w/source.x,depth/(source.y*.272))
+		draw_texture_rect_region(alley,Rect2(0,counter_y,w,depth),Rect2(Vector2((source.x-crop.x)*.46,source.y*.724),crop))
+		draw_line(Vector2(0,counter_y),Vector2(w,counter_y),COCOA,3)
+		draw_line(Vector2(0,counter_y+3),Vector2(w,counter_y+3),Color("#ffd88e"),2)
+		ellipse(Vector2(mid.x,counter_y+6),unit*.31,unit*.029,Color("#6724143d"))
+		table_top=Rect2(0,counter_y,w,depth)
+
+func _display_order(face: Rect2,seated: bool) -> void:
+	var unit:=face.size.y
+	var mid:=face.get_center()
+	if t.phase=="assign":
+		# The order is still on paper. Never show a full drink at the till.
+		var side:=unit*.354
+		var slot:=Vector2(mid.x+unit*.35,mid.y+unit*.282)
+		var slip:=center(slot,side*1.14,side*1.18)
+		box(slip,PAPER,maxi(6,int(side*.1)),COCOA,2,3)
+		drink_bounds=center(slot+Vector2(0,side*.04),side*.93,side*.93)
+		picture(t.guest.dish,drink_bounds)
+		box(center(Vector2(slot.x,slip.position.y+1),side*.40,side*.135),GOLD,4,COCOA,2)
+		return
+	# The same tray used by Mít rests on the table or the pickup counter.
+	# Neither its base nor the drink inherits the guest's breathing motion.
+	var item:=unit*(.402 if t.recipe.zone=="oven" else .377)
+	var tray_width:=unit*(.747 if seated else .773)
+	var p:=table_top.get_center() if seated else mid+Vector2(unit*.136,unit*.36)
+	var tray_scale:=tray_width/282.0
+	tray_bounds=Rect2(p-Vector2(141,44)*tray_scale,Vector2(282,92)*tray_scale)
+	ellipse(p+Vector2(0,tray_width*.078),tray_width*.475,tray_width*.098,Color("#4a190c57"))
+	kit("saucer",p,tray_scale)
+	contact_at=p-Vector2(0,tray_scale*2)
+	drink_bounds=serve_dish(t.guest.dish,t.art,contact_at,item,t.number)
+	if t.phase=="receipt":
+		register("photo",drink_bounds.grow(6),0,tr2("Xem ảnh món","View photo"))
+
 func _dialogue() -> void:
 	var room := cut-head
 	var face: Rect2
@@ -107,15 +178,28 @@ func _dialogue() -> void:
 			if t.wrong_guest>=0:
 				msg=m.name_of(m.visit(t.wrong_guest).who)+tr2(" lắc đầu. Xem lại tên trên phiếu nhé!"," shakes their head. Check the name on the ticket!")
 			subtitle=t.name_tag()+"   ·   "+m.name_of(t.guest.dish)
+			if s.shift.pending_tip()>0:
+				msg=tr2("Giao đúng khách để nhận thêm %d xu giờ cao điểm!","Serve the right guest for a %d-coin peak tip!")%s.shift.pending_tip()
+			elif s.shift.partner and s.shift.peak_possible():
+				msg=tr2("Kịp giờ rồi! Giao đúng cả hai đơn để nhận thêm %d xu.","Both trays are on time! Serve both guests correctly for %d extra coins.")%CounterData.peak_tip(s.shift.room.day)
 		"receipt":
 			msg=m.words(t.guest.thanks)
 			subtitle=m.name_of(t.guest.dish)
+			var bill: Dictionary=s.shift.history[0]
+			if bill.has("peak_ms"):
+				subtitle=tr2("Hai khay trong %.1f s · Giao đúng đơn sau để nhận thêm %d xu","Both trays in %.1f s · Serve the next guest correctly for %d more coins")%[bill.peak_ms*.001,CounterData.peak_tip(s.shift.room.day)]
+			elif bill.has("tip"):
+				subtitle=tr2("Cả hai đơn đều 3 sao!","Three stars on both orders!")
 	var who := m.name_of(id)
 	if tall:
 		var speech_h := minf(228,room*.60)
 		if room<370: speech_h=room*.63
-		var character_h := room-speech_h-29.0
-		face=center(Vector2(w*.5,head+character_h*.5-2),character_h*1.26,character_h)
+		if host:speech_h=minf(180,room*.48)
+		# The shorter receipt panel frees vertical space, but the guest,
+		# saucer and the widest mug handle still have to fit the phone.
+		var space_h:=room-speech_h-29.0
+		var character_h:=minf(space_h,(w-32.0)/1.26)
+		face=center(Vector2(w*.5,head+space_h*.5-2),character_h*1.26,character_h)
 		spoken=Rect2(15,cut-speech_h-14,w-30,speech_h)
 	else:
 		var spread := minf(w-86,room*3.18)
@@ -124,15 +208,20 @@ func _dialogue() -> void:
 		face=center(Vector2(x+spread*.158,head+room*.51),face_h*1.15,face_h)
 		var speaker_h := minf(room*.77,239)
 		spoken=Rect2(x+spread*.335,head+(room-speaker_h)*.53,spread*.665,speaker_h)
+	var seated:=t.phase=="receipt" and t.table>0
+	var counter_y:=face.get_center().y+face.size.y*.16
+	_behind_guest(face,seated,counter_y)
 	var guest_center := face.get_center()
 	var rise := sin(s.timer*2.1)*2.75
-	ellipse(Vector2(guest_center.x,face.end.y-4),face.size.y*.36,face.size.y*.055,Color("#4a190c6a"))
-	face.position.y+=rise
-	if host:cat(id,face)
-	else:picture(id,face,Color.WHITE,true)
+	guest_bounds=face
+	guest_bounds.position.y+=rise
+	drink_bounds=Rect2()
+	tray_bounds=Rect2()
+	if host:cat(id,guest_bounds)
+	else:picture(id,guest_bounds,Color.WHITE,true)
+	_surface(face,seated,counter_y)
 	if not speaking:
-		var side := face.size.y*.47
-		dish(t.guest.dish,t.art,guest_center+Vector2(face.size.y*.37,face.size.y*.29),side)
+		_display_order(face,seated)
 	elif not tall:
 		var pos := Vector2(guest_center.x+face.size.x*.34,face.end.y-2)
 		draw_circle(pos,face.size.y*.145,TEAL,true,-1,true)
@@ -166,7 +255,12 @@ func _dialogue() -> void:
 		var summary := subtitle
 		if speaking: summary="Mochi   ·   "+subtitle
 		box(sub,Color("#f9e7bd") if speaking else PALE,15)
-		prose(summary,sub.grow(-5),19 if not small else 16,TEAL,1,TITLE)
+		var caption:=sub.grow(-5)
+		if t.phase=="receipt":
+			photo_mark(Vector2(sub.end.x-28,sub.get_center().y+1))
+			caption.size.x-=45
+			register("photo",sub,0,tr2("Xem ảnh món","View photo"))
+		prose(summary,caption,19 if not small else 16,TEAL,1,TITLE)
 
 func _service() -> void:
 	var room:=s.shift.room
@@ -281,12 +375,12 @@ func _receipt() -> void:
 	if s.shift.partner: label_text=tr2("Giao khay còn lại","Serve second tray")
 	elif m.last(t.number): label_text=tr2("Chốt ca cùng Mochi","Close with Mochi")
 	var bonus := tr2("Giao đúng khách","Right customer")
-	if row.cut>0:
+	if row.has("tip"):
+		bonus=tr2("Gồm %d xu cao điểm","Includes %d peak tip")%row.tip
+	elif row.cut>0:
 		bonus=(tr2("Đổi món","Substitution") if t.alternate!="" else tr2("Giao gấp","Rush supply"))+tr2("   ·   Đã trừ %d xu","   ·   −%d coins")%row.cut
-	elif row.fee>0:
-		bonus=tr2("Phí bàn bẩn −%d xu","Dirty tables −%d coins")%row.fee
 	elif row.bonus>0:
-		bonus=tr2("Khay đôi +12 xu","Double order +12")
+		bonus=tr2("Gồm %d xu khay đôi","Includes %d pair bonus")%row.bonus
 	elif t.missed.has("serve"):
 		bonus=tr2("Kiểm tra số phiếu khi giao","Check the ticket number")
 	elif t.missed.has("make") or t.missed.has("select"):
@@ -295,15 +389,22 @@ func _receipt() -> void:
 		bonus=tr2("Hỏi thêm để chọn đúng món","Ask for a clue next time")
 	elif s.shift.streak>1:
 		bonus=tr2("Chuỗi hoàn hảo × ","Perfect streak × ")+str(s.shift.streak)
+	if row.fee>0:
+		var fees:=tr2("Phí bàn bẩn −%d","Cleaning −%d")%row.fee
+		if row.has("tip"):bonus=tr2("Cao điểm +%d","Peak +%d")%row.tip+" · "+fees
+		elif row.bonus>0:bonus=tr2("Khay đôi +%d","Pair +%d")%row.bonus+" · "+fees
+		elif row.cut>0:bonus=tr2("Giảm −%d","Discount −%d")%row.cut+" · "+fees
+		else:bonus=fees
 	var y: float = cut+(45 if tall else (h-cut)*.49)
 	var x := w*.5-116 if tall else w*.15
 	for i in range(3):
 		star(Vector2(x+40*i,y),19 if small or tall else 24,GOLD if i<row.stars else Color("#98705a"))
 	picture("coin",center(Vector2(x+151,y),43,43))
-	label("+"+str(row.coins),Rect2(x+178,y-19,85,41),29,SUN,TITLE,0)
+	var net:int=row.coins-row.fee
+	label("%+d"%net,Rect2(x+178,y-19,61,41),29,SUN,TITLE,0)
 	if tall:
 		label(bonus,Rect2(10,cut+65,w-20,27),17,CREAM,BODY)
 		action(Rect2(28,h-73,w-56,55),"next",label_text,null,"gold",22,"E")
 	else:
-		label(bonus,Rect2(x+239,y-29,w*.39-130,59),21,CREAM,TITLE)
+		prose(bonus,Rect2(x+242,y-29,w*.49-245,59),21,CREAM,1,TITLE)
 		action(center(Vector2(w*.795,y),w*.295,62 if small else 72),"next",label_text,null,"gold",24,"E")

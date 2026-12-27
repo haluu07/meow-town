@@ -5,6 +5,12 @@ extends CafePaint
 var fur: Dictionary
 var body := Transform2D.IDENTITY
 var actor_id := ""
+var arm_points:=PackedVector2Array()
+var arm_radii:=PackedFloat32Array()
+
+func _init() -> void:
+	arm_points.resize(14)
+	arm_radii.resize(14)
 
 func torso(id: String, chin: Vector2, roll: float, factor: float=1.0) -> void:
 	actor_id = id
@@ -33,24 +39,24 @@ func arm(side: int, grip: Vector2, factor: float=1.0) -> void:
 	var shade := Color(fur.shade)
 	var sun := Color(fur.sun)
 	var main := Color(fur.base)
-	var pts := PackedVector2Array()
-	var radii := PackedFloat32Array()
 	# Overlapping sections keep a continuous silhouette at tight bends.
 	for i in range(14):
 		var u := i/13.0
-		pts.append(a.lerp(b,u).lerp(b.lerp(grip,u),u))
-		radii.append(lerpf(44,29,smoothstep(.06,.98,u))*factor)
+		arm_points[i]=a.lerp(b,u).lerp(b.lerp(grip,u),u)
+		arm_radii[i]=lerpf(44,29,smoothstep(.06,.98,u))*factor
+	var pts:=arm_points
+	var radii:=arm_radii
 	for i in range(14):
 		var rim := Color(edge,smoothstep(0,.39,i/13.0))
-		draw_circle(pts[i]+Vector2(0,3)*factor,radii[i]+3.5*factor,Color("#50231630"),true,-1,true)
+		soft_dot(pts[i]+Vector2(0,3)*factor,radii[i]+3.5*factor,Color("#50231630"))
 		if i>0:
-			draw_circle(pts[i],radii[i]+2.8*factor,rim,true,-1,true)
+			soft_dot(pts[i],radii[i]+2.8*factor,rim)
 	for i in range(14):
 		var u := i/13.0
 		var surface := main.lerp(sun,.25+.3*sin(u*PI))
 		if u<.2:
 			surface=shade.lerp(surface,.45+u*2.75)
-		draw_circle(pts[i],radii[i],surface,true,-1,true)
+		soft_dot(pts[i],radii[i],surface)
 	# Broken highlights and short tabby stripes follow the moving elbow.
 	var n := (pts[10]-pts[2]).normalized().orthogonal()
 	if n.x*side<0: n=-n
@@ -66,17 +72,19 @@ func arm(side: int, grip: Vector2, factor: float=1.0) -> void:
 func glove(side: int, at: Vector2, factor: float=1.0, angle: float=0.0, mitt: bool=false) -> void:
 	kit("mitt" if mitt else "paw-"+actor_id+("-l" if side<0 else "-r"),at,factor,angle,Color.WHITE,mitt and side>0)
 
-func plated(p: Vector2, scale_by: float, id: String, lines: Array) -> void:
+func plated(p: Vector2, scale_by: float, id: String, lines: Array, number: int) -> void:
 	var prev := base
 	set_space(prev*xform(p,scale_by))
 	kit("saucer",Vector2.ZERO,.56)
 	var span := 80.0 if m.data.barMenu[id].zone=="oven" else 73.0
-	serve_dish(id,lines,Vector2(0,-1),span)
+	# The barista can turn left without reversing the guest’s drawing.
+	if base.determinant()<0.0:set_space(base*Transform2D.FLIP_X)
+	serve_dish(id,lines,Vector2(0,-1),span,number)
 	set_space(prev)
 
 func tray(p: Vector2, scale_by: float, ticket: CounterTicket) -> void:
 	if ticket.phase in ["carry","pass","receipt"]:
-		plated(p,scale_by,ticket.guest.dish,ticket.art)
+		plated(p,scale_by,ticket.guest.dish,ticket.art,ticket.number)
 		return
 	var prev := base
 	set_space(prev*xform(p,scale_by))
@@ -141,11 +149,3 @@ func walker(ticket: CounterTicket, position_on_floor: Vector2) -> void:
 			tray(Vector2(79,-43),.81,ticket)
 			kit("paw-"+id+"-r",hand,.38,-.25)
 	set_space(space)
-
-func steam(p: Vector2, k: float=1.0) -> void:
-	for n in range(3):
-		var a := fmod(s.timer*.47+n*.32,1.0)
-		var line := PackedVector2Array()
-		for i in range(7):
-			line.append(p+Vector2(17*(n-1)+6*sin(i*.74+a*TAU),-a*43-i*4)*k)
-		draw_polyline(line,Color(1,.97,.85,sin(a*PI)*.70),4.5*k,true)

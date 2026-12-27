@@ -59,37 +59,38 @@ func _draw() -> void:
 			var edge:=frame.position.x if i==0 else frame.end.x
 			draw_line(Vector2(edge,0),Vector2(edge,h),COCOA,7)
 			draw_line(Vector2(edge,0),Vector2(edge,h),TAN,3)
-	elif frame.size.x<w or tall:
+	elif frame.size.x<w or (tall and frame.position.y>0):
 		cover(image_id,Rect2(0,0,w,h))
 		draw_rect(Rect2(0,0,w,h),Color("#351612ac"))
 	set_space(world)
 	draw_texture_rect(s.icon(image_id),Rect2(Vector2.ZERO,FloorPlan.CANVAS),false)
 	if not pantry:
-		steam(Vector2(499,162),.74)
+		if _on_camera(499,25):steam(Vector2(499,162),.74)
 		_staff()
-		_monitor()
+		if _on_camera(DISPLAY.get_center().x,140):_monitor()
+	var closest:=t.near()
+	var dest:=s.visible_target()
 	for st: Dictionary in (t.shelves if pantry else t.bar):
 		if st.back and st.id!="screen":
-			_spot(st,pantry)
+			_spot(st,pantry,closest,dest)
 	walker(t,t.foot)
 	# Foreground props always win the depth test in front of a passing cat.
-	if not pantry:
+	if not pantry and _on_camera(137,78):
 		var crop := Rect2(61,632,152,171)
 		draw_texture_rect_region(s.icon(image_id),crop,crop)
-	else:
+	elif pantry:
 		var crop := Rect2(0,701,1672,240)
 		draw_texture_rect_region(s.icon(image_id),crop,crop)
 	if (pantry and t.foot.y<558) or (not pantry and (t.foot.x>=315 or t.foot.y<549)):
 		badge(m.name_of(t.actor()),t.foot+Vector2(0,36),22,TEAL,WHITE)
 	for st: Dictionary in (t.shelves if pantry else t.bar):
 		if not st.back:
-			_spot(st,pantry)
+			_spot(st,pantry,closest,dest)
 	if not pantry:
 		_queue()
 		if t.has_cat():
 			register("place",world*DISPLAY.grow(3),"screen",s.location("screen"))
 	set_space(Transform2D.IDENTITY)
-	var dest := s.visible_target()
 	if dest!="":
 		var g := t.stop_at(dest)
 		var goal := world*Vector2(g.at.x,(286 if pantry else 368) if g.back else (802 if pantry else 761))
@@ -102,6 +103,9 @@ func _draw() -> void:
 			draw_circle(q,22.0,INK,true,-1,true)
 			draw_circle(q,19.0,GOLD,true,-1,true)
 			arrow(q,dir,12,DARK)
+
+func _on_camera(x: float, margin: float) -> bool:
+	return frame.position.x+(x+margin)*factor>=0 and frame.position.x+(x-margin)*factor<=w
 
 func _monitor() -> void:
 	var p:=DISPLAY.get_center()
@@ -158,41 +162,48 @@ func _staff() -> void:
 				choice=slot
 		reserved.append(choice)
 		var pos := Vector2(choice,y)
+		centers[id]=pos
+		if not _on_camera(choice,82):continue
 		ellipse(pos,64,11,SOFT)
 		var rise := sin(s.timer*2.6+choice*.1)*2
 		cat(id,Rect2(pos.x-72,pos.y-131+rise,144,131-rise))
-		centers[id]=pos
 
 func _queue() -> void:
 	var waiting := t.phase=="till"
-	var first := mini(t.number,s.shift.partner.number) if s.shift.partner else t.number
-	var guests: Array = [t.number] if waiting else []
+	var guests: Array = []
 	for ticket: CounterTicket in [t,s.shift.partner]:
 		if ticket and ticket.table==0 and ticket.phase!="receipt":guests.append(ticket.number)
 	for i in range(guests.size()):
 		var n: int = guests[i]
+		var at_till:=waiting and n==t.number
 		var guest: String = m.visit(n).who
-		var x := 560 if waiting else 909+i*155
+		var x := 560 if at_till else 909+i*155
+		if not _on_camera(x,104):continue
 		var p := Vector2(x,814+sin(s.timer*2+i*5)*2)
-		var f := 146 if waiting else 124
+		var f := 146 if at_till else 124
 		ellipse(Vector2(x,863),57,12,SOFT)
 		picture(guest,center(p,f,f))
-		badge(m.name_of(guest) if waiting else m.ticket(n),Vector2(x,881),22,CREAM,DARK,177)
-		if waiting:register("place",world*center(p,180,170),"till",m.name_of(guest))
+		badge(m.name_of(guest) if at_till else m.ticket(n),Vector2(x,881),22,CREAM,DARK,177)
+		if at_till:register("place",world*center(p,180,170),"till",m.name_of(guest))
 	if s.shift.partner and s.shift.partner.phase=="pass":
 		tray(Vector2(745,794),1.24,s.shift.partner)
 		badge(m.ticket(s.shift.partner.number),Vector2(745,835))
 
-func _spot(st: Dictionary, pantry: bool) -> void:
+func _spot(st: Dictionary, pantry: bool, closest: String, dest: String) -> void:
 	var id: String=st.id
 	var x: float = st.at.x
 	var rear: bool = st.back
-	var near := t.near()==id
-	var target := s.visible_target()==id
-	var taken: bool = pantry and id!="bench" and t.tray.any(func(bin: String)->bool:return m.cabinet_of[bin]==id) and not t.recipe.needs.any(func(bin: String)->bool:return m.cabinet_of[bin]==id and bin not in t.tray)
+	var near := closest==id
+	var target := dest==id
 	var y := (277.0 if rear else 821.0) if pantry else (371.0 if rear else 762.0)
 	var p := Vector2(x,y)
 	if (world*p).x < -140 or (world*p).x>w+140: return
+	var taken:=false
+	if pantry and id!="bench":
+		for bin: String in t.recipe.needs:
+			if m.cabinet_of[bin]!=id:continue
+			taken=bin in t.tray
+			if not taken:break
 	var fs := 25 if pantry else 29
 	if tall: fs+=2
 	if small and pantry:fs=34

@@ -5,16 +5,16 @@ extends RefCounted
 signal command(key: String, arg: Variant)
 signal edited
 signal interacted
+const Touch=preload("res://scripts/prep_touch.gd")
 var s: CafeSession
 var clicked: Dictionary = {}
 var keys: Dictionary = {}
 var held_key := 0
-var last_touch := -999
 var last_sign := 0
 var gesture_anchor := Vector2.ZERO
 var circle_angle := 0.0
 var circle_ready := false
-const CIRCLE_CENTER := 16.0
+var prior_lines:=0
 var next_dir := 1
 var press_sequence := -1
 const DIRECTIONS := {KEY_W:Vector2.UP,KEY_A:Vector2.LEFT,KEY_S:Vector2.DOWN,KEY_D:Vector2.RIGHT,
@@ -66,7 +66,7 @@ func _ink(p: Vector2, start: bool) -> void:
 func _down(p: Vector2, owner: int) -> void:
 	var hit:=s.hit(p)
 	if hit.is_empty() or hit.seq!=s.shift.sequence or hit.book!=s.book:return
-	if s.book=="" and s.motion.closing and hit.key in ["hold","ink","swipe","scoop","place","confirm","remove","heat"]:return
+	if s.book=="" and s.motion.closing and hit.key in ["hold","ink","swipe","scoop","place","dose","handle","heat"]:return
 	if hit.key=="stick" and s.stick_owner==-99:
 		s.walk_to=""
 		s.stick_owner=owner
@@ -79,6 +79,7 @@ func _down(p: Vector2, owner: int) -> void:
 	s.pressed_at=p
 	s.time_down=s.clock
 	s.drag=p
+	s.pointer_travel=0
 	clicked=hit
 	press_sequence=s.shift.sequence
 	s.input_action=hit.key
@@ -87,6 +88,7 @@ func _down(p: Vector2, owner: int) -> void:
 			s.held=true
 			_send("hold")
 		"ink":
+			prior_lines=s.current.work.strokes.size()
 			s.pen_down=true
 			_ink(p,true)
 		"quilt":
@@ -94,10 +96,13 @@ func _down(p: Vector2, owner: int) -> void:
 			s.quilt_drag=0.0
 		"swipe","night_gesture":
 			gesture_anchor=p
+			if hit.key=="swipe":s.stroke_axis=Touch.stroke_axis(s.current.work.job)
+			s.stroke_preview=0
 			last_sign=0
 			s.gesture_arc=0
+			s.turn_distance=0
 			var origin: Vector2=p-hit.area.get_center()
-			circle_ready=origin.length()>CIRCLE_CENTER
+			circle_ready=origin.length()>Touch.CIRCLE_CENTER
 			if circle_ready:circle_angle=origin.angle()
 
 func _move(p: Vector2, owner: int) -> void:
@@ -107,8 +112,17 @@ func _move(p: Vector2, owner: int) -> void:
 		return
 	if owner!=s.pointer_owner or clicked.is_empty():return
 	s.drag=p
+	s.pointer_travel=maxf(s.pointer_travel,p.distance_to(s.pressed_at))
 	if s.input_action=="ink":
 		_ink(p,false)
+	elif s.input_action in ["scoop","place"] and s.current.work and s.current.work.job in Touch.SWEEPS:
+		s.carrying_tool=s.pointer_travel>=Touch.TAP_SLOP
+		if not s.quiet:
+			s.pickup_u=Touch.sweep(s.current.work.job,p-s.pressed_at,clicked.area)
+	elif s.input_action in ["scoop","place","heat"] and s.drop_target.has_area() and s.current.work:
+		s.carrying_tool=s.pointer_travel>=Touch.TAP_SLOP
+		if s.carrying_tool and not s.quiet and not s.motion.task:
+			s.pickup_u=Touch.pickup(s.current.work,s.pressed_at,p,s.drop_target)
 	elif s.input_action=="quilt":
 		s.quilt_drag=_pull(p)
 	elif s.input_action=="night_gesture" and clicked.arg==s.shift.night.phase:
@@ -124,26 +138,51 @@ func _move(p: Vector2, owner: int) -> void:
 			var vec: Vector2=p-clicked.area.get_center()
 			# A touch rounded to a pixel near the centre has no meaningful
 			# bearing. Use the first point outside it as the start of the arc.
-			if vec.length()<=CIRCLE_CENTER:
+			if vec.length()<=Touch.CIRCLE_CENTER:
 				circle_ready=false
+				s.gesture_arc=0
+				s.turn_distance=0
 				return
 			var angle:=vec.angle()
-			if circle_ready:s.gesture_arc+=angle_difference(circle_angle,angle)
+			if circle_ready:
+				var arc:=angle_difference(circle_angle,angle)
+				if absf(arc)>PI*.68:
+					s.gesture_arc=0
+					s.turn_distance=0
+				else:
+					s.gesture_arc+=arc
+					s.turn_distance+=arc
 			circle_ready=true
 			circle_angle=angle
-			if absf(s.gesture_arc)>PI*1.3:
-				var sign_arc:=signi(roundi(s.gesture_arc))
-				s.gesture_arc=0.0
+			# Track both the crank angle and the arc actually swept since
+			# the last award. Reversing must earn its own complete beat.
+			if minf(absf(s.gesture_arc),absf(s.turn_distance))>=Touch.CIRCLE_BEAT:
+				var sign_arc:=1 if s.gesture_arc>0 else -1
+				s.gesture_arc-=sign_arc*TAU
+				s.turn_distance=0
 				_send("stroke",sign_arc)
 		else:
 			var diff:=p-gesture_anchor
-			var major:=diff.x if absf(diff.x)>absf(diff.y) else diff.y
-			if absf(major)>maxf(20,clicked.area.size.y*.12):
-				var direction:=1 if major>0 else -1
+			# The shaker also accepts an up/down shake. Once a stroke
+			# starts, drifting across the other axis cannot reverse it.
+			if work.job=="shake" and last_sign==0:
+				var axis:=Vector2.DOWN if absf(diff.y)>absf(diff.x) else Vector2.RIGHT
+				if s.stroke_axis!=axis:s.stroke_preview=0
+				s.stroke_axis=axis
+			var distance:=diff.dot(s.stroke_axis)
+			# A small pre-stroke follows the actual tool axis. After a
+			# beat, resting at the turn must not repeat that same motion.
+			if distance*last_sign>0.0:
+				s.stroke_preview=0
+				# Follow the furthest sample, including the few pixels
+				# after a scored stroke, until the hand changes direction.
 				gesture_anchor=p
-				if last_sign!=direction:
-					last_sign=direction
-					_send("stroke",direction)
+			elif absf(distance)>=Touch.swipe_length(clicked.area):
+				gesture_anchor=p
+				last_sign=1 if distance>0 else -1
+				_send("stroke",last_sign)
+				s.stroke_preview=0
+			else:s.stroke_preview=clampf(distance/90.0,-.36,.36)
 
 func _pull(p: Vector2) -> float:
 	# Pull either towards the pillow (left) or up, also on narrow screens.
@@ -157,6 +196,13 @@ func _up(p: Vector2, owner: int, canceled: bool=false) -> void:
 		s.pad=Vector2.ZERO
 		return
 	if owner!=s.pointer_owner:return
+	# On a quick flick the browser may only deliver the final position on
+	# release. Complete that segment once, before giving up the pointer.
+	var sweep:=s.input_action in ["scoop","place"] and s.current.work!=null and s.current.work.job in Touch.SWEEPS
+	if not canceled and (sweep or s.input_action in ["swipe","ink"]) and not s.drag.is_equal_approx(p):
+		_move(p,owner)
+		# Finishing a step synchronously resets input for the next tool.
+		if owner!=s.pointer_owner:return
 	var action:=s.input_action
 	var hit:=clicked
 	clicked={}
@@ -169,11 +215,37 @@ func _up(p: Vector2, owner: int, canceled: bool=false) -> void:
 		s.pen_down=false
 		s.drawing=false
 		if s.current.work and s.current.work.method=="draw":
+			if canceled and s.current.work.strokes.size()>prior_lines:
+				s.current.work.strokes.resize(prior_lines)
 			s.current.work.refresh_grade()
 			edited.emit()
+	elif action in ["dose","handle"]:
+		if canceled or press_sequence!=s.shift.sequence or hit.book!=s.book:return
+		var intent:=Touch.lift(action,p-s.pressed_at,s.clock-s.time_down,s.pointer_travel)
+		if intent!="":_send(intent)
+	elif action in ["scoop","place","heat"] and s.current.phase=="make":
+		# Once lifted, returning to the source cancels the pickup. A
+		# stationary tap still transfers one portion with the full animation.
+		var w:=s.current.work
+		var bath:=action=="heat" and w.job in RecipeStep.BATHS
+		var dragged:=(s.drop_target.has_area() or bath or sweep) and maxf(s.pointer_travel,p.distance_to(s.pressed_at))>=Touch.TAP_SLOP
+		var accepted: bool=hit.area.grow(6).has_point(p)
+		if dragged:
+			accepted=Touch.swept(w.job,p-s.pressed_at,hit.area) if sweep else Touch.can_drop(s.pressed_at,p,s.drop_target,w)
+		# The bath's lift zone stays empty for the lifetime of an early
+		# grip. A stationary hold through the bell must not turn into a tap.
+		if bath and w.heating and not w.running() and not s.drop_target.has_area():accepted=false
+		if not canceled and accepted and press_sequence==s.shift.sequence:
+			if bath and dragged:
+				s.pickup_u=Touch.pickup(w,s.pressed_at,p,s.drop_target)
+				_send("heat",1)
+			else:_fire(hit)
+		s.pickup_u=0
+		s.carrying_tool=false
 	elif action=="swipe":
-		if not canceled and press_sequence==s.shift.sequence and p.distance_to(s.pressed_at)<15:
-			_next_swing()
+		s.stroke_preview=0
+		s.gesture_arc=0
+		s.turn_distance=0
 	elif action=="quilt":
 		s.quilt_drag=_pull(p)
 		if not canceled and press_sequence==s.shift.sequence and s.shift.night.phase=="covers" and s.quilt_drag>=NightRoutine.PULL_TARGET:
@@ -183,6 +255,7 @@ func _up(p: Vector2, owner: int, canceled: bool=false) -> void:
 
 func _next_swing() -> void:
 	if s.motion.closing or not s.current.work:return
+	s.stroke_axis=Touch.stroke_axis(s.current.work.job)
 	next_dir=-1 if s.current.work.direction==1 else 1
 	_send("stroke",next_dir)
 
@@ -207,6 +280,13 @@ func _key(e: InputEventKey) -> void:
 		else:_send("back" if s.book!="" else "pause")
 		return
 	var accept:=code in [KEY_SPACE,KEY_ENTER,KEY_KP_ENTER,KEY_E]
+	if code==KEY_Z and s.entered and s.book in ["","sale"]:
+		_fire(_locate(["photo"]))
+		return
+	if s.book=="photo":
+		if code==KEY_S:_fire(_locate(["save_photo"]))
+		elif accept:_send("back")
+		return
 	if s.entered and s.book=="forecast":
 		if code in [KEY_PLUS,KEY_EQUAL,KEY_KP_ADD,KEY_RIGHT,KEY_D]:_fire(_locate(["add_pack"]))
 		elif code in [KEY_MINUS,KEY_KP_SUBTRACT,KEY_LEFT,KEY_A]:_fire(_locate(["less_pack"]))
@@ -249,6 +329,10 @@ func _key(e: InputEventKey) -> void:
 		return
 	if s.book!="" or not s.entered or s.shift.room.closing!=0:
 		if not s.entered and s.book=="" and accept:_send("start")
+		elif s.book in ["diary","sale","recipe"] and code in [KEY_LEFT,KEY_RIGHT,KEY_A,KEY_D] and s.page_count>1:
+			_send("page",1 if code in [KEY_RIGHT,KEY_D] else -1)
+		elif s.book in ["diary","sale","recipe"] and accept and s.focus<0 and not _choices().is_empty():
+			_fire(_choices()[0])
 		elif s.book=="cabinet" and code>=KEY_1 and code<=KEY_8:
 			var contents:=s.menu.contents(s.current.opened,s.shift.room.day)
 			if code-KEY_1<contents.size():_send("take",contents[code-KEY_1])
@@ -261,7 +345,7 @@ func _key(e: InputEventKey) -> void:
 			else:_fire(_locate(["close","start","next_day","close_day","back"]))
 		elif code in DIRECTIONS or code==KEY_TAB:_cycle(code)
 		return
-	if s.held or s.pen_down:return
+	if s.held or s.pen_down or (s.current.phase=="make" and s.pointer_owner!=-99):return
 	if code==KEY_N:
 		_send("notes")
 		return
@@ -312,6 +396,9 @@ func _cycle(code: int) -> void:
 func _work_key(code: int, accept: bool) -> void:
 	var work:=s.current.work
 	if work==null:return
+	if code==KEY_DELETE and work.method=="draw":
+		_send("clear")
+		return
 	if code in [KEY_BACKSPACE,KEY_MINUS,KEY_KP_SUBTRACT]:
 		_send("undo" if work.method=="draw" else "remove")
 		return
@@ -319,6 +406,7 @@ func _work_key(code: int, accept: bool) -> void:
 		_send("confirm")
 		return
 	if work.method in RecipeStep.SWINGS and code in DIRECTIONS:
+		s.stroke_axis=Vector2.DOWN if code in [KEY_UP,KEY_DOWN,KEY_W,KEY_S] else Vector2.RIGHT
 		_send("stroke",-1 if code in [KEY_A,KEY_LEFT,KEY_UP,KEY_W] else 1)
 		return
 	if not accept:return
@@ -339,16 +427,13 @@ func _work_key(code: int, accept: bool) -> void:
 func event(input: InputEvent) -> void:
 	if input is InputEventKey:_key(input)
 	elif input is InputEventScreenTouch:
-		last_touch=Time.get_ticks_msec()
 		if input.pressed:
 			interacted.emit()
 			_down(input.position/s.zoom,input.index)
 		else:_up(input.position/s.zoom,input.index,input.canceled)
 	elif input is InputEventScreenDrag:
-		last_touch=Time.get_ticks_msec()
 		_move(input.position/s.zoom,input.index)
 	elif input is InputEventMouseButton and input.button_index==MOUSE_BUTTON_LEFT:
-		if Time.get_ticks_msec()-last_touch<480:return
 		if input.pressed:
 			interacted.emit()
 			_down(input.position/s.zoom,-1)

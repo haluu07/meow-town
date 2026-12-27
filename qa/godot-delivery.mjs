@@ -4,9 +4,10 @@ import {createHash} from 'node:crypto'
 import {readFile,writeFile,mkdir} from 'node:fs/promises'
 import {resolve} from 'node:path'
 import {brotliDecompressSync} from 'node:zlib'
+import {stageName} from '../tools/godot-site.mjs'
 const origin=new URL(process.env.CAFE_URL||'http://127.0.0.1:5296/').origin
 const local=['127.0.0.1','localhost'].includes(new URL(origin).hostname)
-const stage=resolve('tmp/vercel/meow-town-hem-nho/site')
+const stage=resolve('tmp/vercel',stageName(),'site')
 const folder=resolve('tmp/godot/browser',process.env.QA_TAG||'local')
 const summary={origin,requests:[],errors:[]}
 const digest=b=>createHash('sha256').update(b).digest('hex')

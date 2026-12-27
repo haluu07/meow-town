@@ -4,10 +4,11 @@ import {createReadStream} from 'node:fs'
 import {stat,realpath,readFile} from 'node:fs/promises'
 import {resolve,relative,sep,isAbsolute,extname} from 'node:path'
 import {fileURLToPath} from 'node:url'
+import {stageName} from './godot-site.mjs'
 
 const godot=process.argv.includes('--godot')
 const staged=process.argv.includes('--staged')
-const base=await realpath(fileURLToPath(new URL(staged?'../tmp/vercel/meow-town-hem-nho/site':godot?'../release/Godot-Web':'../dist',import.meta.url)))
+const base=await realpath(fileURLToPath(new URL(staged?'../tmp/vercel/'+stageName()+'/site':godot?'../release/Godot-Web':'../dist',import.meta.url)))
 const port=Number(process.env.MEOW_PORT||5274)
 if(!Number.isInteger(port)||port<1||port>65535)throw Error('MEOW_PORT')
 const host='127.0.0.1'

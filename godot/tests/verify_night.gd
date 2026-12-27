@@ -40,18 +40,46 @@ func _press(code: int) -> void:
 func _walk_to(target: String) -> void:
 	var n:=s.shift.night
 	if not _check(target==n.phase and not n.close_enough(),"start away from "+target):return
-	await _tap("night_go")
+	# Start at a process boundary even if the preceding assertion took a screenshot.
+	await _frame()
+	var button:=_find("night_go")
+	if not _check(not button.is_empty(),"walk control "+target):return
 	var prev:=n.foot
-	for frame in range(155):
-		if s.walk_to=="":break
-		_check(n.foot.y+.01>=n.floor_edge(n.foot.x),"stay in front of furniture")
-		_check(prev.distance_to(n.foot)<31,"no position jump")
-		prev=n.foot
-		if target=="street" and absf(n.foot.x-1324)<10:await _snap(label+"-pot")
-		if target=="brush" and absf(n.foot.x-503)<10:await _snap(label+"-plant")
-		if target=="bed" and absf(n.foot.x-1017)<10:await _snap(label+"-lamp")
+	var started:=s.scene_clock
+	var last:=started
+	var direct:=((n.goal()-prev)/NightRoutine.SPEED).length()
+	var largest:=0.0
+	var landmark: float={"street":1324.0,"brush":503.0,"bed":1017.0}[target]
+	var passed_landmark:=false
+	_pointer(button.p,true)
+	_pointer(button.p,false)
+	for frame in range(_budget(direct+0.75)):
 		await _frame()
+		# A 12 Hz step covers twice the distance of a 24 Hz step. Check
+		# each displacement against simulated time, including the first
+		# and last frame and the vertical deflection around furniture.
+		var dt:=s.scene_clock-last
+		var diff:=n.foot-prev
+		var edge:=n.floor_edge(n.foot.x)
+		var raised:=diff.y>0 and absf(n.foot.y-edge)<.01
+		var walking:=Vector2(diff.x,0.0 if raised else diff.y)
+		if not _check(s.book=="" and dt>0,"uninterrupted walk %s frame %d dt %.4f %s"%[target,frame,dt,s.book]):return
+		_check((walking/NightRoutine.SPEED).length()<=dt+.0001,"no position jump "+target)
+		_check(absf(diff.y)<=maxf(NightRoutine.SPEED.y*dt,absf(diff.x)*.74)+.01,"no vertical snap "+target)
+		_check(n.foot.y+.01>=edge,"stay in front of furniture")
+		largest=maxf(largest,diff.length())
+		if s.walk_to=="":break
+		var crossing:=not passed_landmark and (n.foot.x-landmark)*(prev.x-landmark)<=0
+		prev=n.foot
+		last=s.scene_clock
+		if crossing:
+			passed_landmark=true
+			await _snap(label+"-"+str({"street":"pot","brush":"plant","bed":"lamp"}[target]))
+	var duration:=s.scene_clock-started
+	_check(passed_landmark,"walk past obstacle "+target)
+	_check(duration>=direct-.01 and duration<=direct+.25+get_process_delta_time()*2,"consistent walking time "+target)
 	_check(n.close_enough() and n.foot.distance_to(n.goal())<3 and s.walk_to=="","exact destination "+target)
+	if label=="bed-bloom":print("WALK ",target," seconds ",snappedf(duration,.001)," max step ",snappedf(largest,.01))
 	await _frame(4)
 
 func _shop(id: String) -> void:
@@ -225,7 +253,7 @@ func _finish_night(id: String,how: String) -> void:
 	await _pose("sleep")
 	_check(s.shift.night.phase=="sleeping" and _find("next_day").is_empty(),"sleep before results")
 	await _snap(label+"-sleep")
-	for i in range(96):
+	for i in range(_budget(2.6)):
 		if s.shift.night.phase=="recap":break
 		await _frame()
 	await _frame(3)

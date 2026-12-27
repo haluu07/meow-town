@@ -17,6 +17,9 @@ var double_time := 0.0
 var records: Dictionary = {}
 var history: Array = []
 var pairing := 0
+var _offer_number:=-1
+var _offer_sequence:=-1
+var _can_supply:=false
 
 func _init(archive: CounterData) -> void:
 	menu = archive
@@ -34,6 +37,34 @@ func freshness() -> bool:
 
 func time_left() -> float:
 	return CounterData.FRESH_MS-double_time
+
+func peak_possible() -> bool:
+	if CounterData.peak_ms(room.day)==0 or current.stars()!=3 or current.shortage:return false
+	if partner:
+		if partner.stars()!=3 or partner.shortage or double_time>CounterData.peak_ms(room.day):return false
+		if current.phase not in ["till","talk"]:return true
+	elif not offer():return false
+	# The HUD redraws while walking. Check the next guest's supplies just
+	# once per decision, without reserving anything or revealing its recipe.
+	var n:=current.number if partner else current.number+1
+	if n!=_offer_number or _offer_sequence!=sequence:
+		_offer_sequence=sequence
+		_offer_number=n
+		_can_supply=stock.missing(stock.requirements(n)).is_empty()
+	return _can_supply
+
+func pending_tip() -> int:
+	if current.phase!="pass" or partner or history.is_empty() or current.stars()!=3:return 0
+	var previous: Dictionary=history[0]
+	if previous.n+1!=current.number or not previous.has("peak_ms"):return 0
+	return CounterData.peak_tip(room.day)
+
+func _tray_ms() -> int:
+	# Preserve a missed boundary even when saving less than a millisecond late.
+	if double_time>CounterData.FRESH_MS:return CounterData.FRESH_MS+1
+	var target:=CounterData.peak_ms(room.day)
+	if target>0 and double_time>target and double_time<target+1:return target+1
+	return roundi(double_time)
 
 func timers_running() -> bool:
 	return (current.work!=null and current.work.running()) or (partner!=null and partner.work!=null and partner.work.running())
@@ -202,13 +233,19 @@ func _pay(t: CounterTicket) -> String:
 	var stars := t.stars()
 	streak = streak+1 if stars==3 else 0
 	var extra := CounterData.BONUS if partner and time_left()>=0 else 0
-	var gain := int(t.recipe.price)+(stars-1)*3+mini(5,streak)+extra-t.deduction()
+	# Pay the standard pair bonus on the first receipt. A wrong handoff
+	# can still cost the second guest a star, so their tip waits until then.
+	var tip:=pending_tip()
+	var gain := int(t.recipe.price)+(stars-1)*3+mini(5,streak)+extra+tip-t.deduction()
 	if t.alternate!="":stock.reviews+=1
 	stock.discounts+=t.deduction()
 	if extra>0:
 		pairing += 1
-	var fee:=room.record(t,gain)
+	var fee:=room.record(t,gain,tip)
 	history.push_front({"n":served,"table":t.table,"fee":fee,"cat":t.cat,"dish":t.guest.dish,"coins":gain,"stars":stars,"bonus":extra,"streak":streak,"art":t.art.duplicate(true),"rush":t.rush,"cut":t.deduction()})
+	if extra>0 and peak_possible():
+		history[0].peak_ms=_tray_ms()
+	if tip>0:history[0].tip=tip
 	if history.size()>30:
 		history.pop_back()
 	records[t.guest.dish]=maxi(records.get(t.guest.dish,0),stars)
@@ -220,7 +257,7 @@ func _pay(t: CounterTicket) -> String:
 
 func pack() -> Dictionary:
 	return {"version":3,"night":night.pack(),"room":room.pack(),"stock":stock.pack(),"sequence":sequence,"coins":coins,"served":served,"streak":streak,"pairing":pairing,
-		"double_time":ceili(double_time) if double_time>CounterData.FRESH_MS else roundi(double_time),"records":records,"history":history,
+		"double_time":_tray_ms(),"records":records,"history":history,
 		"current":current.pack(),"partner":partner.pack() if partner else null}
 
 func _load_ticket(d: Variant) -> CounterTicket:
@@ -272,6 +309,7 @@ func restore(d: Dictionary) -> bool:
 		return false
 	var paid_sum := 0
 	var income := 0
+	var tips := 0
 	var day_stars := 0
 	var perfect := 0
 	var seated := 0
@@ -295,11 +333,27 @@ func restore(d: Dictionary) -> bool:
 			return false
 		if not RecipeStep.whole(row.get("bonus")) or int(row.bonus) not in [0,CounterData.BONUS] or row.bonus>0 and int(row.n)%3!=1:
 			return false
+		var service_day:=menu.day(int(row.n))
+		var tip: Variant=row.get("tip",0)
+		if not RecipeStep.whole(tip) or tip<0:return false
+		if row.has("tip") and (service_day<3 or int(row.n)%3!=2 or row.stars!=3 or row.rush or tip!=CounterData.peak_tip(service_day) or menu.first(service_day)==row.n):return false
+		if row.has("peak_ms"):
+			if service_day<3 or row.bonus!=CounterData.BONUS or row.stars!=3 or row.rush or menu.last(row.n):return false
+			if not RecipeStep.whole(row.peak_ms) or row.peak_ms<0 or row.peak_ms>CounterData.peak_ms(service_day):return false
+			if i==0:
+				if ticket.phase=="receipt":
+					if other==null or other.stars()!=3 or row.peak_ms!=d.double_time:return false
+				elif other!=null or ticket.phase!="pass":return false
+		# Receipts are newest first. Check matching pairs when both are
+		# retained, including failed second deliveries and legacy v3 saves.
+		if i>0:
+			var later: Dictionary=d.history[i-1]
+			if later.has("tip")!=(row.has("peak_ms") and later.stars==3):return false
 		if not LatteArt.valid(row.get("art")) or not RecipeStep.whole(row.get("streak")) or row.streak<0 or row.streak>row.n+1:
 			return false
 		if (row.stars==3)!=(row.streak>0) or i==0 and row.streak!=d.streak:
 			return false
-		if row.get("coins")!=int(menu.menu(row.n,substitute).price)+(row.stars-1)*3+mini(5,row.streak)+row.bonus-expected:
+		if row.get("coins")!=int(menu.menu(row.n,substitute).price)+(row.stars-1)*3+mini(5,row.streak)+row.bonus+tip-expected:
 			return false
 		if i>0 and d.history[i-1].stars==3 and d.history[i-1].streak!=row.streak+1:
 			return false
@@ -313,6 +367,7 @@ func restore(d: Dictionary) -> bool:
 		double_count+=int(row.bonus>0)
 		if row.n>=candidate_room.first_ticket:
 			income+=int(row.coins)
+			tips+=int(tip)
 			day_stars+=int(row.stars)
 			perfect+=int(row.stars==3)
 			seated+=int(row.table>0)
@@ -328,7 +383,8 @@ func restore(d: Dictionary) -> bool:
 	for key: String in best:
 		if d.served<=30 and d.records[key]!=best[key]:
 			return false
-	if d.served-candidate_room.first_ticket<=30 and (income!=candidate_room.day_income or day_stars!=candidate_room.stars or perfect!=candidate_room.perfect or seated!=candidate_room.seated):
+	if tips>candidate_room.peak_income:return false
+	if d.served-candidate_room.first_ticket<=30 and (income!=candidate_room.day_income or tips!=candidate_room.peak_income or day_stars!=candidate_room.stars or perfect!=candidate_room.perfect or seated!=candidate_room.seated):
 		return false
 	night=candidate_night
 	room=candidate_room
@@ -345,6 +401,9 @@ func restore(d: Dictionary) -> bool:
 	for row: Dictionary in history:
 		for key in ["n","stars","coins","bonus","streak","table","fee","cut"]:
 			row[key] = int(row[key])
+		for key in ["peak_ms","tip"]:
+			if row.has(key):row[key]=int(row[key])
+	_offer_number=-1
 	current=ticket
 	partner=other
 	double_time=d.double_time

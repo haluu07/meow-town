@@ -8,9 +8,14 @@ var drag_event: Dictionary={}
 func _mark(key: String,arg: Variant=null) -> Dictionary:
 	var t:=s.current
 	var event:={"key":key,"arg":arg,"seq":s.shift.sequence,"order":t.number,"phase":t.phase,"book":s.book,"sold":s.shift.served,"night":s.shift.night.phase,"store":s.shift.stock.phase}
+	if key=="night_go":
+		var goal:=s.shift.night.goal()
+		event.destination=[goal.x,goal.y]
 	if t.work and t.phase=="make":
 		event.job=t.work.job
 		event.index=t.work.index
+		event.readout=roundi(game.bench.cut*s.zoom)
+		event.method=t.work.method
 		if t.work.method in RecipeStep.TIMERS:event.ms=roundi(t.work.target)
 		if t.work.heating:event.stop=true
 	events.append(event)
@@ -18,6 +23,18 @@ func _mark(key: String,arg: Variant=null) -> Dictionary:
 
 func _point(p: Vector2) -> Array:
 	return [roundi(p.x*s.zoom),roundi(p.y*s.zoom)]
+
+func _find(key: String,arg: Variant=null,last:=true) -> Dictionary:
+	var hit:=super._find(key,arg,last)
+	if s.book=="pause" and key=="back" and not hit.is_empty():
+		# A signed-in browser splits this footer into Account and Resume.
+		# The native midpoint hits the gutter. Record a point inside Resume
+		# on both layouts, and actually use that point on the native run.
+		var area: Rect2=hit.row.area
+		var p:=area.position+area.size*Vector2(.75,.5)
+		_check(s.hit(p).get("key")=="back" and p.x>s.canvas.x*.5+7,"resume stays clear of the account gutter")
+		hit.p=p
+	return hit
 
 func _pointer(p: Vector2,down: bool) -> void:
 	if down:

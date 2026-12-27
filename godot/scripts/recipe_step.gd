@@ -29,6 +29,9 @@ var direction: int = 0
 var ms: float = 0
 var reopen_ms:=0.0
 var heating: bool = false
+# A player who carried the vessel to the bath already cleared its rim.
+# This affects the entry pose only. Cooling still takes the full duration.
+var carried_to_bath:=false
 var waiting: bool = false
 var portions: bool = false
 var arranging: bool:
@@ -129,6 +132,7 @@ func act(action: String, value: int=0) -> String:
 			if method not in ["oven","steep"]:
 				return "invalid"
 			if not heating:
+				carried_to_bath=job in BATHS and value==1
 				heating = true
 				return "started"
 			if ms<low:
@@ -201,9 +205,18 @@ func act(action: String, value: int=0) -> String:
 func refresh_grade() -> void:
 	grade = LatteArt.grade(guide,strokes)
 
+# The archive stores whole milliseconds. A fractional boundary must keep
+# the same verdict after a reload, including a missed or burnt batch.
+func _saved_ms() -> int:
+	var rounded:=roundi(ms)
+	if ms<low:return mini(rounded,ceili(low)-1)
+	if ms>high:return maxi(rounded,floori(high)+1)
+	return clampi(rounded,ceili(low),floori(high))
+
 func pack() -> Dictionary:
-	var saved:={"index":index,"ms":roundi(ms),"heating":heating,"count":count,"direction":direction,"strokes":strokes}
+	var saved:={"index":index,"ms":_saved_ms(),"heating":heating,"count":count,"direction":direction,"strokes":strokes}
 	if method in TIMERS:saved.duration=roundi(target)
+	if carried_to_bath and heating:saved.carried_to_bath=true
 	return saved
 
 # Older saves stored raw time only. Preserve the dose or the stage of the
@@ -259,6 +272,7 @@ func unpack(raw: Dictionary) -> bool:
 	var elapsed:=float(raw.ms) if raw.has("duration") else _legacy_time(raw.ms)
 	ms = minf(elapsed,target if waiting else cap)
 	heating = raw.heating
+	carried_to_bath=heating and job in BATHS and raw.get("carried_to_bath",false)==true
 	strokes = raw.strokes.duplicate(true)
 	refresh_grade()
 	return true

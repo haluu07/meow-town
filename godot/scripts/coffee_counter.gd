@@ -10,17 +10,50 @@ static func paint(c: CatRig,p: PrepPose) -> void:
 	elif p.job in ["filter","level","tamp","wipe_rim"]:_basket(c,p)
 	else:_machine(c,p)
 
+## The little cup is shared by two different steps. Each bean leaves its
+## seat at the same instant it appears in flight, also after a drag.
+static func _dose(c: CatRig,p: PrepPose) -> void:
+	Paint.sprite(c,"dose-cup",p.tool)
+	var prev:=c.base
+	c.set_space(prev*p.tool)
+	var centre:=Vector2(0,-63)
+	c.ellipse(centre,33,5.9,Color("#c2916b"))
+	c.ellipse(centre+Vector2(1,1),29,4,Color("#ebc791"))
+	if p.job=="beans":
+		for i in range(PrepPose.DOSE_BEANS):
+			var elapsed:=p.u-PrepPose.bean_start(i)
+			if elapsed>0:continue
+			var row:=floorf(i/4.0)
+			var slot:=Vector2(-24+15*(i%4)+3*row,-5+3*row-3*sin(i*1.7))
+			var slide:=smoothstep(-.095,0,elapsed)
+			var point:=(centre+slot).lerp(PrepPose.DOSE_LIP,slide)
+			Paint.piece(c,"beans",point,.66+.07*(i%2),sin(i*3.8)*.74-slide)
+	else:
+		var remaining:=1.0-PrepPose.range01(p.u,PrepPose.ground_start(0),PrepPose.ground_start(67))
+		if remaining>0:
+			var size:=sqrt(remaining)
+			var mid:=centre.lerp(PrepPose.DOSE_LIP,1.0-size)-Vector2(0,4*size)
+			c.ellipse(mid,33*size,10*size,Color("#522113"))
+			c.ellipse(mid-Vector2(0,2*size),28*size,8*size,Color("#8f4826"))
+			for i in range(24):
+				var crumb:=Vector2(cos(i*2.4)*29,sin(i*2.4)*9)*sqrt(i/24.0)*size
+				c.draw_circle(mid+crumb,(1.5+.4*(i%3))*size,Color("#441b11") if i%3 else Color("#d8813d"),true,-1,true)
+	c.set_space(prev)
+
+static func _seat(i: int,angle: float) -> Vector2:
+	var a:=i*2.4+angle
+	var distance:=sqrt(i+1.0)
+	return Vector2(sin(a)*distance*16,-147+cos(a)*distance*4)
+
 static func _mill(c: CatRig,p: PrepPose) -> void:
 	Paint.sprite(c,"mill-base",p.stage)
 	var prev:=c.base
 	c.set_space(prev*p.stage)
 	var grind:=p.job=="grind"
 	var fill:=p.f if grind else 0.0
-	var n:=roundi(27.0*((1.0-fill) if grind else p.loose))
-	for i in range(n):
-		var a:=i*2.4+p.turn*.27
-		var pt:=Vector2(sin(a)*sqrt(i)*13,-147+cos(a)*sqrt(i)*3)
-		Paint.piece(c,"beans",pt,.84,a)
+	var turn:=sin(p.turn)*.32+fill*PI
+	for i in range(p.mill_beans()):
+		Paint.piece(c,"beans",_seat(i,turn),.94,sin(i*2.56)+turn)
 	if fill>0:
 		var y:=-44-34*fill
 		c.draw_rect(Rect2(-46,y,92,-44-y),Color("#814226"))
@@ -38,17 +71,16 @@ static func _mill(c: CatRig,p: PrepPose) -> void:
 		Paint.line(c,p.stage*Vector2(0,-186),p.tip,10,CafePaint.GOLD)
 		Paint.line(c,p.tip,p.right-Vector2(0,16),16,CafePaint.COCOA)
 	else:
-		Paint.sprite(c,"dose-cup",p.tool)
-		for j in range(12):
-			var a:=PrepPose.range01(p.u,.18+.026*j,.52+.025*j)
+		_dose(c,p)
+		for j in range(PrepPose.DOSE_BEANS):
+			var a:=PrepPose.range01(p.u,PrepPose.bean_start(j),PrepPose.bean_end(j))
 			if a<=0 or a>=1:continue
-			var end:=p.rim+Vector2(26+sin(j*38)*29,0)
-			Paint.cascade(c,"beans",p.tip,end,a,j,.73)
+			Paint.cascade(c,"beans",p.tip,p.stage*_seat(j,0),a,j,lerpf(.72,.98,a))
 
 static func _basket(c: CatRig,p: PrepPose) -> void:
 	var prev:=c.base
 	Paint.sprite(c,"filter-clean",p.basket)
-	var fall:=PrepPose.range01(p.u,.46,.862) if p.job=="filter" else 1.0
+	var fall:=PrepPose.range01(p.u,.50,.902) if p.job=="filter" else 1.0
 	var y:=lerpf(p.rim.y+2,p.surface.y,fall)
 	if fall>.01:
 		var rx:=54*sqrt(fall)
@@ -59,9 +91,9 @@ static func _basket(c: CatRig,p: PrepPose) -> void:
 			var d:=Vector2(sin(j*2.4)*rx,cos(j*2.4)*14*fall)*sqrt(j/(43.0*fall))
 			c.draw_circle(mid+d,1.45+j%3*.38,Color("#461f13") if j%3 else Color("#b87136"),true,-1,true)
 	if p.job=="filter":
-		Paint.sprite(c,"dose-cup",p.tool)
+		_dose(c,p)
 		for i in range(68):
-			var a:=PrepPose.range01(p.u,.18+i*.006,.46+i*.006)
+			var a:=PrepPose.range01(p.u,PrepPose.ground_start(i),.50+i*.006)
 			if a<=0 or a>=1:continue
 			var pos:=p.tip+Vector2(sin(i)*6,0)
 			pos.y=lerpf(pos.y,y,a*a)
@@ -77,10 +109,11 @@ static func _basket(c: CatRig,p: PrepPose) -> void:
 		c.draw_polyline(line,Color("#ece3cf"),2.6,true)
 	elif p.job=="wipe_rim":
 		for i in range(10):
-			if p.f>(i+.4)/10:continue
-			var a:=-1.47+i*TAU/10
+			var position:=posmod(-i,10) if p.direction<0 else i
+			if p.f>(position+.4)/10:continue
+			var a:=-PI*.5+i*TAU/10
 			c.draw_circle(p.rim+Vector2(62*cos(a),20*sin(a)),2.1,CafePaint.COCOA,true,-1,true)
-		c.kit("bar-towel",p.tip,.75,p.f*.25)
+		c.kit("bar-towel",p.tip,.75,p.f*(-.25 if p.direction<0 else .25))
 	c.set_space(prev)
 
 static func _dial(c: CatRig,p: PrepPose) -> void:
@@ -180,7 +213,7 @@ static func _machine(c: CatRig,p: PrepPose) -> void:
 			var rest:=pos.lerp(Vector2(-235,198),travel)
 			rest.y-=14*sin(travel*PI)
 			shot(c,PrepPose.at(rest,lerpf(.78,.88,travel)),1)
-			var bin_pos:=Vector2(97,137)
+			var bin_pos:=PrepPose.KNOCK_BOX
 			c.kit("knock-box",bin_pos,.94)
 			var down:=p.between(.64,.845)
 			if down>0 and down<1:

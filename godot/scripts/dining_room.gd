@@ -14,6 +14,7 @@ var total_washed := 0
 var first_ticket := 0
 var opening_cash := 60
 var day_income := 0
+var peak_income := 0
 var perfect := 0
 var seated := 0
 var stars := 0
@@ -21,6 +22,8 @@ var profile := 0
 var day := 1
 var closing := 0
 var yesterday: Dictionary = {}
+var _weather_seed:=-1
+var _weather:=""
 
 func _init() -> void:
 	profile=randi_range(1,999999)
@@ -32,6 +35,7 @@ func reset(new_day: int, start: int, cash: int) -> void:
 	opening_cash=cash
 	closing=0
 	day_income=0
+	peak_income=0
 	washed=0
 	penalties=0
 	perfect=0
@@ -44,9 +48,13 @@ func capacity() -> int:
 	return mini(TABLES,3+floori(day*.5))
 
 func weather() -> String:
+	var key:=profile*131+day*893+41
+	if key==_weather_seed:return _weather
 	var rng:=RandomNumberGenerator.new()
-	rng.seed=profile*131+day*893+41
-	return "rain" if rng.randf()<.36 else "sun"
+	rng.seed=key
+	_weather_seed=key
+	_weather="rain" if rng.randf()<.36 else "sun"
+	return _weather
 
 func status(table: int) -> String:
 	if table<1 or table>tables.size():return "closed"
@@ -114,10 +122,11 @@ func _charge(seat: Dictionary) -> void:
 	penalties+=FEE
 	total_fees+=FEE
 
-func record(ticket: CounterTicket, amount: int) -> int:
+func record(ticket: CounterTicket, amount: int, tip: int=0) -> int:
 	var before:=penalties
 	var sold:=ticket.number+1
 	day_income+=amount
+	peak_income+=tip
 	stars+=ticket.stars()
 	if ticket.stars()==3:perfect+=1
 	for seat: Dictionary in tables:
@@ -151,14 +160,14 @@ func close() -> int:
 	for seat: Dictionary in tables:
 		if seat.get("state")=="dirty":_charge(seat)
 	closing=2
-	yesterday={"day":day,"income":day_income,"fees":penalties,"stars":stars,"washed":washed,"here":seated,"perfect":perfect,"weather":weather()}
+	yesterday={"day":day,"income":day_income,"peak_income":peak_income,"fees":penalties,"stars":stars,"washed":washed,"here":seated,"perfect":perfect,"weather":weather()}
 	return penalties-before
 
 func pack() -> Dictionary:
 	var saved:=tables.duplicate(true)
 	for seat: Dictionary in saved:
 		if not seat.is_empty():seat.eat=ceili(seat.eat)
-	return {"profile":profile,"day":day,"first_ticket":first_ticket,"opening_cash":opening_cash,"day_income":day_income,
+	return {"profile":profile,"day":day,"first_ticket":first_ticket,"opening_cash":opening_cash,"day_income":day_income,"peak_income":peak_income,
 		"tables":saved,"washed":washed,"penalties":penalties,"total_fees":total_fees,"total_washed":total_washed,
 		"perfect":perfect,"stars":stars,"seated":seated,"closing":closing,"yesterday":yesterday.duplicate(true)}
 
@@ -172,6 +181,10 @@ func restore(raw: Variant, menu: CounterData, current: CounterTicket, partner: C
 	if closing>2 or closing>0 and (current.phase!="receipt" or not menu.last(current.number) or partner!=null):return false
 	if partner!=null and menu.day(partner.number)!=day:return false
 	var count:=sold-first_ticket
+	var tips: Variant=raw.get("peak_income",0)
+	if not RecipeStep.whole(tips) or tips<0 or tips>day_income or tips>floori(perfect*.5)*CounterData.peak_tip(day):return false
+	peak_income=int(tips)
+	if peak_income>0 and peak_income%maxi(1,CounterData.peak_tip(day))!=0:return false
 	if seated>count or washed>seated or perfect>count or stars<count or stars>count*3 or stars<3*perfect:return false
 	if total_fees<penalties or total_washed<washed or penalties%FEE!=0 or penalties>seated*FEE:return false
 	tables=raw.tables.duplicate(true)

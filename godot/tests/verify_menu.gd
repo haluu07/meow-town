@@ -6,6 +6,70 @@ var menu_paths:={}
 var menu_dir:=""
 var seed_dir:=""
 var event_count:=0
+var photos: Dictionary={}
+
+# The menu recorder is a virtual touch surface just like verify_prep.
+# The regular route, focus, reload and day tests keep live focus handling.
+class RecordingCafe extends Game:
+	func _suspend() -> void:
+		print("MENU_RECORDER_HOST_BLUR")
+
+func _new_game() -> Game:
+	return RecordingCafe.new()
+
+# Draw just the purchased item on transparency to identify the pixels of its
+# rim, garnish and straw. A guest can move behind and through a clear glass.
+class Subject extends CafePaint:
+	var row: Dictionary
+	func _draw() -> void:
+		var area:=get_viewport_rect()
+		dish(row.dish,row.art,area.get_center(),maxf(area.size.x,area.size.y),row.n)
+
+func _masks() -> void:
+	var index: Dictionary=JSON.parse_string(FileAccess.get_file_as_string(menu_dir.path_join("index.json")))
+	s=CafeSession.new()
+	view.transparent_bg=true
+	var subject:=Subject.new()
+	subject.bind(s)
+	view.add_child(subject)
+	var n:=0
+	for id: String in index:
+		var data: Dictionary=JSON.parse_string(FileAccess.get_file_as_string(menu_dir.path_join(id+".json")))
+		subject.row=data.receipt
+		for stage: String in data.photos:
+			var area: Array=data.photos[stage]
+			view.size=Vector2i(area[2],area[3])
+			subject.queue_redraw()
+			await _frame(2)
+			await RenderingServer.frame_post_draw
+			var mask:=view.get_texture().get_image()
+			var filename:=menu_dir.path_join("mask-"+stage+"-"+id+".png")
+			if not _check(mask.get_size()==view.size and mask.get_used_rect().has_area() and mask.save_png(filename)==OK,"alpha silhouette "+id):return
+			n+=1
+	if not _check(index.size()==s.menu.data.dishes.size(),"all recipes in the reference"):return
+	print("MEOW_MASKS_OK ",mode," ",n," subjects")
+	get_tree().quit(0)
+
+# Record the game as drawn, including each player's custom recipe and art.
+# The web comparison uses the same screen rectangle without searching for
+# a better offset. Even a cup that slipped while loading is then detectable.
+func _photo(id: String,stage: String,rect: Rect2) -> void:
+	var from:=(rect.position*s.zoom).floor()
+	var to:=(rect.end*s.zoom).ceil()
+	var area:=Rect2i(Vector2i(from),Vector2i(to-from))
+	var label:=stage+"-"+id
+	if not _check(area.has_area() and Rect2i(Vector2i.ZERO,view.size).encloses(area),label+" on screen"):return
+	var cropped:=view.get_texture().get_image().get_region(area)
+	if not _check(cropped.save_png(menu_dir.path_join(label+".png"))==OK,label+" pixels"):return
+	photos[stage]=[area.position.x,area.position.y,area.size.x,area.size.y]
+
+func _finished_frame() -> void:
+	if stopped or not s or not is_instance_valid(game) or photos.has("ready"):return
+	if s.motion.action!="present" or s.motion.u<.65 or not game.bench.visible:return
+	var bench:=game.bench
+	var id: String=s.current.guest.dish
+	var glass:=bench.finished_drink(id,s.current.number)
+	_photo(id,"ready",bench.scene*bench.pose.stage*glass.bounds)
 
 func _process(_dt: float) -> void:
 	if Time.get_ticks_msec()-started_at>1600000:_check(false,"menu watchdog")
@@ -21,6 +85,7 @@ func _ticket(seed: CafeSession) -> void:
 	await _load_game()
 	if not _check(game.loaded and not s.recovered and s.current.number==number and s.current.guest.dish==id,"load ordinary save "+id):return
 	events.clear()
+	photos.clear()
 	await _tap("start")
 	var t:=s.current
 	if t.phase=="till":await _walk("till")
@@ -70,6 +135,17 @@ func _ticket(seed: CafeSession) -> void:
 	if not _check(t.phase=="receipt" and s.shift.served==number+1 and s.shift.history.front().stars==3,"one receipt "+id):return
 	_mark("end")
 	var route:={"id":id,"guest":number,"width":view.size.x,"height":view.size.y,"jobs":t.jobs.size(),"events":events,"save":JSON.parse_string(starter),"receipt":s.shift.history.front()}
+	if captures:
+		if not _check(photos.has("ready")==(t.recipe.zone!="oven"),id+" presentation"):return
+		if not _check(game.order.table_top.encloses(game.order.tray_bounds) and game.order.tray_bounds.has_point(game.order.contact_at),"resting on the table "+id):return
+		await RenderingServer.frame_post_draw
+		_photo(id,"served",game.order.drink_bounds)
+		route.photos=photos
+	if captures and args.has("cards"):
+		route.events=events.duplicate()
+		route.card=await _card(id)
+		events=route.events
+		if stopped:return
 	var out:=FileAccess.open(menu_dir.path_join(id+".json"),FileAccess.WRITE)
 	if not _check(out!=null,"save "+id):return
 	out.store_string(JSON.stringify(route))
@@ -78,13 +154,58 @@ func _ticket(seed: CafeSession) -> void:
 	event_count+=events.size()
 	print("MENU_TICKET_OK ",id," guest ",number," steps ",t.jobs.size()," events ",events.size())
 
+func _card(id: String) -> Dictionary:
+	var paid:=s.shift.history.front() as Dictionary
+	var packed:=JSON.stringify(s.shift.pack())
+	var tap:=game.order.drink_bounds.get_center()
+	if not _check(s.hit(tap).get("key")=="photo" and s.keyboard_choices().front().key=="next","tap the plated dish "+id):return {}
+	var icon:=_find("photo",0)
+	_pointer(tap,true)
+	_pointer(tap,false)
+	await _frame(4)
+	if not _check(s.book=="photo" and game.books.photo!=null,"open card "+id):return {}
+	var card:=game.books.photo
+	var save:=_find("save_photo")
+	var close:=_find("back")
+	if not _check(not save.is_empty() and not close.is_empty(),"controls "+id):return {}
+	_check(card.sale==paid and card.WINDOW.encloses(card.subject),"correct subject "+id)
+	_check(Rect2(Vector2.ZERO,s.canvas).encloses(game.books.photo_area),"card visible "+id)
+	var data:=game.books.photo_png()
+	var img:=Image.new()
+	if not _check(img.load_png_from_buffer(data)==OK and img.get_size()==card.PIXELS,"readable PNG "+id):return {}
+	_check(img.get_pixel(6,6).is_equal_approx(CafePaint.PAPER) or img.get_pixel(6,6).r>.95,"frame rendered")
+	var file:=FileAccess.open(menu_dir.path_join("card-"+id+".png"),FileAccess.WRITE)
+	if not _check(file!=null and file.store_buffer(data),"save test photo "+id):return {}
+	file.close()
+	var proof:={"dish":_point(tap),"camera":_point(icon.p),"save":_point(save.p),"back":_point(close.p)}
+	proof.area=_point(game.books.photo_area.position)+_point(game.books.photo_area.end)
+	_check(JSON.stringify(s.shift.pack())==packed,"preview does not bill twice or consume time")
+	_pointer(close.p,true)
+	_pointer(close.p,false)
+	# Dining and the other tray resume on the first frame after closing.
+	_check(s.book=="" and JSON.stringify(s.shift.pack())==packed,"closing a picture is read-only")
+	await _frame(2)
+	_check(not is_instance_valid(card) and not _find("next").is_empty(),"same receipt after picture")
+	return proof
+
 func _run() -> void:
-	menu_dir=out_dir.path_join("menu")
+	menu_dir=out_dir.path_join("menu-drag" if args.has("drag") else "menu")
+	for arg: String in args:
+		if arg.begins_with("run-") and arg.is_valid_filename():menu_dir=menu_dir.path_join(arg)
 	seed_dir=save_dir
 	DirAccess.make_dir_recursive_absolute(menu_dir)
+	if args.has("masks"):
+		await _masks()
+		return
+	if captures:RenderingServer.frame_post_draw.connect(_finished_frame)
 	var seed:=CafeSession.new()
 	seed.music=false
 	seed.sound=false
+	if args.has("first"):
+		await _ticket(seed)
+		if not stopped:print("MEOW_FIRST_OK ",mode," ",passed," checks, ",event_count," events")
+		get_tree().quit(int(stopped))
+		return
 	var driver:=preload("res://tests/verify_logic.gd").new()
 	driver.menu=seed.menu
 	var required: int=seed.menu.data.dishes.size()

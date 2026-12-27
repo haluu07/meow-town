@@ -11,6 +11,7 @@ var last_work: RecipeStep
 var held_contact := false
 var streams: Dictionary = {}
 var started := false
+var music_bus: JavaScriptObject
 var media: JavaScriptObject
 
 func setup(s: CafeSession) -> void:
@@ -28,7 +29,9 @@ func setup(s: CafeSession) -> void:
 	running = AudioStreamPlayer.new()
 	add_child(running)
 	if OS.has_feature("web"):
-		media=JavaScriptBridge.get_interface("window").meowTownMedia
+		music_bus=JavaScriptBridge.get_interface("window").meowTownMedia
+		if music_bus and music_bus.useEffects:
+			media=music_bus
 
 func wake() -> void:
 	if not started:
@@ -37,20 +40,21 @@ func wake() -> void:
 
 func sync() -> void:
 	if not started:return
-	if media:
-		media.music(state.music,state.book!="")
-		if state.book!="" or not state.sound:
-			for i in range(1,6):media.stop(i)
-			running_id=""
-		return
-	if not state.music:
-		song.stop()
-	elif not song.playing:
-		if not song.stream:
-			song.stream=load("res://music/alley.mp3")
-		song.play()
-	song.stream_paused=state.book!=""
+	# Opening each drawer or reading the order should not interrupt the song.
+	var paused:=state.book not in ["","cabinet","monitor","room","furniture","forecast","launches"]
+	if music_bus:
+		music_bus.music(state.music,paused)
+	elif not OS.has_feature("alley_web"):
+		if not state.music:
+			song.stop()
+		elif not song.playing and not paused:
+			if not song.stream:
+				song.stream=load("res://music/alley.mp3")
+			song.play()
+		song.stream_paused=paused
 	if state.book!="" or not state.sound:
+		if media:
+			for i in range(1,6):media.stop(i)
 		for voice in effects:voice.stop()
 		running.stop()
 		running_id=""
@@ -83,15 +87,16 @@ func fx(id: String) -> void:
 
 ## Sustained effects run on a dedicated voice. The playback window follows
 ## contact with the tool, including when the player lifts early or pauses.
-func counter(dt: float) -> void:
+func counter(dt: float,practice: CafeSession=null) -> void:
 	if not started or not state.sound:return
-	var w:=state.current.work
+	var bench:=practice if practice!=null else state
+	var w:=bench.current.work
 	var id:=""
-	var age:=state.motion.hold_age
-	if w!=last_work or not state.held:
+	var age:=bench.motion.hold_age
+	if w!=last_work or not bench.held:
 		held_contact=false
 		last_work=w
-	if state.current.phase=="make" and w and state.held and state.book=="" and state.motion.action!="release":
+	if bench.current.phase=="make" and w and bench.held and bench.book=="" and bench.motion.action!="release":
 		var f:=w.fraction()
 		match w.job:
 			"extract":
@@ -158,6 +163,7 @@ func stop_all() -> void:
 		player.stop()
 		player.stream=null
 	streams.clear()
-	if media:
-		media.dispose()
+	if music_bus:
+		music_bus.dispose()
+		music_bus=null
 		media=null
