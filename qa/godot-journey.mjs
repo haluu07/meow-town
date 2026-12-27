@@ -351,8 +351,24 @@ export async function journey({page,context,mode,width,height,mobile,kit,kitInpu
             await capture('bath-restored-'+e.job)
             if(sweeps&&heatAt+ms-time()>430){
               await start(points[0])
-              await page.waitForFunction(goal=>window.gameSave()?.shift.current.work?.ms>=goal,ms,{timeout:ms+3800})
-              await stop()
+              // Record the displayed timer and page visibility on each new
+              // save. Keep the original deadline even on a slow WebKit run.
+              const gripStart=time()
+              try{
+                await page.waitForFunction(goal=>{
+                  const now=Math.round(performance.now())
+                  const value=window.gameSave()?.shift.current.work?.ms
+                  const samples=window.bathSamples??=[]
+                  if(samples.at(-1)?.[1]!==value||samples.at(-1)?.[2]!==document.visibilityState){
+                    samples.push([now,value,document.visibilityState])
+                  }
+                  return value>=goal
+                },ms,{timeout:ms+3800})
+              }finally{
+                await stop()
+                const samples=await page.evaluate(()=>window.bathSamples||[])
+                note('BATH_TIMER',fixture.id,time()-gripStart,samples)
+              }
               await pause(240)
               const stationary=(await save()).shift
               assert.ok(valid(stationary)&&stationary.current.work.ms===ms,'early grip through bell stays in the bath')

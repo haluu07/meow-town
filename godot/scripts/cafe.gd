@@ -235,14 +235,18 @@ func _process(delta: float) -> void:
 			_edited()
 		if was_moving!=s.moving:s.dirty=true
 		var timing:=s.shift.timers_running()
-		s.shift.tick(dt,s.held and s.motion.action!="release",s.quiet,s.motion.closing)
+		# The guest's thank-you is a snapshot. Counting down the table here
+		# made two devices looking at the same bill continually overwrite it.
+		# A second ticket on heat still runs, as do closing and the night.
+		if not _reading_receipt() or timing:
+			s.shift.tick(dt,s.held and s.motion.action!="release",s.quiet,s.motion.closing)
 		audio.counter(dt)
 		if s.shift.room.closing==2 and s.shift.night.phase in ["shutter","sleeping"]:_edited()
 		if s.shift.room.closing==0:
 			var t:=s.current
 			if t.serving() and t.delivery_ms>=t.travel_time():_attempt("arrive")
 			if timing:s.dirty=true
-			if t.serving() or s.shift.freshness() or s.held or s.shift.room.find_status("eating")>0 or timing:
+			if t.serving() or s.shift.freshness() or s.held or timing or (t.phase!="receipt" and s.shift.room.find_status("eating")>0):
 				_edited()
 	if s.book=="room" and s.shift.room.closing==0 and s.shift.room.find_status("eating")!=0:
 		if s.shift.room.advance(dt*1000.0,s.shift.served):_changed("dirty")
@@ -306,6 +310,9 @@ func _present(layer: CafePaint,show_layer: bool,interactive: bool) -> void:
 	layer.interactive=interactive
 	layer.visible=show_layer
 	if show_layer:layer.refresh()
+
+func _reading_receipt() -> bool:
+	return s.shift.room.closing==0 and s.current.phase=="receipt"
 
 func _open(book: String) -> void:
 	if book==s.book:return
@@ -417,7 +424,9 @@ func _command(key: String,arg: Variant=null) -> void:
 			s.actions.clear()
 			audio.fx("bell")
 			if s.recovered:s.toast(s.menu.text("Đã khôi phục bản lưu dự phòng.","Recovered a backup save."))
-			_edited()
+			# Starting a shop must save immediately. Reading an existing
+			# receipt on another browser must not create a competing revision.
+			if not loaded or s.recovered or not _reading_receipt():_edited()
 			_flush()
 		"toggle":_toggle(arg)
 		"page":

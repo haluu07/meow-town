@@ -99,7 +99,7 @@ Dựng gói, chụp lại danh sách tệp và khởi động Docker theo [hư�
 $env:MEOW_MENU_RUN = 'wm'
 $env:QA_TAG = 'menuWebM'
 $env:MEOW_PORT = '1007'
-& $godot --fixed-fps 12 --audio-driver Dummy --path godot res://tests/verify_menu.tscn -- portrait drag snap cards "run-$env:MEOW_MENU_RUN"
+& $godot --fixed-fps 12 --audio-driver Dummy --path godot res://tests/verify_menu.tscn -- portrait drag snap cards poses "run-$env:MEOW_MENU_RUN"
 & $godot --fixed-fps 24 --audio-driver Dummy --path godot res://tests/verify_menu.tscn -- portrait drag masks "run-$env:MEOW_MENU_RUN"
 node qa/godot-menu.mjs
 node qa/godot-menu.mjs --check
@@ -108,7 +108,7 @@ node qa/godot-menu-pixels.mjs
 
 Mỗi món chạy trong trình duyệt với một tài khoản tạm. Bài thử thực hiện cử chỉ, tải lại khi đang chế biến, đối chiếu hóa đơn, tải ảnh PNG và xóa tài khoản. Lệnh `--check` kiểm tra bằng chứng từ lần chơi trước. Thêm mã món để chạy một nhóm, chẳng hạn `node qa/godot-menu.mjs matcha choux`. Đổi `QA_TAG` để buộc chơi lại từ đầu.
 
-Bài thử ảnh cần Godot có đồ họa. Chạy `snap cards` trước để ghi lại cử chỉ và hình ảnh của cả thực đơn. Lượt `masks` dựng riêng từng món trên nền trong suốt. Bài thử so sánh toàn khung, phần trên, thân và chân món khi giao, cùng khung thành phẩm lúc vừa pha xong với đồ uống.
+Bài thử ảnh cần Godot có đồ họa. Chạy `snap cards poses` trước để ghi cử chỉ và chụp món khi khách đang thở. Bài thử xác nhận khay và đáy ly đứng yên ở cả sáu thời điểm. Lượt `masks` dựng riêng từng món trên nền trong suốt. Khi đối chiếu, chương trình chỉ dùng phần nền ngoài món để chọn một ảnh cùng tư thế khách, sau đó so sánh từng điểm ảnh ở tọa độ gốc trên toàn khung, phần trên, thân và chân món. Đồ uống còn được kiểm tra khi vừa pha xong.
 
 Để kiểm tra WebKit trên máy tính, chạy các lệnh dưới đây sau khi tạo dữ liệu dọc. Chế độ `mixed` phối hợp chạm và kéo bằng chuột. Chế độ `touch` dùng thao tác chạm của Playwright và mô phỏng đường kéo bằng sự kiện cảm ứng trên canvas. Dùng thêm thiết bị thật để đánh giá độ nhạy tay và tốc độ trên điện thoại.
 

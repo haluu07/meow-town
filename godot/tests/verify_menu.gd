@@ -71,6 +71,33 @@ func _finished_frame() -> void:
 	var glass:=bench.finished_drink(id,s.current.number)
 	_photo(id,"ready",bench.scene*bench.pose.stage*glass.bounds)
 
+# Take one breath worth of reference crops on the actual animated receipt.
+# The guest may move behind the straw. The tray, contact point and subject
+# must stay fixed for every sample, including during that movement.
+func _guest_poses(id: String) -> int:
+	var order:=game.order
+	var item:=order.drink_bounds
+	var tray:=order.tray_bounds
+	var foot:=order.contact_at
+	var first:=order.guest_bounds.position.y
+	var low:=first
+	var high:=first
+	var crop: Array=photos.served
+	var rect:=Rect2i(crop[0],crop[1],crop[2],crop[3])
+	var count:=5
+	var frames:=maxi(1,roundi(.5/get_process_delta_time()))
+	for i in range(count):
+		await _frame(frames)
+		await RenderingServer.frame_post_draw
+		if not _check(s.current.phase=="receipt" and order.drink_bounds==item and order.tray_bounds==tray and order.contact_at==foot,"steady service "+id):return 0
+		low=minf(low,order.guest_bounds.position.y)
+		high=maxf(high,order.guest_bounds.position.y)
+		var name:="served-"+id+"-pose-"+str(i)+".png"
+		var pixels:=view.get_texture().get_image().get_region(rect)
+		if not _check(pixels.save_png(menu_dir.path_join(name))==OK,"guest pose "+id):return 0
+	_check(high-low>4.0,"sample both ends of the guest's motion "+id)
+	return count
+
 func _process(_dt: float) -> void:
 	if Time.get_ticks_msec()-started_at>1600000:_check(false,"menu watchdog")
 
@@ -141,6 +168,9 @@ func _ticket(seed: CafeSession) -> void:
 		await RenderingServer.frame_post_draw
 		_photo(id,"served",game.order.drink_bounds)
 		route.photos=photos
+		if args.has("poses"):
+			route.poses=await _guest_poses(id)
+			if stopped:return
 	if captures and args.has("cards"):
 		route.events=events.duplicate()
 		route.card=await _card(id)

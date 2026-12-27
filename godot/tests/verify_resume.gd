@@ -75,8 +75,47 @@ func _interrupted_tea() -> void:
 	await _tap("heat")
 	_check(s.current.work.job=="tea_filter","tea filtered after timer")
 
+func _paid_ticket() -> void:
+	var driver:=preload("res://tests/verify_logic.gd").new()
+	driver.menu=s.menu
+	await _tap("start")
+	_check(game.archive.version>0,"brand new cafe saves on first entry")
+	driver._until(s.shift,0,"pass")
+	driver.free()
+	await _frame(3)
+	await _tap("deliver",1)
+	for frame in range(_budget(3.0)):
+		if s.current.phase=="receipt":break
+		await _frame()
+	_check(s.current.phase=="receipt" and s.shift.room.status(1)=="eating","first sale")
+	var paid:=s.shift.pack().duplicate(true)
+	var rev:=game.archive.version
+	await _frame(_budget(2.1))
+	if not _check(game.archive.version==rev and s.shift.pack()==paid,"looking at a receipt is read-only"):return
+	await _load_game()
+	_check(game.loaded and game.archive.version==rev,"resume the same receipt")
+	await _tap("start")
+	await _frame(_budget(20.0))
+	_check(game.archive.version==rev and not game.archive.changed,"continuing into a receipt cannot race another device")
+	_check(s.shift.room.status(1)=="eating","customer is still here while reading the thank-you")
+	_check(s.shift.coins==paid.coins and s.shift.served==1,"no double payment")
+	await _tap("room")
+	await _frame(_budget(20.0))
+	_check(s.shift.room.status(1)=="dirty","time passes in the dining room")
+	await _tap("clean",1)
+	await _frame(_budget(2.0))
+	_check(s.shift.room.washed==1 and game.archive.version>rev,"service changes save normally")
+	await _tap("back")
+	await _tap("next")
+	_check(s.current.number==1,"resume the next order")
+	if not stopped:print("MEOW_RECEIPT_OK ",mode," ",passed," checks")
+	get_tree().quit(int(stopped))
+
 func _run() -> void:
 	await _load_game()
+	if args.has("receipt"):
+		await _paid_ticket()
+		return
 	await _tap("start")
 	await _tap("use")
 	if not await _wait("","talk"):return

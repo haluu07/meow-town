@@ -1,5 +1,5 @@
 // Check the actual player-facing WebGL frames at the position recorded by
-// verify_menu.tscn -- portrait drag snap run-<name>, followed by
+// verify_menu.tscn -- portrait drag snap cards poses run-<name>, followed by
 // verify_menu.tscn -- portrait drag masks run-<name>. No image registration.
 // Run godot-menu.mjs --check first to verify pack, reloads and receipts.
 import assert from 'node:assert/strict'
@@ -24,6 +24,19 @@ const menu=await json(resolve(drawings,'index.json'))
 assert.deepEqual(passed.map(row=>row.id).sort(),(ids.length?[...ids]:Object.keys(menu)).sort())
 const report=[]
 const failed=[]
+
+// Choose the guest's breathing phase only from fully transparent parts
+// of the dish mask. Never register, shift or scale the crop, never build
+// a best-of composite. The entire frame is scored against one real pose.
+function backdropError(native,web,alpha){
+  let delta=0
+  for(let i=0;i<alpha.length;i++){
+    if(alpha[i]!==0)continue
+    const p=i*3
+    for(let j=p;j<p+3;j++)delta+=Math.abs(native[j]-web[j])
+  }
+  return delta
+}
 
 // Score every pixel in the original rectangle. Use independent transparent
 // renders for per-part checks including off-centre straws, handles and fruit.
@@ -64,12 +77,24 @@ for(const {id,source,baked} of passed){
     const size=await image.metadata()
     assert.deepEqual([size.width,size.height],[fixture.width,fixture.height],key+' camera')
     const web=await image.extract({left,top,width,height}).removeAlpha().raw().toBuffer()
-    const native=await sharp(resolve(drawings,key+'.png')).removeAlpha().raw().toBuffer()
+    let native=await sharp(resolve(drawings,key+'.png')).removeAlpha().raw().toBuffer()
     assert.equal(native.length,width*height*3,key+' crop')
     const mask=sharp(resolve(drawings,'mask-'+key+'.png'))
     const metadata=await mask.metadata()
     assert.deepEqual([metadata.width,metadata.height,metadata.hasAlpha],[width,height,true],key+' mask')
     const alpha=await mask.extractChannel('alpha').raw().toBuffer()
+    let pose='original'
+    const poses=stage==='served'?(fixture.poses??0):0
+    assert.ok(poses===0||poses===5,key+' reference poses')
+    let best=backdropError(native,web,alpha)
+    for(let j=0;j<poses;j++){
+      const frame=sharp(resolve(drawings,key+'-pose-'+j+'.png'))
+      const size=await frame.metadata()
+      assert.deepEqual([size.width,size.height],[width,height],key+' pose crop')
+      const other=await frame.removeAlpha().raw().toBuffer()
+      const score=backdropError(other,web,alpha)
+      if(score<best){best=score;pose=j;native=other}
+    }
     const areas=compare(native,web,alpha,width,height)
     // Antialiasing and compression can change edge colours between backends.
     // A translated vessel, missing milk/ice or an empty centre should fail.
@@ -78,7 +103,7 @@ for(const {id,source,baked} of passed){
       console.error(key,mismatches)
       failed.push(key)
     }
-    report.push({id,stage,left,top,width,height,areas})
+    report.push({id,stage,left,top,width,height,pose,areas})
   }
 }
 const count=report.length

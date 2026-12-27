@@ -167,8 +167,16 @@ async function firstCup(){
       frames:n=>other.evaluate(async count=>{while(count-->0)await new Promise(requestAnimationFrame)},n),
       note:console.log
     })
+    // Both tabs stay open past the local checkpoint and upload deadlines.
+    // Merely reading a paid ticket on another device must be read-only.
+    await other.waitForTimeout(2500)
+    for(const tab of [first,other]){
+      assert.equal(await tab.locator('dialog[open]').count(),0,'a receipt reader must not open a conflict dialog')
+      assert.deepEqual((await save(tab)).shift,actual,'same active shift on both devices')
+    }
     const after=await http(other,'session')
     assert.equal(after.account.id,id)
+    assert.equal(after.slot.version,stored.slot.version,'no extra save when opening the same paid receipt')
     assert.deepEqual(JSON.parse(after.slot.raw).shift,actual,'same receipt after downloading on two devices')
     console.log('ACCOUNT_PHOTO_OK',pack,fixture.id)
   }
