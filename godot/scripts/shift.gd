@@ -335,8 +335,8 @@ func restore(d: Dictionary) -> bool:
 			return false
 		var substitute:String="" if row.dish==menu.visit(row.n).dish else row.dish
 		if not row.get("rush") is bool or not RecipeStep.whole(row.get("cut")):return false
-		if substitute!="" and (row.get("stars")!=1 or menu.data.barMenu[row.dish].zone=="oven"):return false
-		var expected:=mini(int(menu.data.barMenu[row.dish].price)-8,(8 if substitute!="" else 0)+(12 if row.rush else 0))
+		if substitute!="" and (row.get("stars")!=1 or not menu.saved_substitute(row.n,substitute)):return false
+		var expected:=CounterTicket.charge(int(menu.data.barMenu[row.dish].price),substitute!="",row.rush)
 		if row.cut!=expected:return false
 		if not RecipeStep.whole(row.get("table")) or row.table<0 or row.table>6 or (row.table>0)!=menu.eats_here(row.n):return false
 		if not RecipeStep.whole(row.get("fee")) or row.fee<0 or int(row.fee)%DiningRoom.FEE!=0:return false
@@ -382,7 +382,7 @@ func restore(d: Dictionary) -> bool:
 			day_stars+=int(row.stars)
 			perfect+=int(row.stars==3)
 			seated+=int(row.table>0)
-		if i==0 and ticket.phase=="receipt" and (row.table!=ticket.table or row.cat!=ticket.cat or row.stars!=ticket.stars() or row.art!=ticket.art):
+		if i==0 and ticket.phase=="receipt" and (row.dish!=ticket.guest.dish or row.rush!=ticket.rush or row.table!=ticket.table or row.cat!=ticket.cat or row.stars!=ticket.stars() or row.art!=ticket.art):
 			return false
 		if i==0 and ticket.phase=="receipt" and (row.bonus>0)!=(other!=null and d.double_time<=CounterData.FRESH_MS):
 			return false

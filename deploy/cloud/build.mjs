@@ -2,6 +2,8 @@ import {readFile,mkdir} from 'node:fs/promises'
 import {createHash} from 'node:crypto'
 import {join} from 'node:path'
 import assert from 'node:assert/strict'
+import {splitPack} from './parts.mjs'
+import {packLoader} from './pack-loader.mjs'
 
 // Compose the public static export with the same-origin VPS account client.
 // The QA harness uses this transformation as well, never any API credentials.
@@ -32,6 +34,22 @@ export async function withAccounts(dir,write=true){
       const end=html.indexOf('</script>',start)
       assert.ok(start>0&&end>start&&html.slice(start,end).includes('engine.startGame('))
       guarded=html.slice(0,start)+'window.meowCloud?.ready.then(()=>{\n'+html.slice(start,end)+'\n})\n'+html.slice(end)
+      const config=JSON.parse(html.match(/const GODOT_CONFIG = (.*);/)[1])
+      assert.match(config.mainPack,/^game-[a-f0-9]{16}\.pck$/)
+      const pack=await readFile(join(dir,'godot',config.mainPack))
+      const {assets,layout}=splitPack(pack,config)
+      for(const [name,data] of assets)additions.set('godot/assets/'+name,data)
+      const make='const engine=new Engine(GODOT_CONFIG)'
+      const boot='engine.startGame({onProgress:update})'
+      assert.ok(guarded.includes(make)&&guarded.includes(boot))
+      guarded=guarded.replace(boot,'delivery.play(engine)').replace(make,()=>
+        `const MEOW_PARTS = ${JSON.stringify(layout)};
+    const delivery=(${packLoader.toString()})(GODOT_CONFIG,MEOW_PARTS,update,()=>{
+      clearTimeout(slow)
+      progress=0
+      el('hint').textContent='Một phần hình ảnh tải chưa đủ. Mochi đang tải lại gói trò chơi.'
+    })
+    const engine=new Engine({...GODOT_CONFIG,onProgress:delivery.progress})`)
       // Keep the old URL working for bookmarked cafés. A network error must
       // never redirect a player to a different save or offer an edition choice.
       guarded=guarded.replace(/\s*<a href="\.\.\/choi">[^<]*<\/a>/,'')

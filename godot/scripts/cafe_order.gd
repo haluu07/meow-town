@@ -17,6 +17,10 @@ func _draw() -> void:
 	var paid := t.phase=="receipt"
 	var dispatch := t.phase=="assign"
 	var counter_height := (170.0 if paid else (269.0 if dispatch else 306.0)) if tall else ((111.0 if small else 159.0) if paid else (150.0 if small else 222.0))
+	if tall and t.shortage and s.shift.stock.alternatives(t).is_empty():
+		# Just the supplier card. Keep the action within reach at the bottom
+		# instead of reserving an empty second row for a missing suggestion.
+		counter_height=46.0+115.0+18.0
 	cut=h-counter_height
 	head=81 if tall else (66 if small else 91)
 	_desk(counter_height)
@@ -37,7 +41,8 @@ func _shortage() -> void:
 	var inventory:=s.shift.stock
 	var missing:=inventory.missing(inventory.requirements(t.number))
 	var names:=PackedStringArray()
-	for item: String in missing:names.append(m.words(m.data.bins[item]))
+	for item: String in missing:
+		names.append(inventory.shortage_item(item,missing[item]) if missing.size()<=2 else m.words(m.data.bins[item]).to_lower())
 	var options:=inventory.alternatives(t)
 	var room:=cut-head
 	var rect:=center(Vector2(w*.5,head+room*.5),minf(w-28,882),minf(room-19,284))
@@ -54,17 +59,24 @@ func _shortage() -> void:
 	var y:float=rect.position.y+(side+12 if tall else 8)
 	var dy:=(rect.end.y-y-10)/3.0
 	label(m.name_of(t.guest.who)+"   ·   "+m.name_of(t.guest.dish),Rect2(left,y,width,dy),21 if small or tall else 28,TEAL,TITLE)
-	prose(tr2("Kho thiếu ","Out of ")+", ".join(names),Rect2(left,y+dy,width,dy),19 if small or tall else 24,RED,1)
-	var hint:=tr2("Nếu đổi món, khách chỉ cho 1 sao và được giảm 8 xu.","A substitute earns 1 star and an 8-coin discount.")
-	if options.is_empty():hint=tr2("Không còn món phù hợp. Gọi giao gấp để giữ đơn.","No suitable alternative. Request a rush delivery to keep the order.")
-	prose(hint,Rect2(left,y+2*dy,width,dy),17 if small or tall else 21,DARK,1)
+	var separator:=tr2(" và "," and ") if missing.size()==2 else ", "
+	prose(tr2("Còn thiếu ","Missing ")+separator.join(names),Rect2(left,y+dy,width,dy),19 if small or tall else 24,RED,1)
+	var hint:=tr2("Đổi món chỉ được 1 sao. Giá mới đã giảm %d xu.","Switching earns 1 star. Prices include %d coins off.")%CounterTicket.SWITCH_DISCOUNT
+	if options.is_empty():
+		hint=tr2("Không còn món phù hợp. Tiệm bên có thể giao ngay.","No matching dishes left. The shop next door can deliver now.")
+		if "oats" in missing:
+			hint=tr2("Khách muốn sữa hạt. Tiệm bên còn sữa yến mạch.","This guest wants plant milk. The shop next door has oat milk.")
+	var font_size:=17 if small or tall else 21
+	if width_of(hint,font_size)>width:hint=hint.replace(". ",".\n")
+	prose(hint,Rect2(left,y+2*dy,width,dy),font_size,DARK,1)
 	var n:=options.size()+1
 	var gap:=10 if small or tall else 16
 	var margin:=15 if tall else 38
 	var top:=cut+(46 if small or tall else 64)
 	var span:=(w-margin*2-(0 if tall else (n-1)*gap))/(1 if tall else n)
 	var item_h:=minf(115,(h-top-18-((n-1)*gap if tall else 0))/(n if tall else 1))
-	label(tr2("Mochi sẽ tư vấn thế nào?","What should Mochi suggest?"),Rect2(12,cut+4,w-24,top-cut-6),22 if small or tall else 28,CREAM,TITLE)
+	var question:=tr2("Mochi sẽ tư vấn thế nào?","What should Mochi suggest?") if not options.is_empty() else tr2("Giữ món cho khách","Keep the original order")
+	label(question,Rect2(12,cut+4,w-24,top-cut-6),22 if small or tall else 28,CREAM,TITLE)
 	for i in range(n):
 		var rush:=i==options.size()
 		var id:String=t.guest.dish if rush else options[i]
@@ -76,8 +88,10 @@ func _shortage() -> void:
 		picture("bell" if rush else id,center(Vector2(r.position.x+dim*.5+8,mid),dim,dim))
 		var x:=r.position.x+dim+15
 		var tw:=r.end.x-x-9
-		var heading:=tr2("Giao gấp giữ món","Rush original order") if rush else m.name_of(id)
-		var detail:=tr2("Tối đa 2 sao · −%d xu","Up to 2 stars · −%d")%mini(12,int(t.recipe.price)-8) if rush else tr2("Đổi món · 1 sao · −8 xu","Switch · 1 star · −8")
+		var heading:=tr2("Nhập hàng gấp","Rush delivery") if rush else m.name_of(id)
+		var price:=int(m.data.barMenu[id].price)
+		var charge:=CounterTicket.charge(price,not rush,rush)
+		var detail:=tr2("Phí %d xu · Tối đa 2 sao","Fee %d · Up to 2 stars")%charge if rush else tr2("1 sao · Còn %d xu","1 star · Now %d coins")%(price-charge)
 		label(heading,Rect2(x,mid-25,tw,27),20 if small or tall else 24,TEAL if rush else DARK,TITLE,0)
 		label(detail,Rect2(x,mid+2,tw,24),16 if small or tall else 19,COCOA,BODY,0)
 		register("express" if rush else "substitute",r,null if rush else id,heading)

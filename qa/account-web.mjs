@@ -6,6 +6,7 @@ import {randomBytes} from 'node:crypto'
 import {mkdir,readFile} from 'node:fs/promises'
 import {journey} from './godot-journey.mjs'
 import {checkPostcard} from './godot-postcard.mjs'
+import {gamePaths,packName} from './game-resources.mjs'
 const live=process.argv.includes('--live')
 const base=live?'https://mew-town.qtech.ai.vn':'http://127.0.0.1:'+Number(process.env.MEOW_PORT||1007)
 const dir='tmp/cloud-release/'+(process.env.QA_TAG||(live?'live':'browsers'))+'/'
@@ -61,10 +62,9 @@ const loadGate=async(p,path='/')=>{
   await p.waitForTimeout(300)
   assert.ok(await p.locator('dialog[open] #mt-name').isVisible())
   assert.equal(await control(p,'close').isVisible(),false)
-  assert.equal(await p.evaluate(()=>performance.getEntriesByType('resource').some(x=>/\.(pck|wasm)$/.test(x.name))),false)
+  assert.deepEqual(await p.evaluate(gamePaths),[])
   assert.equal(await p.evaluate(()=>!!localStorage.getItem('meowtown.godot.v3.0')),false)
 }
-const packName=p=>p.evaluate(()=>performance.getEntriesByType('resource').find(x=>x.name.endsWith('.pck'))?.name.split('/').pop())
 const save=p=>p.evaluate(()=>[0,1].map(i=>JSON.parse(window.meowCloud.disk.getItem('meowtown.godot.v3.'+i)||'null')).filter(Boolean).sort((a,b)=>b.revision-a.revision)[0])
 async function press(p,x,y,mobile=false,delay=290){
   if(mobile)await p.touchscreen.tap(x,y)

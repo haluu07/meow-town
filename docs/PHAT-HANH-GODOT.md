@@ -19,7 +19,9 @@ Trước khi đổi thiết bị, mở **Tạm dừng → Tài khoản** và ch�
 - Khi làm bánh, vuốt ngang hoặc chạm rây cho từng phần bột. Kéo quả trứng đến miệng âu để đập. Với su kem, kéo bát trứng đã đánh tới âu ba lần, để Mochi trộn từng phần. Đưa bát về chỗ cũ trước khi thả nếu muốn huỷ.
 - Phím **E** thực hiện thao tác, **C** chốt, **Backspace** bớt một phần hoặc lùi một nét. Trong **Sổ món**, chọn công đoạn của một món đã mở để tập. Khi quay lại, đơn, tiền, đồng hồ và kho của ca thật vẫn như cũ.
 - Chọn đúng bàn cho Mít bưng món. Khách dùng xong mới dọn được bàn. Với đơn mang về, nhìn tên trên phiếu rồi giao cho đúng khách tại quầy gỗ.
-- Cuối ca, vào kho, ngồi vào ghế và mở máy tính. So lượng tồn với dự báo, chọn số gói và xác nhận. Hàng về sáng hôm sau. Thiếu nguyên liệu, tư vấn đổi món sẽ giảm 8 xu và giới hạn đánh giá ở 1 sao.
+- Cuối ca, vào kho, ngồi vào ghế và mở máy tính. So lượng tồn với dự báo, chọn số gói và xác nhận. Hàng về sáng hôm sau. Nguyên liệu có dấu * chỉ dùng được trong ngày.
+- Khi thiếu hàng, xem lượng còn thiếu trước khi chốt. Nếu khách đồng ý đổi món, giá món thay thế đã giảm 8 xu và đánh giá chỉ được 1 sao. Quán chỉ gợi ý món đã mở, còn đủ nguyên liệu, cùng loại bánh hoặc nước, đúng nóng hoặc lạnh và phù hợp lời dặn.
+- Chọn **Nhập hàng gấp** để giữ món ban đầu. Quán trả phí 12 xu một lần cho đơn và được tối đa 2 sao. Khi không có món thay thế phù hợp, đây là lựa chọn duy nhất. Sổ ca ghi món đã giao và khoản đã trừ.
 - Đóng cửa, đi về cuối ngõ, vào nhà, đánh răng, súc miệng, rửa mặt và lau khô. Có thể mở **Nội thất** để xem thử trước khi mua. Lên giường, đắp chăn và đợi Mochi ngủ mới xem tổng kết.
 
 ## Xem lại đơn và luyện tay
@@ -166,6 +168,42 @@ node qa/godot-pitcher-pixels.mjs pitch1
 $env:CAFE_URL = 'http://127.0.0.1:5296/godot/'
 foreach ($case in 'normal','legacy','denied','readback','rotate','timeout') {
   node qa/godot-rooms.mjs phone $case
+}
+```
+
+## Thử tình huống thiếu hàng
+
+Chạy trên Docker cục bộ. Mỗi đơn đều được mở lại trước khi tư vấn và trong khi chế biến. Đối chiếu số lượng tồn, tiền, đánh giá và ảnh sau khi giao. Bánh mì hết có thể đổi sang bánh bơ. Hai khách dùng sữa yến mạch sẽ giữ món cũ nếu quán không còn món phù hợp.
+
+```powershell
+$env:MEOW_PORT = '1007'
+$env:CAFE_URL = "http://127.0.0.1:$env:MEOW_PORT/godot/"
+$env:MEOW_MENU_RUN = 'shortages'
+$env:QA_TAG = 'stock-local'
+& $godot --fixed-fps 24 --audio-driver Dummy --path godot res://tests/verify_menu.tscn -- portrait drag shortages run-shortages snap cards
+foreach ($id in 'butter','oat-latte','oat-matcha') {
+  node qa/godot-web.mjs phone --cloud "--dish=$id" --drag --tools --sweeps --reopen --photo
+  node qa/godot-web.mjs webkit --cloud "--dish=$id" --drag --tools --sweeps --reopen --photo --webkit-input=touch
+}
+```
+
+## Kiểm tra tải và cập nhật trên Docker
+
+Sau khi xác thực, trình duyệt tải bộ máy Godot song song với các nhóm hình ảnh và mã game. Mỗi nhóm có tên theo nội dung. Trình duyệt có thể dùng lại nhóm cũ còn trong bộ nhớ đệm khi bản mới chỉ thay một phần. Lần đầu chuyển từ bản chưa chia nhóm vẫn cần tải đủ. Trò chơi kiểm tra SHA-256 của toàn bộ gói trước khi chạy. Nếu một nhóm bị thiếu hoặc hỏng, trang thử lại bằng tệp PCK trọn vẹn của cùng bản.
+
+Các lệnh dưới đây dùng máy cục bộ. Với bài cập nhật, thay đường dẫn ví dụ bằng thư mục bản xuất cũ có PCK khác và cùng phiên bản bộ máy. Bài thử dựng cả hai bản theo cách chia nhóm mới. Kết quả không đại diện cho tốc độ mạng của người chơi.
+
+```powershell
+$env:MEOW_PORT = '1007'
+$env:QA_TAG = 'pack-local'
+$old = '../previous/deploy/build'
+node qa/vps.mjs
+node qa/pack-parts.mjs "$old/godot"
+node qa/pack-browser.mjs update "--from=$old"
+node qa/pack-browser.mjs update "--from=$old" --webkit
+foreach ($case in 'reopen','corrupt','short','unavailable','disabled','stalled') {
+  node qa/pack-browser.mjs $case
+  node qa/pack-browser.mjs $case --webkit
 }
 ```
 

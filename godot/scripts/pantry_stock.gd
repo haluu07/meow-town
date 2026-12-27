@@ -23,6 +23,17 @@ var discounts:=0
 var tomorrow:=0
 var _options: Array=[]
 var _query:=-1
+var _declined: Array=[]
+
+const MILK_PRODUCTS:=["dairy","cream","condensed","yogurt"]
+# Negative requests are independent of which language the player selects.
+const AVOID:={
+	"peach":["oats","coco"],"berry-tea":["oats","coco"],"lychee-rose":["oats","coco"],
+	"melon-ice":["oats","coco"],"rose-matcha":["berry"],"boba":["taro"],
+	"heart-latte":["cocoa"],"vanilla-latte":["cocoa"],"matcha":["pearls"],
+	"dragon-ice":["pearls"],"blueberry-ice":["soda"],"mango-yogurt":["powder"],
+	"lime-slush":["leaves","oolong","jasmine","hibiscus","powder"]
+}
 
 func _init(data: CounterData) -> void:
 	menu=data
@@ -82,27 +93,46 @@ func reserve(t: CounterTicket) -> String:
 	_collect(needs)
 	return "accepted"
 
+func _milk(needs: Array) -> bool:
+	for id: String in MILK_PRODUCTS:
+		if id in needs:return true
+	return false
+
+func _matches(t: CounterTicket,r: Dictionary) -> bool:
+	var wanted: Array=t.recipe.needs
+	var offered: Array=r.needs
+	# Never charge more to solve a shortage caused by the shop.
+	if int(r.price)-CounterTicket.SWITCH_DISCOUNT>int(t.recipe.price):return false
+	if t.recipe.zone=="oven" or r.zone=="oven":return r.zone==t.recipe.zone
+	if ("ice" in wanted)!=("ice" in offered):return false
+	if "beans" in offered and "beans" not in wanted:return false
+	if "oats" in wanted and "oats" not in offered:return false
+	if t.guest.dish in ["pineapple-jasmine","melon-soda"] and r.zone=="ice":return false
+	for id: String in AVOID.get(t.guest.dish,[]):
+		if id in offered:return false
+	return not _milk(offered) or _milk(wanted)
+
 func alternatives(t: CounterTicket) -> Array:
-	if _query==t.number:return _options
+	if _query==t.number and _declined==t.declined:return _options
 	_options=[]
 	var ranked: Array=[]
-	var dairy_free: bool=not t.recipe.needs.has("dairy") and not t.recipe.needs.has("cream") and not t.recipe.needs.has("condensed") and not t.recipe.needs.has("yogurt")
 	for dish: String in menu.data.dishes:
-		if dish==t.guest.dish or not menu.available(dish,menu.day(t.number)):continue
+		if dish==t.guest.dish or dish in t.declined or not menu.available(dish,menu.day(t.number)):continue
 		var r: Dictionary=menu.data.barMenu[dish]
-		if r.zone=="oven":continue
-		if dairy_free and t.recipe.zone!="oven" and (r.needs.has("dairy") or r.needs.has("cream") or r.needs.has("condensed") or r.needs.has("yogurt")):continue
-		if not missing(requirements(t.number,dish)).is_empty():continue
-		var score:=4*int(r.zone==t.recipe.zone)+2*int(r.needs.has("ice")==t.recipe.needs.has("ice"))
-		score+=int(not t.declined.has(dish))*3
+		if not _matches(t,r) or not missing(requirements(t.number,dish)).is_empty():continue
+		var score:=6*int(r.zone==t.recipe.zone)
+		for key: String in ["soda","pearls","yogurt","cream"]:
+			if (key in t.recipe.needs)==(key in r.needs):score+=2
 		for id: String in t.recipe.needs:
 			if id in r.needs:score+=1
-		ranked.append({"dish":dish,"score":score})
+		ranked.append({"dish":dish,"score":score,"gap":absi(int(t.recipe.price)-int(r.price))})
 	ranked.sort_custom(func(a: Dictionary,b: Dictionary) -> bool:
-		if a.score==b.score:return a.dish<b.dish
-		return a.score>b.score)
+		if a.score!=b.score:return a.score>b.score
+		if a.gap!=b.gap:return a.gap<b.gap
+		return a.dish<b.dish)
 	for i in range(mini(2,ranked.size())):_options.append(ranked[i].dish)
 	_query=t.number
+	_declined=t.declined.duplicate()
 	return _options
 
 func resolve(t: CounterTicket, id: String) -> String:
@@ -185,6 +215,13 @@ func unit(id: String, value: int) -> String:
 	var u: String=goods[id].unit
 	if u=="pc":u=menu.text("lát","pc") if id=="bread" else menu.text("quả","pc")
 	return "%d %s"%[value,u]
+
+func shortage_item(id: String, amount: int) -> String:
+	var ingredient:=menu.words(menu.data.bins[id]).to_lower()
+	if menu.language==0:return unit(id,amount)+" "+ingredient
+	if id=="bread":return ("%d slice of bread" if amount==1 else "%d slices of bread")%amount
+	if id=="egg":return ("%d egg" if amount==1 else "%d eggs")%amount
+	return unit(id,amount)+" of "+ingredient
 
 func pack_price(count: int, price: int) -> String:
 	var en: String=("%d pack" if count==1 else "%d packs")+("  ·  %d coin" if price==1 else "  ·  %d coins")
@@ -284,6 +321,7 @@ func pack() -> Dictionary:
 		"total_spent":total_spent,"reviews":reviews,"discounts":discounts}
 
 func restore(raw: Variant, room: DiningRoom, cash: int) -> bool:
+	_query=-1
 	if not raw is Dictionary or raw.get("phase") not in PHASES or raw.get("face") not in ["left","right","up","down"]:return false
 	if not raw.get("foot") is Array or raw.foot.size()!=2:return false
 	for number: Variant in raw.foot:

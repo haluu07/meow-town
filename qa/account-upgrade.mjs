@@ -5,6 +5,7 @@ import {chromium} from '@playwright/test'
 import {mkdir} from 'node:fs/promises'
 import {randomBytes} from 'node:crypto'
 import assert from 'node:assert/strict'
+import {gamePaths,packName} from './game-resources.mjs'
 const old=Number(process.env.LEGACY_PORT||5303)
 const modern=Number(process.env.MEOW_PORT||1007)
 let upstream=old
@@ -50,7 +51,7 @@ try{
   await shot('new-root')
   assert.equal((await snap()).profile,legacy.profile)
   const pack=await p.evaluate(()=>document.documentElement.innerHTML.match(/game-[0-9a-f]{16}\.pck/)[0])
-  assert.equal(await p.evaluate(()=>performance.getEntriesByType('resource').some(x=>x.name.endsWith('.pck'))),false)
+  assert.deepEqual(await p.evaluate(gamePaths),[])
   console.log('Existing service worker upgraded to mandatory login',pack)
   assert.equal(await p.locator('a[href*="/choi"],.mt-edition').count(),0)
   await p.goto(base+'/choi')
@@ -81,7 +82,7 @@ try{
   await p.locator('#canvas').waitFor()
   await p.locator('#status').waitFor({state:'detached',timeout:72000})
   await p.locator('.mt-login [data-action=home]').waitFor()
-  assert.equal(await p.evaluate(()=>performance.getEntriesByType('resource').find(x=>x.name.endsWith('.pck')).name.split('/').pop()),pack)
+  assert.equal(await packName(p),pack)
   assert.equal((await snap()).profile,legacy.profile)
   assert.deepEqual(errors,[])
   console.log('ACCOUNT_UPGRADE_OK legacy root, light guest account, separate cloud saves, main root, index aliases')

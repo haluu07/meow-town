@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- Leave transparent space around each seed so even the smallest
+       filtered tray sprite has a soft edge inside the drawing rectangle. -->
+  <defs>
+    <linearGradient id="skin" x1="0" x2=".32" y1="0" y2="1">
+      <stop stop-color="#fff" stop-opacity=".68"/>
+      <stop offset=".56" stop-color="#fff"/>
+      <stop offset="1" stop-color="#fff" stop-opacity=".92"/>
+    </linearGradient>
+  </defs>
+  <g fill="url(#skin)">
+    <path d="M16 35C14 26 27 18 45 18Q50 18 48 25C45 39 39 48 27 46Q17 44 16 35Z"/>
+    <path d="M78 26Q74 19 82 19C96 18 113 21 114 34S100 48 92 44Q84 40 78 26Z"/>
+    <path d="M24 78Q26 75 32 79C47 90 49 106 39 112S20 111 20 101Q19 88 24 78Z"/>
+    <path d="M78 95Q78 85 88 83C99 81 113 89 115 97Q115 103 108 106C98 111 78 110 78 95Z"/>
+  </g>
+</svg>

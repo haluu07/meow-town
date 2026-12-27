@@ -4,6 +4,7 @@ import {chromium} from '@playwright/test'
 import {mkdir} from 'node:fs/promises'
 import {randomBytes} from 'node:crypto'
 import assert from 'node:assert/strict'
+import {gamePaths} from './game-resources.mjs'
 
 const base='http://127.0.0.1:'+Number(process.env.MEOW_PORT||1007)
 const root='tmp/cloud-release/'+(process.env.QA_TAG||'tabs')+'/'
@@ -35,7 +36,7 @@ const shot=(p,id)=>p.screenshot({path:root+id+'.png',mask:[p.locator('dialog inp
 const checkDoor=async p=>{
   await p.keyboard.press('Escape')
   assert.ok(await p.locator('.mt-dialog[open]').isVisible())
-  assert.equal(await p.evaluate(()=>performance.getEntriesByType('resource').some(e=>/\.(pck|wasm)$/.test(e.name))),false)
+  assert.deepEqual(await p.evaluate(gamePaths),[])
 }
 const select=p=>p.locator('dialog[open]')
 const ctx=await openContext()

@@ -119,6 +119,12 @@ func _calendar(regulars: int) -> void:
 func available(id: String,d: int) -> bool:
 	return launch.get(id,9999)<=d
 
+# Previously a sold-out pastry could become a drink. Honour existing
+# receipts and half-made orders even if the current shop no longer offers it.
+func saved_substitute(number: int,id: String) -> bool:
+	if not launch.has(id) or not available(id,day(number)) or id==visit(number).dish:return false
+	return data.barMenu[id].zone!="oven" or menu(number).zone=="oven"
+
 func introduced(d: int) -> Array:
 	return data.dishes.filter(func(id: String)->bool:return launch[id]==d)
 

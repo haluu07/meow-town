@@ -1,5 +1,6 @@
 // Isolated browser contexts. All purchases and orders are local game data.
 import {journey} from './godot-journey.mjs'
+import {packName} from './game-resources.mjs'
 import {chromium, webkit} from '@playwright/test'
 import {mkdir, readFile, writeFile} from 'node:fs/promises'
 import {randomBytes} from 'node:crypto'
@@ -167,6 +168,9 @@ async function boot(reload=false){
  if(!ok)throw Error('Boot failed: '+await page.locator('body').innerText())
  await page.waitForFunction(()=>document.querySelector('#canvas')?.width>0&&!document.querySelector('#status'),{},{timeout:12000})
  await page.evaluate(()=>{window.checkQA.load=Math.round(performance.now())})
+ const currentPack=await packName(page)
+ assert.ok(currentPack)
+ note('PACK_OK',currentPack)
  await page.waitForTimeout(430)
  note(reload?'reloaded':'loaded',page.url(),await page.evaluate(()=>[performance.now()|0,innerWidth,innerHeight,document.querySelector('canvas').width,document.querySelector('canvas').height,devicePixelRatio]))
 }
@@ -231,10 +235,9 @@ try{
   assert.equal((await save()).shift.current.phase,'walk')
   await snap('continued')
  }
- for(const [ext,mime] of [['.wasm','application/wasm'],['.pck','application/octet-stream']]){
-  const f=Object.keys(files).find(k=>k.endsWith(ext))
-  assert.ok(f&&files[f][1]?.includes(mime),'MIME '+ext)
- }
+ const resources=Object.keys(files).filter(k=>/\.(wasm|bin|pck)$/.test(k))
+ assert.ok(resources.some(k=>k.endsWith('.wasm'))&&resources.length>1)
+ for(const path of resources)assert.ok(files[path][1]?.includes(path.endsWith('.wasm')?'application/wasm':'application/octet-stream'),'MIME '+path)
  assert.equal(errors.length,0,JSON.stringify(errors))
  note('OK',mode,files)
 }catch(e){

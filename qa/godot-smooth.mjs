@@ -6,6 +6,7 @@ import {readFile, mkdir, writeFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import {performance} from 'node:perf_hooks'
 import {randomBytes} from 'node:crypto'
+import {packName} from './game-resources.mjs'
 const opt=process.argv.slice(2)
 const flag=k=>opt.includes('--'+k)
 const mode=opt.find(k=>!k.startsWith('--'))||'phone'
@@ -57,7 +58,6 @@ page.on('pageerror',e=>problems.push(e.message))
 page.on('console',m=>{if(m.type()==='error')problems.push(m.text().slice(0,300))})
 page.on('response',r=>{
  if(r.status()>=400)problems.push(r.status())
- if(r.url().endsWith('.pck'))packs.push(r.url().split('/').pop())
  if(r.url().endsWith('/api/v1/save')&&r.ok())cloudSaves++
 })
 await page.addInitScript(deep=>{
@@ -183,6 +183,8 @@ try{
  await page.locator('#status').waitFor({state:'detached'})
  await page.evaluate(()=>{const q=window.__meowProbe;q.boot=performance.now();q.phase='title';const gl=document.querySelector('canvas').getContext('webgl2');const dbg=gl?.getExtension('WEBGL_debug_renderer_info');q.driver=dbg?gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL):''})
  await page.evaluate(()=>window.traceCafeWrites())
+ packs.push(await packName(page))
+ assert.ok(packs[0])
  await wait(flag('idle')?2400:450)
  const events=route.events.filter(e=>e.key!=='capture')
  let heatAt=0

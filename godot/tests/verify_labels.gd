@@ -29,7 +29,7 @@ func _probe(value: String,rect: Rect2,fs: int,width: float,layer: String) -> boo
 		tiny[key]=[fs,window_id]
 	if width>rect.size.x+1.25 or rect.position.x< -2 or rect.end.x>s.canvas.x+2 or rect.position.y< -2 or rect.end.y>s.canvas.y+2:
 		crowded[key]=[fs,str(rect),width,window_id]
-	if layer=="book" or layer=="bench":
+	if layer=="book" or layer=="bench" or layer=="order":
 		active_text.append(value)
 	return true
 
@@ -80,7 +80,7 @@ func _show(tag: String,keys: Array,capture:=false) -> void:
 	for key: String in keys:
 		if _find(key).is_empty():blocked[tag+" "+key+" "+window_id]=str(s.canvas)
 	for a: Dictionary in s.actions:
-		if a.key in ["pin","recommend","service","assign","hand","slip","swap","dose","add","scoop","close","notes","guide","pause"] and _find(a.key,a.arg).is_empty():
+		if a.key in ["pin","recommend","substitute","express","service","assign","hand","slip","swap","dose","add","scoop","close","notes","guide","pause"] and _find(a.key,a.arg).is_empty():
 			blocked[tag+" "+a.key+" "+str(a.arg)+" "+window_id]=str(a.area)
 	if tag=="notes":
 		for item: Dictionary in s.menu.instructions(s.current.number):
@@ -107,10 +107,25 @@ func _visit(n: int) -> void:
 	stock._query=-1
 	for id: String in stock.goods:stock.remaining[id]=0
 	await _show("empty",["express"],capture)
+	_check(_find("substitute").is_empty() and stock.alternatives(t).is_empty(),"only express when stock empty")
+	if s.portrait:
+		var rush_area: Rect2=_find("express").row.area
+		_check(absf(s.canvas.y-rush_area.end.y-18.0)<1,"no empty card row after supplier")
+	_check(not "xu." in active_text and not "mạch." in active_text,"intact shortage hint")
 	for id: String in stock.goods:stock.remaining[id]=100000
 	stock.remaining[t.recipe.needs[0]]=0
 	stock._query=-1
 	await _show("switch",["express"],capture)
+	var fee:=mini(12,int(t.recipe.price)-8)
+	var rush_label:=s.menu.text("Phí %d xu · Tối đa 2 sao","Fee %d · Up to 2 stars")%fee
+	_check(rush_label in active_text,"visible delivery fee and rating "+t.guest.dish)
+	_check(not "xu." in active_text and not "mạch." in active_text,"intact discount hint")
+	if t.guest.dish=="toast":
+		_check(s.menu.text("Còn thiếu 1 lát bánh mì","Missing 1 slice of bread") in active_text,"natural amount before ingredient")
+	for dish: String in stock.alternatives(t):
+		var price:=int(s.menu.data.barMenu[dish].price)-8
+		var detail:=s.menu.text("1 sao · Còn %d xu","1 star · Now %d coins")%price
+		_check(not _find("substitute",dish).is_empty() and detail in active_text,"visible net price and tappable alternative "+dish)
 	t.shortage=false
 	t.phase="assign"
 	await _show("taken",["service"],capture)

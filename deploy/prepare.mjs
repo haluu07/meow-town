@@ -21,7 +21,7 @@ for(const [name,raw] of additions){
   await writeFile('site/'+name,raw)
   if(!names.includes(name))names.push(name)
 }
-for(const name of names.filter(n=>/\.(html|js|css|webmanifest)$/.test(n))){
+for(const name of names.filter(n=>/\.(html|js|css|webmanifest)$/.test(n)||/^godot\/assets\/core-[a-f0-9]{16}\.bin$/.test(n))){
   const raw=await readFile('site/'+name)
   if(raw.length>=900)await writeFile('site/'+name+'.gz',gzipSync(raw,{level:9}))
 }

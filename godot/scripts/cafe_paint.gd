@@ -3,6 +3,7 @@ extends Control
 ## Shared hand-drawn controls. All coordinates are in logical game pixels.
 const TITLE: Font = preload("res://fonts/HemNho.ttf")
 const ROUND_MASK: Texture2D = preload("res://kit/round-mask.svg")
+const PIPS: Texture2D = preload("res://kit/pips.svg")
 const BODY: Font = preload("res://fonts/HemViet.ttf")
 const CREAM := Color("#fff5d9")
 const PAPER := Color("#fffbea")
@@ -92,6 +93,14 @@ func center(p: Vector2, width: float, height: float) -> Rect2:
 func soft_dot(p: Vector2, radius: float, color: Color) -> void:
 	var r:=radius*(64.0/62.0)
 	draw_texture_rect(ROUND_MASK,Rect2(p.x-r,p.y-r,r*2,r*2),false,color)
+
+# A tight 2 px circle can become a hard square as its centre moves between
+# display pixels. Keep room for the filtered edge, including on the tray.
+func fruit_pip(p: Vector2,rx: float,ry: float,ink: Color,variant: int) -> void:
+	if rx<.01 or ry<.01 or ink.a<=0:return
+	var extent:=Vector2(2.0*rx,2.0*ry)
+	var cell:=Rect2((variant&1)*64,((variant>>1)&1)*64,64,64)
+	draw_texture_rect_region(PIPS,Rect2(p-extent,extent*2),cell,ink)
 
 func ellipse(p: Vector2, rx: float, ry: float, c: Color, thickness: float=-1) -> void:
 	if rx<.01 or ry<.01 or c.a<=0:return

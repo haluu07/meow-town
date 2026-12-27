@@ -4,6 +4,7 @@ import {chromium,request} from '@playwright/test'
 import {mkdir,readFile} from 'node:fs/promises'
 import {randomBytes} from 'node:crypto'
 import assert from 'node:assert/strict'
+import {gamePaths} from './game-resources.mjs'
 const base='http://127.0.0.1:'+Number(process.env.MEOW_PORT||1007)
 const root='tmp/cloud-release/'+(process.env.QA_TAG||'recovery')+'/'
 await mkdir(root,{recursive:true})
@@ -214,7 +215,7 @@ try{
   await p.reload()
   await form('#mt-name').waitFor()
   await visibleError(/Chưa kết nối/)
-  assert.equal(await p.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('.pck'))),false)
+  assert.deepEqual(await p.evaluate(gamePaths),[])
   assert.equal(await p.evaluate(()=>localStorage.getItem('meowtown.godot.v3.1')),old)
   assert.deepEqual(errors,[])
   console.log('ACCOUNT_RECOVERY_OK session revocation, reload offline stays locked')

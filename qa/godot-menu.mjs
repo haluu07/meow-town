@@ -5,6 +5,7 @@ import {spawnSync} from 'node:child_process'
 import {readFileSync,readdirSync,writeFileSync,mkdirSync,existsSync} from 'node:fs'
 import {resolve} from 'node:path'
 import assert from 'node:assert/strict'
+import {splitPack} from '../deploy/cloud/parts.mjs'
 
 const args=process.argv.slice(2)
 const run=process.env.MEOW_MENU_RUN||''
@@ -24,6 +25,8 @@ assert.deepEqual(Object.keys(menu).sort(),Object.keys(recipes).sort(),'record th
 const html=readFileSync('deploy/build/godot/index.html','utf8')
 const config=JSON.parse(html.match(/const GODOT_CONFIG = (.*);/)[1])
 const pack='/godot/'+config.mainPack
+const {assets}=splitPack(readFileSync('deploy/build'+pack),config)
+const expected=new Map([...assets].map(([name,data])=>['/godot/assets/'+name,data.length]))
 const base='http://127.0.0.1:'+Number(process.env.MEOW_PORT||1007)+'/godot/'
 if(!checkOnly){
   const res=await fetch(base,{redirect:'error',signal:AbortSignal.timeout(10000)})
@@ -67,11 +70,12 @@ function verify(source,route,bath,shakes){
   }
   if(shakes)assert.equal(proof('WEB_UPRIGHT_OK')[2],shakes)
   assert.equal(visits.length,bath?3:2)
+  assert.deepEqual(log.filter(e=>e[0]==='PACK_OK').map(e=>e[1]),visits.map(()=>config.mainPack))
   for(const visit of visits){
-    const packs=visit.resources.filter(e=>e.path.endsWith('.pck'))
-    assert.equal(packs.length,1)
-    assert.equal(packs[0].path,pack)
-    assert.equal(packs[0].decoded,config.fileSizes[config.mainPack])
+    const parts=visit.resources.filter(e=>/\.(pck|bin)$/.test(e.path))
+    assert.deepEqual(parts.map(e=>e.path).sort(),[...expected.keys()].sort())
+    for(const part of parts)assert.equal(part.decoded,expected.get(part.path))
+    assert.equal(parts.reduce((sum,p)=>sum+p.decoded,0),config.fileSizes[config.mainPack])
   }
   assert.deepEqual(trail.map(t=>t.slice(0,5)),route.events.map((e,i)=>[i,e.seq,e.order,e.key,e.arg??e.job??'']))
   assert.deepEqual(proof('WEB_DISH_OK').slice(1),[id,route.events.length-1,route.jobs,3,record.length])

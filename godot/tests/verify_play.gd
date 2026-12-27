@@ -386,6 +386,14 @@ func _mistake_trip() -> void:
 	_check(s.current.phase=="stock" and s.current.tray.is_empty(),"return for fresh ingredients")
 	await _frame(2)
 
+func _forecast_ice() -> void:
+	# Order fresh ice for another fruit tea but leave jasmine off the order.
+	_check("ice" in s.shift.stock.needs_list(),"tomorrow needs fresh ice")
+	for page in range(s.page_count):
+		if not _find("forecast","ice").is_empty():break
+		await _tap("page",1)
+	await _tap("forecast","ice")
+
 func _office() -> void:
 	var room:=s.shift.room
 	var st:=s.shift.stock
@@ -421,9 +429,9 @@ func _office() -> void:
 	await _tap("office_tab",1)
 	await _snap("all-stock")
 	await _tap("office_tab",0)
-	var item:String=st.needs_list()[0]
+	var item:="ice"
 	var cash:=s.shift.coins
-	await _tap("forecast",item)
+	await _forecast_ice()
 	_check(s.book=="forecast" and s.detail==item and _find("submit").is_empty() and _find("check_order").is_empty(),"forecast is an isolated worksheet")
 	await _snap("forecast-before")
 	var stock_before:=st.projected(item)

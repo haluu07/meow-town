@@ -86,6 +86,8 @@ for(const name of ['glassware','accents','liquids','teatime']){
   assert.match(readFileSync('godot/kit/'+name+'.webp.import','utf8'),/^mipmaps\/generate=true\r?$/m,name+' needs mipmaps')
 }
 imported('kit/round-mask.svg','.ctex')
+imported('kit/pips.svg','.ctex')
+assert.match(readFileSync('godot/kit/pips.svg.import','utf8'),/^mipmaps\/generate=true\r?$/m,'Filter seeds during blending and service')
 imported('kit/pitchers.svg','.ctex')
 assert.match(readFileSync('godot/kit/pitchers.svg.import','utf8'),/^mipmaps\/generate=true\r?$/m,'Filter the vessel even on a small tilted pour')
 for(const name of ['bell','blend','clack','clink','ice','lock','meow','mill','page','pop','pour','pump','scoop','shake','steam','stream'])imported('music/'+name+'.mp3','.mp3str')

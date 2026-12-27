@@ -118,9 +118,12 @@ func _follow_arrow(id: String) -> void:
 	_check(s.shift.sequence==before+1,"one arrival by arrow "+id)
 	await _frame(3)
 
-func _ticket(seed: CafeSession) -> void:
+func _ticket(seed: CafeSession,short: Dictionary={}) -> void:
 	var id: String=seed.current.guest.dish
 	var number:=seed.current.number
+	var original:=id
+	var replacement: String=short.get("swap","")
+	var rush:=not short.is_empty() and replacement==""
 	save_dir=seed_dir.path_join(id)
 	DirAccess.make_dir_recursive_absolute(save_dir)
 	var disk:=CafeArchive.new(seed,save_dir)
@@ -135,7 +138,28 @@ func _ticket(seed: CafeSession) -> void:
 	if t.phase=="till":await _walk("till")
 	await _tap("ask")
 	await _tap("recommend",id)
-	if not _check(t.phase=="assign" and not t.shortage,"in-stock choice "+id):return
+	if not short.is_empty():
+		if not _check(t.phase=="talk" and t.shortage,"ask before changing "+id):return
+		var stock_at_till:=s.shift.stock.remaining.duplicate()
+		var offers:=s.shift.stock.alternatives(t).duplicate()
+		if not _check(offers==([] if rush else [replacement]),"appropriate choices "+id+" "+str(offers)):return
+		await _snap("shortage")
+		if captures:
+			await RenderingServer.frame_post_draw
+			if not _check(view.get_texture().get_image().save_png(menu_dir.path_join("shortage-"+id+".png"))==OK,"shortage screenshot"):return
+		await _load_game()
+		t=s.current
+		if not _check(game.loaded and not s.recovered and t.shortage and s.shift.stock.remaining==stock_at_till and s.shift.stock.alternatives(t)==offers,"unanswered shortage survives reload"):return
+		await _tap("start")
+		if rush:await _tap("express")
+		else:await _tap("substitute",replacement)
+		id=t.guest.dish
+		if not _check(t.alternate==replacement and t.rush==rush and id==(original if rush else replacement),"honour customer's decision"):return
+		var allocation:=s.shift.stock.requirements(number,replacement)
+		for key: String in stock_at_till:
+			if not _check(s.shift.stock.remaining[key]==maxi(0,stock_at_till[key]-allocation.get(key,0)),"reserve once "+key):return
+		await _snap("switched")
+	if not _check(t.phase=="assign" and not t.shortage,"confirmed choice "+id):return
 	if s.menu.eats_here(number) and s.shift.room.available()==0:
 		await _tap("room")
 		for i in range(_budget(25)):
@@ -145,7 +169,7 @@ func _ticket(seed: CafeSession) -> void:
 		await _frame(_budget(1.6))
 		await _tap("back")
 	await _tap("service")
-	await _tap("assign",s.menu.expert(number))
+	await _tap("assign",s.menu.expert(number,replacement))
 	await _walk(t.recipe.zone)
 	var edges:=number==0 and mode=="portrait" and args.has("edges")
 	for pickup in range(t.recipe.needs.size()):
@@ -179,9 +203,14 @@ func _ticket(seed: CafeSession) -> void:
 	else:
 		await _tap("hand",number)
 	await _frame(3)
-	if not _check(t.phase=="receipt" and s.shift.served==number+1 and s.shift.history.front().stars==3,"one receipt "+id):return
+	var stars:=3 if short.is_empty() else (2 if rush else 1)
+	if not _check(t.phase=="receipt" and s.shift.served==number+1 and s.shift.history.front().stars==stars,"one receipt "+id):return
 	_mark("end")
 	var route:={"id":id,"guest":number,"width":view.size.x,"height":view.size.y,"jobs":t.jobs.size(),"events":events,"save":JSON.parse_string(starter),"receipt":s.shift.history.front()}
+	if not short.is_empty():
+		var cut:=12 if rush else 8
+		if not _check(route.receipt.dish==id and route.receipt.cut==cut and route.receipt.rush==rush and route.receipt.coins==int(t.recipe.price)+(stars-1)*3-cut,"price after shortage"):return
+		route.shortage={"original":original,"swap":replacement,"missing":short.missing,"reserved":stock}
 	if number==0:
 		game._flush()
 		route.paid=JSON.parse_string(FileAccess.get_file_as_string(game.archive.file(game.archive.slot)))
@@ -262,6 +291,28 @@ func _run() -> void:
 		return
 	var driver:=preload("res://tests/verify_logic.gd").new()
 	driver.menu=seed.menu
+	if args.has("shortages"):
+		# Separate output from the full-price menu. Only the pre-order stock
+		# changes. The player still has to agree, bake, serve and get paid.
+		if not _check(menu_dir.get_file().begins_with("run-short"),"use a dedicated run-short... path"):return
+		var cases:={"toast":{"missing":"bread","swap":"butter"},"oat-latte":{"missing":"oats"},"oat-matcha":{"missing":"oats"}}
+		for i in range(24000):
+			if stopped or cases.is_empty():break
+			var id: String=seed.current.guest.dish
+			if seed.current.phase=="till" and cases.has(id):
+				var previous:=seed.shift.stock.remaining.duplicate()
+				for key: String in seed.menu.unlocked_goods(seed.menu.day(seed.current.number)):
+					seed.shift.stock.remaining[key]=1000
+				seed.shift.stock.remaining[cases[id].missing]=0
+				await _ticket(seed,cases[id])
+				seed.shift.stock.remaining=previous
+				cases.erase(id)
+			if not _check(driver._act(seed.shift)!="invalid" and driver.failed==0,"valid visit before shortage"):break
+		driver.free()
+		if not _check(cases.is_empty() and menu_paths.size()==3,"all shortage orders served"):return
+		print("MEOW_SHORTAGES_OK ",mode," ",passed," checks, ",event_count," events")
+		get_tree().quit(int(stopped))
+		return
 	var required: int=seed.menu.data.dishes.size()
 	for i in range(24000):
 		if stopped or menu_paths.size()==required:break

@@ -225,10 +225,20 @@ func _order_stock(s: CafeShift,id: String,bill: Dictionary) -> void:
 		var previous:=missing.stock.remaining.duplicate()
 		_check(_act(missing)=="sold_out" and missing.current.shortage and missing.stock.remaining==previous,id+" do not partially reserve "+key)
 		var options:=missing.stock.alternatives(missing.current)
+		_check(options.size()<=2 and options==_branch(missing).stock.alternatives(missing.current),id+" stable alternatives after reload")
 		for dish: String in options:
+			_check(dish!=id and menu.available(dish,menu.day(n)),id+" available replacement")
+			_check((menu.data.barMenu[id].zone=="oven")==(menu.data.barMenu[dish].zone=="oven"),id+" same kind of order")
+			_check(int(ORDERS[dish][0])-8<=int(ORDERS[id][0]),id+" never increase guest bill")
+			_check(("ice" in bill)==("ice" in ORDERS[dish][1]),id+" same temperature")
+			_check("beans" in bill or "beans" not in ORDERS[dish][1],id+" no added coffee")
+			if menu.data.barMenu[id].zone!="oven" and not (bill.has("dairy") or bill.has("cream") or bill.has("condensed") or bill.has("yogurt")):
+				for ingredient in ["dairy","cream","condensed","yogurt"]:
+					_check(ingredient not in ORDERS[dish][1],id+" no added "+ingredient)
 			var alt:=_branch(missing)
 			_check(alt.attempt("substitute",dish)=="substituted" and alt.current.guest.wishes.is_empty(),id+" real alternative")
 			var needs:=_expected(n,dish,{})
+			_check(not needs.has(key) or needs[key]<=previous[key],id+" enough "+key+" to switch")
 			_check(alt.current.stars()==1 and alt.current.deduction()==8 and _copy(alt),id+" honest substitution")
 			for supply: String in previous:_check(alt.stock.remaining[supply]==previous[supply]-int(needs.get(supply,0)),id+" substitute "+dish+" "+supply)
 		# A 16-coin black coffee keeps the minimum 8-coin sale.

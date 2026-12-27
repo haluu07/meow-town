@@ -133,7 +133,7 @@ func _shortages() -> void:
 	day.attempt("warehouse")
 	driver._buy(day)
 	driver._buy(day)
-	_check(day.attempt("add_pack","mango")=="adjusted" and day.attempt("check_order")=="check_order","buy too little")
+	_check(day.attempt("add_pack","ice")=="adjusted" and day.attempt("check_order")=="check_order","buy ice but no jasmine")
 	_check(day.attempt("submit")=="ordered" and day.attempt("close_day")=="closed","deliver incomplete order")
 	driver._sleep(day,false)
 	_check(day.attempt("next_day")=="morning" and driver._act(day)=="visit","next customer")

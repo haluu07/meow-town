@@ -23,6 +23,7 @@ func _ready() -> void:
 	_dining()
 	_sequence()
 	_purchasing()
+	_shortage_advice()
 	_stock_math()
 	_rest_timers()
 	_legacy_times()
@@ -636,18 +637,20 @@ func _purchasing() -> void:
 	_check(s.attempt("less_pack","mango")=="invalid" and s.attempt("add_pack","made_up")=="invalid","no negative or fake stock")
 	_check(s.attempt("add_pack","mango")=="adjusted" and _copy(s),"save unsubmitted basket")
 	var mango:int=s.stock.remaining.mango
+	_check(s.attempt("add_pack","ice")=="adjusted","keep the cold bar open")
 	var cash:=s.coins
 	_check(s.attempt("check_order")=="check_order" and s.attempt("revise")=="computer" and s.coins==cash,"change mind")
 	_check(s.attempt("check_order")=="check_order" and s.stock.deficit()>0,"under-order explicit warning")
-	_check(s.attempt("submit")=="ordered" and s.coins==cash-int(s.stock.goods.mango.price) and _copy(s),"one payment")
+	_check(s.attempt("submit")=="ordered" and s.coins==cash-int(s.stock.goods.mango.price)-int(s.stock.goods.ice.price) and _copy(s),"one payment")
 	_check(s.attempt("submit")=="invalid" and s.stock.remaining.mango==mango,"no double pay and no early delivery")
 	_check(s.attempt("close_day")=="closed" and _copy(s),"cash accounts for supplier")
 	_sleep(s,false)
-	_check(s.attempt("next_day")=="morning" and s.stock.remaining.mango==mango+int(s.stock.goods.mango.pack) and s.stock.remaining.ice==0 and _copy(s),"delivered once next morning")
+	_check(s.attempt("next_day")=="morning" and s.stock.remaining.mango==mango+int(s.stock.goods.mango.pack) and s.stock.remaining.ice==int(s.stock.goods.ice.pack) and _copy(s),"delivered once, old ice melted")
 	_check(s.attempt("next_day")=="invalid","no second delivery")
 	_check(_act(s)=="visit" and s.attempt("recommend",s.current.guest.dish)=="sold_out" and _copy(s),"order detects shortfall")
 	var opts:=s.stock.alternatives(s.current)
-	_check(not opts.is_empty() and s.attempt("substitute",s.current.guest.dish)=="invalid","only recommend in-stock drinks")
+	_check(not opts.is_empty() and opts[0]=="peach" and s.attempt("substitute",s.current.guest.dish)=="invalid","another cold fruit tea first")
+	_check(s.attempt("substitute","black")=="invalid","no hot coffee for an iced tea order")
 	var copy:=CafeShift.new(menu)
 	_check(copy.restore(JSON.parse_string(JSON.stringify(s.pack()))),"alternate branch")
 	var previous:=s.stock.remaining.duplicate()
@@ -673,6 +676,65 @@ func _purchasing() -> void:
 		_check(pan.adjust("blueberry",1,i)=="invalid","no early purchase")
 		_check(pan.adjust("dairy",1,i)==("too_dear" if i<9 else "adjusted"),"budget guard")
 		_check(pan.cost(pan.basket)<=i,"no overdraft")
+
+func _shortage_advice() -> void:
+	# Day one's toast and butter cake share a kitchen. With the bread
+	# missing, there is exactly one other unlocked pastry.
+	var day:=CafeShift.new(menu)
+	_until(day,2,"talk")
+	for id: String in menu.unlocked_goods(1):day.stock.remaining[id]=1000
+	day.stock.remaining.bread=0
+	var declined:=_branch(day)
+	var t:=day.current
+	_check(t.guest.dish=="toast" and day.attempt("recommend","toast")=="sold_out","toast unavailable")
+	var before:=day.stock.remaining.duplicate()
+	_check(day.stock.alternatives(t)==["butter"],"only another unlocked pastry")
+	_check(day.attempt("substitute","black")=="invalid" and day.attempt("substitute","croissant")=="invalid","no drink or locked pastry")
+	_check(day.stock.remaining==before and _copy(day),"invalid advice costs nothing")
+	_check(declined.attempt("recommend","butter")=="declined" and declined.attempt("recommend","toast")=="sold_out","guest already said no")
+	declined=_branch(declined)
+	_check(declined.stock.alternatives(declined.current).is_empty() and declined.attempt("substitute","butter")=="invalid","do not repeat a declined cake")
+	_check(declined.attempt("express")=="express" and declined.current.guest.dish=="toast" and _copy(declined),"rush still delivers original")
+	# A legacy save can be resumed even after the bar stops making this
+	# offer. Simulate the old allocation and restore at each stage.
+	var old:=_branch(day)
+	old.current.substitute("black")
+	old.stock._collect(old.stock.requirements(2,"black"))
+	old.current.shortage=false
+	old.current.phase="assign"
+	old=_branch(old)
+	_until(old,2,"make")
+	old=_branch(old)
+	_until(old,2,"receipt")
+	_check(old.history[0].dish=="black" and old.history[0].coins==8 and _copy(old),"legacy pastry-to-drink receipt")
+	_act(old)
+	_check(_copy(old),"old swap stays in ledger")
+	var balance:=day.coins
+	var seq:=day.sequence
+	_check(day.attempt("substitute","butter",seq)=="substituted" and _copy(day),"accept a cake instead")
+	_check(day.attempt("substitute","butter",seq)=="stale" and day.attempt("express")=="invalid","one decision per shortage")
+	var need:=day.stock.requirements(2,"butter")
+	for id: String in before:
+		_check(day.stock.remaining[id]==before[id]-need.get(id,0),"single replacement allocation "+id)
+	day=_branch(day)
+	_until(day,2,"make","bake")
+	_check(day.attempt("heat")=="started","replacement in oven")
+	day.tick(.2,false)
+	day=_branch(day)
+	_check(day.current.work.heating and day.current.guest.dish=="butter" and day.current.jobs==menu.served_tasks(2,"butter"),"replacement bake resumed")
+	_until(day,2,"receipt")
+	_check(day.coins==balance+20-day.history[0].fee and day.stock.reviews==1 and day.stock.discounts==8 and day.streak==0,"replacement bill and one review")
+	_check(day.history[0].dish=="butter" and day.history[0].stars==1 and day.records.butter==1 and not day.records.has("toast") and _copy(day),"record only the cake served")
+	var forged:=day.pack()
+	forged.current.alternate="black"
+	_check(not CafeShift.new(menu).restore(forged),"different dish on receipt")
+	_act(day)
+	_check(_copy(day),"cake persisted after next customer")
+	# A stalled cold bar should not switch tea to hot coffee.
+	var no_ice:=PantryStock.new(menu)
+	var order:=CounterTicket.new(menu,6)
+	no_ice.remaining.ice=0
+	_check(no_ice.alternatives(order).is_empty(),"no warm substitute for an iced order")
 
 func _stock_math() -> void:
 	var pan:=PantryStock.new(menu)

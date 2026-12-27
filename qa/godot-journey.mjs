@@ -133,23 +133,35 @@ export async function journey({page,context,mode,width,height,mobile,kit,kitInpu
   const triedReadouts=new Set()
   const single=fixture&&!fixture.peak
   const order=single?fixture.save.shift:null
+  const shortage=single?fixture.shortage:null
+  const switched=Boolean(shortage?.swap),rush=Boolean(shortage&&!switched)
+  if(shortage){
+    assert.equal(order.stock.remaining[shortage.missing],0)
+    assert.equal(fixture.id,shortage.swap||shortage.original)
+    assert.equal(fixture.events.find(e=>e.key==='recommend')?.arg,shortage.original)
+    assert.deepEqual(fixture.events.filter(e=>['express','substitute'].includes(e.key)).map(e=>[e.key,e.arg]),
+      [rush?['express',null]:['substitute',shortage.swap]])
+  }
   // Read the real web save at each gesture. Check the stock once at the
   // till, then require that exact allocation through the whole workflow.
   function checkTicket({shift:s}) {
     const t=s.current
     if(t.phase!=='receipt')assert.equal(s.coins,order.coins,'no money before handoff')
-    assert.equal(t.alternate,'','original order')
-    assert.equal(t.rush,false,'no express delivery on a fully stocked shift')
+    const deciding=['till','talk'].includes(t.phase)
+    assert.equal(t.alternate,deciding?'':shortage?.swap||'','only use the agreed substitute')
+    assert.equal(t.rush,!deciding&&rush,'rush only after explicit confirmation')
     assert.deepEqual(t.missed,[],'no missed actions')
-    if(['till','talk'].includes(t.phase)){
+    if(deciding){
       assert.deepEqual(s.stock.remaining,order.stock.remaining,'the guest is still deciding')
       return
     }
+    assert.equal(t.shortage,false)
     if(!reserved){
       assert.equal(t.phase,'assign')
       reserved=s.stock.remaining
       const used=Object.keys(reserved).filter(k=>reserved[k]!==order.stock.remaining[k]).sort()
-      const ingredients=fixture.events.filter(e=>e.key==='take').map(e=>e.arg).sort()
+      if(shortage)assert.deepEqual(reserved,shortage.reserved,'exact allocation on the replacement ticket')
+      const ingredients=fixture.events.filter(e=>e.key==='take'&&!(rush&&e.arg===shortage.missing)).map(e=>e.arg).sort()
       assert.deepEqual(used,ingredients,'only picked ingredients reserved')
       for(const key of used)assert.ok(reserved[key]>=0&&reserved[key]<order.stock.remaining[key],key)
     }
@@ -196,7 +208,13 @@ export async function journey({page,context,mode,width,height,mobile,kit,kitInpu
           assert.equal(s.current.phase,'receipt')
           assert.equal(receipt.dish,fixture.id)
           assert.equal(receipt.n,fixture.guest)
-          assert.equal(receipt.stars,3)
+          assert.equal(receipt.stars,switched?1:rush?2:3)
+          const cut=switched?8:rush?12:0
+          assert.equal(receipt.cut,cut)
+          assert.equal(receipt.rush,rush)
+          assert.equal(s.stock.discounts,order.stock.discounts+cut)
+          assert.equal(s.stock.reviews,order.stock.reviews+Number(switched))
+          if(shortage)note('WEB_SHORTAGE_OK',shortage.original,receipt.dish,receipt.stars,receipt.cut,receipt.coins)
           assert.equal(receipt.coins,fixture.receipt.coins)
           assert.equal(s.coins,fixture.save.shift.coins+receipt.coins-receipt.fee)
           assert.equal(capturedSteps.size,fixture.jobs,'all recipe steps in real DOM sequence')
@@ -216,9 +234,12 @@ export async function journey({page,context,mode,width,height,mobile,kit,kitInpu
         }
         assert.equal(s.served,7)
         assert.equal(s.room.day,2)
+        assert.equal(s.history[0].dish,'peach','cold fruit tea instead of unavailable orange jasmine')
+        assert.equal(s.history[0].coins,16,'price after the switch discount')
         assert.equal(s.history[0].stars,1)
         assert.equal(s.history[0].cut,8)
         assert.equal(s.stock.reviews,1)
+        assert.equal(s.stock.discounts,8)
         for(const {n,dish,coins,stars,bonus,cut,fee} of s.history){
           receipts.push({n,dish,coins,stars,bonus,cut,fee})
           assert.ok(bonus===0||bonus===12&&n%3===1,'unexpected paired reward')
@@ -236,8 +257,14 @@ export async function journey({page,context,mode,width,height,mobile,kit,kitInpu
       }
       if(key==='reload'){
         if(e.sold===0)await capture('hint')
+        if(shortage)assert.equal(data.shift.current.shortage,true)
         await boot(true)
-        assert.equal((await save()).revision,data.revision,'reload before input does not write')
+        const loaded=await save()
+        assert.equal(loaded.revision,data.revision,'reload before input does not write')
+        if(shortage){
+          assert.deepEqual(loaded.shift.current,data.shift.current,'resume at the pending decision')
+          assert.deepEqual(loaded.shift.stock,data.shift.stock,'no stock lost on reload')
+        }
       } else if(key==='capture'){
         if(e.arg==='delivery')await pause(395)
         if(fixture?.peak)await frames(5)

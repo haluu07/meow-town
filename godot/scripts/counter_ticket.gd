@@ -4,6 +4,9 @@ extends RefCounted
 const PHASES := ["till","talk","assign","walk","stock","make","carry","pass","receipt"]
 const ASSIGNED := ["walk","stock","make","carry","pass","receipt"]
 const FAULTS := ["suggest","select","make","serve"]
+const SWITCH_DISCOUNT := 8
+const RUSH_FEE := 12
+const MINIMUM_SALE := 8
 var number: int
 var menu: CounterData
 var phase := "till"
@@ -42,8 +45,11 @@ func substitute(id: String) -> void:
 	recipe=menu.menu(number,id)
 	jobs=menu.tasks(number,id)
 
+static func charge(price: int, switched: bool, expedited: bool) -> int:
+	return mini(price-MINIMUM_SALE,(SWITCH_DISCOUNT if switched else 0)+(RUSH_FEE if expedited else 0))
+
 func deduction() -> int:
-	return mini(int(recipe.price)-8,(8 if alternate!="" else 0)+(12 if rush else 0))
+	return charge(int(recipe.price),alternate!="",rush)
 
 func needs_help() -> bool:
 	return portion_misses>=2 and not help_read and phase in ["stock","make","review"]
@@ -300,7 +306,7 @@ func _unpack_base(d: Dictionary) -> bool:
 	rush=d.rush
 	if shortage and phase!="talk":return false
 	if d.alternate!="":
-		if not menu.available(d.alternate,menu.day(number)) or menu.data.barMenu[d.alternate].zone=="oven" or d.alternate==guest.dish or phase in ["till","talk"]:return false
+		if phase in ["till","talk"] or not menu.saved_substitute(number,d.alternate):return false
 		substitute(d.alternate)
 	if rush and phase in ["till","talk"]:return false
 	if not d.extra_needed.is_empty() and phase!="stock":return false

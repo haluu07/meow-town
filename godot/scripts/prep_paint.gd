@@ -164,7 +164,7 @@ static func pour(c: CatRig, start: Vector2, end: Vector2, drop: Color, width: fl
 			var segment:=mini(7,floori(along))
 			var spot:=pts[segment].lerp(pts[segment+1],along-segment)
 			spot.x+=size*(.14 if i%2 else -.14)
-			c.ellipse(spot,1.24,1.65,speck)
+			c.fruit_pip(spot,1.24,1.65,speck,i)
 	if last<.99:
 		c.draw_circle(pts[-1],size*.58,drop,true,-1,true)
 	elif ripple:

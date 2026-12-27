@@ -744,7 +744,7 @@ func paint(c: CafePaint,p: PrepPose,art: Array=[],reveal: float=1.0) -> void:
 		var tint:=Color(Paint.tint(pulp).darkened(.27),.73*density)
 		for i in range(14):
 			var speck:=Vector2(sin(i*5.73)*r*.61,-h*reach*(.13+.75*fposmod(i*.37,1.0)))
-			c.ellipse(speck,2.7+i%3,1.6+i%2,tint)
+			c.fruit_pip(speck,2.7+i%3,1.6+i%2,tint,i)
 	var turn:=p.turn*2
 	if blender and not p.quiet:
 		var ms:=p.w.ms if p.action!="release" else p.w.target
@@ -903,7 +903,7 @@ func _dragon_seeds(c: CafePaint,top: float,r: float,fill: float,spin: float) -> 
 		var pos:=Vector2(r*w*sin(a)*(.65+.35*fposmod(.371*i,1.0)),top*h)
 		var size:=(1.31+.95*fposmod(i*.583,1.0))*fill
 		var ink:=Color("#31232c",.65+.31*fposmod(.687*i,1.0))
-		c.ellipse(pos,size,size*(.56+.36*fposmod(.357*i,1.0)),ink)
+		c.fruit_pip(pos,size,size*(.69+.25*fposmod(.357*i,1.0)),ink,i)
 
 func _texture(c: CafePaint,p: PrepPose,top: float,r: float) -> void:
 	var fill:=smoothstep(.01,.48,maxf(foam,soda))
@@ -919,7 +919,7 @@ func _texture(c: CafePaint,p: PrepPose,top: float,r: float) -> void:
 		var size:=fill*(.87+.58*fposmod(i*.73,2))
 		if flecks and i%3!=1:
 			var ink:=Paint.tint(seeds).darkened(.59)
-			c.ellipse(spot,size*1.14,size*.81,Color(ink,.54))
+			c.fruit_pip(spot,size*1.14,size*.91,Color(ink,.6),i)
 		elif soda>0:
 			spot.y=top*(.08+.88*fposmod(height+p.clock*(.13+.03*(i%3)),1))
 			c.ellipse(spot,size*1.57,size*1.76,Color("#fffae789"))

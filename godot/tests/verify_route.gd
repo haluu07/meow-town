@@ -109,8 +109,8 @@ func _office() -> void:
 		await _frame()
 	await _frame(2)
 	await _tap("computer")
-	var item: String=st.needs_list()[0]
-	await _tap("forecast",item)
+	var item:="ice"
+	await _forecast_ice()
 	await _tap("add_pack",item)
 	await _tap("back")
 	_check(st.basket.get(item)==1 and s.book=="","worksheet kept one pack")
