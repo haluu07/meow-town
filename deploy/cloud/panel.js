@@ -95,7 +95,7 @@
       html=`<p>${T('Phiên chơi đã thay đổi. Mở lại để tiếp tục đúng tài khoản.','Your session changed. Reload to continue with the right account.')}</p>${button('reload',T('Mở lại','Reload'),'mt-gold')}`
     }else if(s.gate==='import'){
       title=T('Quán cũ trên máy','Your local café')
-      html=`<p>${T('Tài khoản chưa có quán ở bản này. Bạn muốn tiếp tục từ quán cũ trên máy hay bắt đầu lại?','No cloud save for this edition yet. Continue your local café or start fresh?')}</p>
+      html=`<p>${T('Bạn muốn tiếp tục từ quán cũ trên máy hay bắt đầu lại?','Continue your local café or start fresh?')}</p>
         <div class="mt-card"><b>${summary(guest)}</b></div>
         ${button('import',T('Mang quán vào tài khoản','Keep this café'),'mt-gold')}
         ${button('fresh',T('Mở quán mới','Start fresh'))}
@@ -121,7 +121,7 @@
         ${submit(T('Lưu mật khẩu','Save password'))}</form>${button('home',T('Quay lại','Back'),'mt-link')}`
     }else if(which==='delete'){
       title=T('Xóa tài khoản','Delete account')
-      html=`<p>${T('Xóa vĩnh viễn tài khoản và cả hai bản lưu trực tuyến. Nhập đúng tên ','Permanently delete your account and both cloud saves. Enter ')}<b>${account}</b>${T(' để xác nhận.',' to confirm.')}</p>
+      html=`<p>${T('Xóa vĩnh viễn tài khoản và mọi tiến độ đã đồng bộ. Nhập đúng tên ','Permanently delete your account and all synced progress. Enter ')}<b>${account}</b>${T(' để xác nhận.',' to confirm.')}</p>
         <form>${field('confirm',name)}${pass('password',label)}${submit(T('Xóa vĩnh viễn','Delete permanently'),'mt-red')}</form>${button('home',T('Hủy','Cancel'),'mt-link')}`
     }else if(s.conflict){
       title=T('Chọn tiến độ','Choose a save')
@@ -137,9 +137,6 @@
         ${button('sync',cloud+T('Đồng bộ ngay','Sync now'),'mt-teal')}
         <div class="mt-pair">${button('password',T('Đổi mật khẩu','Change password'))}${button('logout',T('Đăng xuất','Sign out'))}</div>
         ${button('delete',T('Xóa tài khoản','Delete account'),'mt-link mt-danger')}`
-    }
-    if(which!=='delete'&&which!=='password'&&!s.conflict&&!s.changedTab&&!s.expired&&s.gate!=='import'){
-      html+=`<div class="mt-edition">${s.main?T('Bản chính','Main game'):T('Bản nhẹ','Light game')} · <a href="${s.main?'/choi':'/godot/'}">${s.lightGuest?T('Tiếp tục quán cũ ở bản nhẹ','Continue your old light café'):s.main?T('Mở bản nhẹ','Open light edition'):T('Mở bản chính','Open main game')}</a>${s.gate?'':'<small>'+T('Mỗi bản có tiến độ riêng.','Each edition has its own progress.')+'</small>'}</div>`
     }
     if(!s.connected)inform(errorText(s.problem||'offline'))
     if(s.saveError)inform(errorText(s.saveError))

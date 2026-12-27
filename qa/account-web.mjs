@@ -22,6 +22,8 @@ const control=(p,action)=>p.locator('dialog [data-action="'+action+'"]').first()
 const start=(p,action)=>p.locator('.mt-login [data-action="'+action+'"]')
 const shot=async(p,label)=>{
   await p.waitForTimeout(260)
+  assert.equal(await p.locator('a[href*="/choi"],.mt-edition').count(),0)
+  assert.doesNotMatch(await p.locator('.mt-profile').textContent(),/bản chính|bản nhẹ|main game|light edition/i)
   const filled=await p.locator('.mt-field input').evaluateAll(fields=>fields.some(input=>input.value))
   await p.screenshot({path:dir+label+'.png',mask:filled?[p.locator('.mt-field input:visible')]:[],scale:'css'})
 }

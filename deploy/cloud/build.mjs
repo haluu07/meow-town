@@ -32,6 +32,13 @@ export async function withAccounts(dir,write=true){
       const end=html.indexOf('</script>',start)
       assert.ok(start>0&&end>start&&html.slice(start,end).includes('engine.startGame('))
       guarded=html.slice(0,start)+'window.meowCloud?.ready.then(()=>{\n'+html.slice(start,end)+'\n})\n'+html.slice(end)
+      // Keep the old URL working for bookmarked cafés. A network error must
+      // never redirect a player to a different save or offer an edition choice.
+      guarded=guarded.replace(/\s*<a href="\.\.\/choi">[^<]*<\/a>/,'')
+        .replace(' Bản nhẹ lưu tiến độ riêng.','')
+        .replace(' hoặc chơi bản nhẹ với tiến độ riêng','')
+        .replace(' hoặc mở bản nhẹ với tiến độ riêng','')
+      assert.doesNotMatch(guarded,/bản nhẹ|href="[^"]*\/choi/i)
     }else{
       const module=html.match(/<script type="module" crossorigin src="(\.\/assets\/index-[\w-]+\.js)"><\/script>/)
       assert.ok(module)
@@ -39,7 +46,7 @@ export async function withAccounts(dir,write=true){
     }
     const page=guarded.replace('</head>',`<link rel="stylesheet" href="${url}.css">\n</head>`)
       .replace('<body>',`<body>\n${host}${door}<script src="${url}.js" data-game="${game}"></script>
-      <script>if(!window.meowCloud){document.querySelector('.mt-wait').innerHTML='Chưa tải được sổ quán. <a href="'+location.pathname.replace(/[^a-zA-Z0-9/.]/g,'')+'">Thử lại</a>'}</script>`)
+      <script>if(!window.meowCloud){document.querySelector('.mt-wait').innerHTML='Chưa tải được sổ quán. <button type="button">Thử lại</button>';document.querySelector('.mt-wait button').onclick=()=>location.reload()}</script>`)
     assert.ok(page.includes('id="root"')&&page.includes('src="./assets/index-')&&page.includes('data-game='))
     additions.set(file,page)
   }

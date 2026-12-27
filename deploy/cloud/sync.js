@@ -304,7 +304,6 @@
   }
   function state(){
     return {main,account,page,language,connected,expired,changedTab,conflict,blocked,memoryOnly,saveError,gate,problem,
-      lightGuest:main&&!account&&!!parse(read('meow-town.save'))?.opened,
       dirty:cache?.dirty,at:cache?.at,guest,latest}
   }
   window.addEventListener('storage',event=>{

@@ -66,13 +66,10 @@ body:has(.mt-entry-form[open]) .mt-wait{display:none}
 .mt-profile .mt-transfer{display:flex;align-items:center;gap:10px;padding:10px;background:#e6efcf;border-radius:12px;color:#194e44;cursor:pointer}
 .mt-profile .mt-transfer input{width:20px;height:20px;margin:0;flex-shrink:0;accent-color:#19574e}
 .mt-profile .mt-transfer small{margin-top:3px}
-.mt-profile .mt-link,.mt-profile .mt-edition a{padding:0;background:none;box-shadow:none;min-height:34px;border:0;text-decoration:underline;text-underline-offset:3px;color:#165a50;font-weight:900;border-radius:4px;font-size:15px}
-.mt-profile .mt-info+.mt-link{margin-top:-9px}
+.mt-profile .mt-link{padding:0;background:none;box-shadow:none;min-height:34px;border:0;text-decoration:underline;text-underline-offset:3px;color:#165a50;font-weight:900;border-radius:4px;font-size:15px}
 .mt-profile .mt-danger{color:#9e3825}
 .mt-profile .mt-card{display:grid;gap:3px;border-radius:14px;padding:13px 15px;background:#e4edcf;color:#144f46}
 .mt-profile .mt-card b{font-size:17px;font-weight:1000}
-.mt-profile .mt-edition{text-align:center;font-size:14px;border-top:2px dashed #e2bd8e;padding-top:12px}
-.mt-profile .mt-edition small{margin-top:3px}
 .mt-profile .mt-msg{margin:12px 0 0;padding:10px 12px;background:#ffe1ca;color:#922e18;border-radius:12px;font-size:14px}
 .mt-profile .mt-ok{background:#e5efd3;color:#104e44}
 .mt-profile [aria-busy=true] .mt-content{pointer-events:none;opacity:.72}
