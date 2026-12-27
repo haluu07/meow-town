@@ -185,7 +185,7 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
       return
     }
     const engine=new Engine(GODOT_CONFIG)
-    engine.startGame({onProgress:update}).then(()=>{
+    Promise.resolve(window.meowCloud?.ready).then(()=>engine.startGame({onProgress:update})).then(()=>{
       finish()
       requestAnimationFrame(()=>el('status')?.remove())
     }).catch(err=>failed(connection,err))

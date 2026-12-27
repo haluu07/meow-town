@@ -1,0 +1,239 @@
+;window.meowCloud.mount(api=>{
+  const host=document.createElement('div')
+  host.className='mt-profile'
+  host.innerHTML=`<div class="mt-login" hidden></div>
+    <dialog class="mt-dialog" aria-labelledby="mt-title">
+      <div class="mt-paper">
+        <button type="button" class="mt-x" data-action="close">×</button>
+        <header><img src="/art/mochi.webp" width="80" height="65" alt=""><div><div class="mt-tag">Meow Town</div><h2 id="mt-title"></h2></div></header>
+        <div class="mt-content"></div>
+        <p class="mt-msg" role="alert" hidden></p>
+      </div>
+    </dialog>`
+  const $=q=>host.querySelector(q)
+  const bar=$('.mt-login'), modal=$('dialog'), content=$('.mt-content'), message=$('.mt-msg')
+  const T=(vi,en)=>api.state().language?en:vi
+  const escape=s=>String(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]))
+  const icon=d=>`<svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`
+  const person=icon('M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21v-1a6 6 0 0 1 6-5h4a6 6 0 0 1 6 5v1')
+  const cloud=icon('M7 18H6a4.5 4.5 0 0 1 0-9 6 6 0 0 1 11.5 1A4 4 0 0 1 18 18h-1M9 16l3 3 5-6')
+  const eye=icon('M2 12Q12 -3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0')
+  const button=(key,label,kind='')=>`<button type="button" data-action="${key}" class="${kind}">${label}</button>`
+  const submit=(text,style='mt-gold')=>`<button class="mt-submit ${style}" type="submit">${text}</button>`
+  const now=stamp=>new Date(stamp).toLocaleString(api.state().language?'en-GB':'vi-VN',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})
+  const summary=raw=>{
+    try{
+      const data=JSON.parse(raw)
+      const game=data.shift||data
+      const day=game.room?.day
+      return (Number.isInteger(day)?T('Ngày ','Day ')+day+' · ':'')+Number(game.served)+T(' khách · ',' served · ')+Number(game.coins)+T(' xu',' coins')
+    }catch{return T('Quán mới','New café')}
+  }
+  function syncText(s){
+    if(s.changedTab)return T('Quán đã mở ở tab khác','Another tab is active')
+    if(s.expired)return T('Đăng nhập lại','Sign in again')
+    if(s.conflict)return T('Chọn tiến độ','Choose a save')
+    if(s.saveError||s.blocked)return T('Chưa thể lưu','Save unavailable')
+    if(!s.connected)return T('Chờ kết nối','Waiting for connection')
+    if(s.memoryOnly)return T('Chỉ lưu trực tuyến','Cloud only')
+    if(s.dirty)return T('Đang lưu…','Saving…')
+    if(!s.at)return T('Đã đăng nhập','Signed in')
+    return T('Đã đồng bộ','Synced')
+  }
+  function field(name,label,type='text',autocomplete='username'){
+    const secret=type==='password'
+    const rules=secret?'minlength="8" maxlength="128"': 'pattern="[a-zA-Z0-9_]{3,24}" minlength="3" maxlength="24"'
+    return `<div class="mt-field"><label for="mt-${name}">${label}</label><div>
+      <input id="mt-${name}" name="${name}" type="${type}" required ${rules} autocomplete="${autocomplete}" autocapitalize="none" autocorrect="off" spellcheck="false">
+      ${secret?button('reveal',eye,'mt-eye'):''}</div></div>`
+  }
+  const pass=(name,label,fresh=false)=>field(name,label,'password',fresh?'new-password':'current-password')
+  const repeat=()=>pass('repeat',T('Nhập lại mật khẩu','Confirm password'),true)
+  function errorText(code){
+    const labels={
+      name:T('Tên gồm 3–24 chữ cái không dấu, số hoặc dấu _.','Use 3–24 letters, numbers or underscores.'),
+      password:T('Mật khẩu cần từ 8 đến 128 ký tự.','Use 8 to 128 characters for the password.'),
+      mismatch:T('Hai mật khẩu chưa khớp.','Passwords do not match.'),
+      taken:T('Tên này đã có người dùng. Bạn thử tên khác nhé.','That username is already taken.'),
+      login:T('Tên đăng nhập hoặc mật khẩu chưa đúng.','Incorrect username or password.'),
+      password_wrong:T('Mật khẩu hiện tại chưa đúng.','The current password is incorrect.'),
+      confirm:T('Hãy nhập đúng tên tài khoản để xác nhận.','Enter the exact account name to confirm.'),
+      origin:T('Hãy mở game bằng địa chỉ HTTPS của quán.','Open the café at its HTTPS address.'),
+      cookies:T('Bật cookie cho trang này rồi đăng nhập lại.','Enable site cookies and sign in again.'),
+      limited:T('Bạn thử nhiều lần rồi. Vui lòng đợi một lát.','Too many attempts. Please wait and try again.'),
+      busy:T('Quán đang đông. Bạn thử lại sau ít giây nhé.','The café is busy. Please retry shortly.'),
+      save:T('Bản lưu chưa hợp lệ. Tiến độ trên máy vẫn được giữ.','The save could not be validated. Your local copy is safe.'),
+      size:T('Bản lưu quá lớn. Tiến độ trên máy vẫn được giữ.','This save is too large. Your local copy is safe.'),
+      pending:T('Hãy đồng bộ xong trước khi đăng xuất.','Finish syncing before signing out.'),
+      session:T('Phiên đã hết hạn. Hãy mở lại quán rồi đăng nhập.','Session expired. Reload and sign in again.'),
+      conflict:T('Máy khác vừa lưu thêm. Hãy kiểm tra lại hai bản.','Another device just saved. Check both versions again.')
+    }
+    return labels[code]||T('Chưa kết nối được với quán. Kiểm tra mạng rồi thử lại.','Unable to connect. Check your network and try again.')
+  }
+  const inform=(text,ok=false)=>{
+    message.textContent=text||''
+    message.hidden=!text
+    message.classList.toggle('mt-ok',ok)
+    if(text&&modal.open)requestAnimationFrame(()=>{
+      if(modal.open&&!message.hidden)message.scrollIntoView({block:'nearest'})
+    })
+  }
+  let view='',busy=false,shownVersion=-1,oldBar='',oldEdge='',choosing=''
+  function panel(which){
+    const s=api.state()
+    view=which
+    let title='',html=''
+    const name=T('Tên đăng nhập','Username')
+    const label=T('Mật khẩu','Password')
+    const guest=s.guest()
+    const account=escape(s.account?.name||'')
+    inform('')
+    if(s.expired||s.changedTab){
+      title=T('Mở lại quán','Reopen the café')
+      html=`<p>${T('Phiên chơi đã thay đổi. Mở lại để tiếp tục đúng tài khoản.','Your session changed. Reload to continue with the right account.')}</p>${button('reload',T('Mở lại','Reload'),'mt-gold')}`
+    }else if(which==='login'||which==='register'){
+      const register=which==='register'
+      title=register?T('Tạo tài khoản','Create account'):T('Đăng nhập','Sign in')
+      html=`<div class="mt-pair mt-switch">${button('login',T('Đăng nhập','Sign in'),!register?'mt-teal':'')}${button('register',T('Đăng ký','Register'),register?'mt-teal':'')}</div>
+        <form autocomplete="on">
+          ${field('name',name)}
+          ${register?'<small>'+T('3–24 chữ cái không dấu, số hoặc dấu _.','3–24 letters, numbers or underscores.')+'</small>':''}
+          ${pass('password',label,register)}
+          ${register?'<small>'+T('8–128 ký tự. Dùng mật khẩu riêng cho game.','8–128 characters. Use a unique password.')+'</small>'+repeat():''}
+          ${guest?`<label class="mt-transfer"><input type="checkbox" name="transfer" checked><span>${register?T('Mang quán này vào tài khoản','Keep this café'):T('Mang quán này theo nếu tài khoản trống','Keep this café if the account is empty')}<small>${summary(guest)}</small></span></label>`:''}
+          ${submit(register?T('Tạo tài khoản','Create account'):T('Đăng nhập','Sign in'))}
+        </form>
+        <p class="mt-info">${guest?T('Quán khách vẫn nằm trên máy này.','Your guest café stays on this device.'):T('Đăng nhập để chơi tiếp trên máy khác.','Sign in to continue on another device.')}</p>
+        ${button('close',T('Chơi với tư cách khách','Play as guest'),'mt-link')}`
+    }else if(which==='password'){
+      title=T('Đổi mật khẩu','Change password')
+      html=`<form><input name="name" autocomplete="username" value="${account}" hidden readonly>
+        ${pass('password',T('Mật khẩu hiện tại','Current password'))}${pass('next',T('Mật khẩu mới','New password'),true)}${repeat()}
+        <small>${T('Đổi mật khẩu sẽ đăng xuất trên các thiết bị khác.','Changing your password signs out your other devices.')}</small>
+        ${submit(T('Lưu mật khẩu','Save password'))}</form>${button('home',T('Quay lại','Back'),'mt-link')}`
+    }else if(which==='delete'){
+      title=T('Xóa tài khoản','Delete account')
+      html=`<p>${T('Xóa vĩnh viễn tài khoản và cả hai bản lưu trực tuyến. Nhập đúng tên ','Permanently delete your account and both cloud saves. Enter ')}<b>${account}</b>${T(' để xác nhận.',' to confirm.')}</p>
+        <form>${field('confirm',name)}${pass('password',label)}${submit(T('Xóa vĩnh viễn','Delete permanently'),'mt-red')}</form>${button('home',T('Hủy','Cancel'),'mt-link')}`
+    }else if(s.conflict){
+      title=T('Chọn tiến độ','Choose a save')
+      shownVersion=s.conflict.version
+      html=`<p>${T('Quán đã thay đổi trên máy khác. Chọn bản bạn muốn chơi tiếp.','Your café changed on another device. Choose the save to keep.')}</p>
+        <div class="mt-card"><b>${T('Trên tài khoản','Cloud save')} · ${now(s.conflict.at)}</b>${summary(s.conflict.raw)}</div>
+        <div class="mt-card"><b>${T('Trên máy này','This device')}</b>${summary(s.latest())}</div>`
+      if(which==='confirm')html+=`<p>${choosing==='server'?T('Dùng bản trên tài khoản và thay tiến độ trên máy này?','Replace the local progress with the cloud save?'):T('Thay bản trên tài khoản bằng bản trên máy này?','Replace the cloud save with this device’s progress?')}</p>${button('resolve',T('Xác nhận','Confirm'),'mt-gold')}${button('home',T('Quay lại','Back'),'mt-link')}`
+      else html+=button('server',T('Dùng bản tài khoản','Use cloud save'),'mt-teal')+(s.latest()?button('device',T('Dùng bản trên máy','Use device save')):'')
+    }else{
+      title=account
+      html=`<div class="mt-card"><b id="mt-sync">${syncText(s)}</b><span>${summary(s.latest())}</span><small id="mt-date">${s.at?now(s.at):''}</small></div>
+        ${button('sync',cloud+T('Đồng bộ ngay','Sync now'),'mt-teal')}
+        <div class="mt-pair">${button('password',T('Đổi mật khẩu','Change password'))}${button('logout',T('Đăng xuất','Sign out'))}</div>
+        ${button('delete',T('Xóa tài khoản','Delete account'),'mt-link mt-danger')}`
+    }
+    if(which!=='delete'&&which!=='password'&&!s.conflict){
+      html+=`<div class="mt-edition">${s.main?T('Bản chính','Main game'):T('Bản nhẹ','Light game')} · <a href="${s.main?'/choi':'/godot/'}">${s.main?T('Mở bản nhẹ','Open light edition'):T('Mở bản chính','Open main game')}</a><small>${T('Mỗi bản có tiến độ riêng.','Each edition has its own progress.')}</small></div>`
+    }
+    if(!s.connected&&s.account)inform(errorText('offline'))
+    if(s.saveError)inform(errorText(s.saveError))
+    $('#mt-title').textContent=title
+    $('.mt-x').setAttribute('aria-label',T('Đóng','Close'))
+    content.innerHTML=html
+    for(const btn of host.querySelectorAll('.mt-eye')){
+      btn.setAttribute('aria-label',T('Hiện mật khẩu','Show password'))
+      btn.setAttribute('aria-pressed','false')
+    }
+    modal.scrollTop=0
+    oldEdge=edge(s)
+  }
+  const edge=s=>[s.conflict?.version||0,s.expired,s.changedTab].join('.')
+  function render(){
+    const s=api.state()
+    bar.hidden=s.page!==1
+    if(!bar.hidden){
+      const key=[s.account?.name,s.language,syncText(s)].join(':')
+      if(key!==oldBar){
+        oldBar=key
+        bar.classList.toggle('mt-light',!s.main)
+        bar.innerHTML=s.account?button('home',cloud+'<span>'+escape(s.account.name)+'<small>'+syncText(s)+'</small></span>','mt-teal'):
+          button('login',person+T('Đăng nhập','Sign in'),'mt-teal')+button('register',T('Đăng ký','Register'))
+      }
+    }
+    if(!modal.open)return
+    if(oldEdge!==edge(s)&&!busy){panel(s.account?'home':'login');return}
+    if($('#mt-sync'))$('#mt-sync').textContent=syncText(s)
+    if($('#mt-date'))$('#mt-date').textContent=s.at?now(s.at):''
+  }
+  function open(which){
+    panel(which||(api.state().account?'home':'login'))
+    if(!modal.open)modal.showModal()
+    if(api.state().account)void api.flush().then(api.refresh)
+  }
+  function close(){
+    if(busy)return
+    modal.close()
+    content.replaceChildren()
+    if(api.state().main)document.getElementById('canvas')?.focus({preventScroll:true})
+  }
+  async function run(job){
+    if(busy)return
+    busy=true
+    modal.setAttribute('aria-busy','true')
+    const submitBtn=$('.mt-submit')
+    const previous=submitBtn?.textContent
+    if(submitBtn)submitBtn.textContent=T('Đang xử lý…','Working…')
+    inform('')
+    try{await job()}
+    catch(error){inform(errorText(error.code))}
+    finally{
+      busy=false
+      modal.removeAttribute('aria-busy')
+      if(submitBtn)submitBtn.textContent=previous
+      render()
+    }
+  }
+  host.addEventListener('submit',event=>{
+    event.preventDefault()
+    const fd=new FormData(event.target)
+    const password=fd.get('password')
+    if(fd.has('repeat')&&fd.get('repeat')!==(fd.get('next')||password)){inform(errorText('mismatch'));return}
+    void run(async()=>{
+      if(view==='password'){
+        await api.password(password,fd.get('next'))
+        panel('home')
+        inform(T('Đã đổi mật khẩu.','Password changed.'),true)
+      }else if(view==='delete')await api.erase(password,fd.get('confirm'))
+      else if(view==='register'||view==='login')await api.signIn(view,fd.get('name').trim(),password,fd.has('transfer'))
+    })
+  })
+  host.addEventListener('click',event=>{
+    const button=event.target.closest('[data-action]')
+    if(!button||busy)return
+    const action=button.dataset.action
+    if(action==='close')close()
+    else if(action==='reveal'){
+      const input=button.previousElementSibling
+      input.type=input.type==='password'?'text':'password'
+      button.setAttribute('aria-pressed',String(input.type==='text'))
+      button.setAttribute('aria-label',input.type==='text'?T('Ẩn mật khẩu','Hide password'):T('Hiện mật khẩu','Show password'))
+    }else if(action==='reload')api.reload()
+    else if(action==='logout')void run(api.logout)
+    else if(action==='sync')void run(async()=>{
+      await api.flush();await api.refresh()
+      const s=api.state()
+      if(!s.conflict)inform(syncText(s),s.connected&&!s.dirty&&!s.saveError&&!s.blocked)
+    })
+    else if(action==='device'||action==='server'){choosing=action;panel('confirm')}
+    else if(action==='resolve')void run(async()=>{await api.resolve(choosing,shownVersion);panel('home')})
+    else open(action)
+  })
+  modal.addEventListener('cancel',event=>{event.preventDefault();close()})
+  modal.addEventListener('close',()=>{if(!modal.open)content.replaceChildren()})
+  // Game keyboard shortcuts must never receive credentials or the space/enter
+  // presses meant for a form. Native browser editing and focus still work.
+  for(const type of ['keydown','keyup','keypress']){
+    window.addEventListener(type,e=>{if(modal.open||host.contains(e.target))e.stopImmediatePropagation()},true)
+  }
+  host.addEventListener('pointerdown',e=>e.stopPropagation())
+  ;(document.getElementById('mt-entry')||document.body).append(host)
+  return {render,open}
+})

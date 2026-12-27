@@ -4,10 +4,12 @@ import {get,Agent} from 'node:http'
 import {createHash} from 'node:crypto'
 import {brotliDecompressSync,gunzipSync} from 'node:zlib'
 import assert from 'node:assert/strict'
+import {withAccounts} from '../deploy/cloud/build.mjs'
 const {files,version}=JSON.parse(await readFile('deploy/snapshot.json','utf8'))
 const port=Number(process.env.MEOW_PORT||1007)
 const agent=new Agent({keepAlive:true,maxSockets:8})
 const digest=b=>createHash('sha256').update(b).digest('hex')
+for(const [file,raw] of await withAccounts('deploy/build',false))files[file]=digest(raw)
 const request=(path,headers={},method='GET')=>new Promise((ok,fail)=>{
   const r=get({host:'127.0.0.1',port,method,path,headers,agent,timeout:20000},res=>{
     const chunks=[]
@@ -18,7 +20,7 @@ const request=(path,headers={},method='GET')=>new Promise((ok,fail)=>{
   r.on('timeout',()=>r.destroy(Error('timeout on '+path)))
   r.on('error',fail)
 })
-async function check(key,path='/'+key){
+async function check(key,path=key==='index.html'?'/choi':'/'+key){
   const wasm=key.endsWith('.wasm')
   const {body,status,headers:h}=await request(path,{'Accept-Encoding':wasm?'gzip, deflate, br':'identity'})
   assert.equal(status,200,path)
@@ -35,7 +37,9 @@ async function check(key,path='/'+key){
 try{
   const names=Object.keys(files)
   for(let i=0;i<names.length;i+=6)await Promise.all(names.slice(i,i+6).map(k=>check(k)))
-  for(const route of ['/','/choi','/godot','/godot/'])await check(route.startsWith('/godot')?'godot/index.html':'index.html',route)
+  for(const route of ['/','/index.html','/godot','/godot/'])await check('godot/index.html',route)
+  assert.equal((await request('/choi/')).headers.location,'/choi')
+  assert.equal((await request('/api/health')).body.toString(),'{"ok":true}')
   const wasm='/'+names.find(n=>n.endsWith('.wasm'))
   const br=await request(wasm,{'Accept-Encoding':'br'})
   const hash=digest(brotliDecompressSync(br.body))
@@ -58,5 +62,5 @@ try{
     assert.equal((await request(path)).status,404,path)
   }
   assert.equal((await request('/healthz')).status,200)
-  console.log('VPS_OK',version,names.length,'files, 4 routes, WASM negotiation, range, cache and isolation')
+  console.log('VPS_OK',version,names.length,'files, main aliases, explicit light edition, account API, WASM negotiation, range, cache and isolation')
 }finally{agent.destroy()}

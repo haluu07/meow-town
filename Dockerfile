@@ -3,6 +3,7 @@
 FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS assemble
 WORKDIR /build
 COPY deploy/prepare.mjs deploy/snapshot.json ./
+COPY deploy/cloud/ ./cloud/
 COPY public/ ./site/
 COPY deploy/build/ ./site/
 RUN node prepare.mjs

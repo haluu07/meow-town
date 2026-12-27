@@ -1,0 +1,127 @@
+{
+  "data": {
+    "initial_coins": 60,
+    "absent_cap_min": 240,
+    "cat_match_time": 0.8,
+    "diary_points": [
+      3,
+      10,
+      25
+    ],
+    "staff": [
+      [
+        "Mực",
+        0,
+        "bar"
+      ],
+      [
+        "Bơ",
+        3,
+        "kitchen"
+      ],
+      [
+        "Sữa",
+        20,
+        "any"
+      ],
+      [
+        "Cam",
+        40,
+        "any"
+      ],
+      [
+        "Mochi",
+        80,
+        "idle_bonus"
+      ]
+    ],
+    "stations_columns": [
+      "level",
+      "orders",
+      "fee",
+      "time_multiplier",
+      "coins_per_min"
+    ],
+    "stations": [
+      [
+        1,
+        0,
+        0,
+        1,
+        1
+      ],
+      [
+        2,
+        10,
+        150,
+        0.9,
+        2
+      ],
+      [
+        3,
+        40,
+        420,
+        0.8,
+        3
+      ]
+    ],
+    "food_columns": [
+      "name",
+      "station",
+      "seconds",
+      "coins",
+      "condition"
+    ],
+    "food": [
+      [
+        "Cà phê đen",
+        "bar",
+        10,
+        12,
+        "initial"
+      ],
+      [
+        "Bánh bơ",
+        "kitchen",
+        15,
+        18,
+        "cat_2"
+      ],
+      [
+        "Cà phê sữa",
+        "bar",
+        20,
+        26,
+        "orders_8"
+      ],
+      [
+        "Bánh chuối",
+        "kitchen",
+        25,
+        34,
+        "orders_12"
+      ],
+      [
+        "Trà đào",
+        "bar",
+        30,
+        40,
+        "bar_2"
+      ],
+      [
+        "Bánh dừa",
+        "kitchen",
+        35,
+        48,
+        "kitchen_2"
+      ]
+    ],
+    "shop": {
+      "awning": 90,
+      "bakery": 900
+    },
+    "queue_limit": 3,
+    "spawn_s": 12,
+    "mochi_bonus_per_min": 1
+  }
+}

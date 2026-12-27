@@ -1,4 +1,4 @@
-import blueprint from '../../reference/Cau-hinh-MT.json' with {type:'json'}
+import blueprint from './economy.json' with {type:'json'}
 
 export const BUILD = '1.4.0'
 export const SCHEMA = 7

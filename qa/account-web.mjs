@@ -1,0 +1,175 @@
+// Real gameplay and browser sessions. Only the opt-in live run touches the
+// specified origin. It owns one random disposable account and cleans it up.
+import {chromium,webkit} from '@playwright/test'
+import assert from 'node:assert/strict'
+import {randomBytes} from 'node:crypto'
+import {mkdir} from 'node:fs/promises'
+const live=process.argv.includes('--live')
+const base=live?'https://mew-town.qtech.ai.vn':'http://127.0.0.1:'+Number(process.env.MEOW_PORT||1007)
+const dir='tmp/cloud-release/'+(process.env.QA_TAG||(live?'live':'browsers'))+'/'
+await mkdir(dir,{recursive:true})
+const name='mtqa_'+randomBytes(7).toString('hex')
+const pass=randomBytes(19).toString('hex')
+const kits=[],errors=[],uploads=[]
+let id,first,other,accountCreated=false,removed=false
+const boot=async(p)=>{
+  await p.locator('#canvas').waitFor()
+  await p.locator('#status').waitFor({state:'detached',timeout:100000})
+  await p.locator('.mt-login:not([hidden]) button').first().waitFor()
+  await p.waitForTimeout(450)
+}
+const control=(p,action)=>p.locator('dialog [data-action="'+action+'"]').first()
+const start=(p,action)=>p.locator('.mt-login [data-action="'+action+'"]')
+const shot=async(p,label)=>{
+  await p.waitForTimeout(260)
+  const filled=await p.locator('.mt-field input').evaluateAll(fields=>fields.some(input=>input.value))
+  await p.screenshot({path:dir+label+'.png',mask:filled?[p.locator('.mt-field input:visible')]:[],scale:'css'})
+}
+async function browser(mobile){
+  const b=mobile?await webkit.launch():await chromium.launch({channel:'chrome',args:['--enable-webgl','--enable-unsafe-swiftshader']})
+  kits.push(b)
+  const ctx=await b.newContext({viewport:mobile?{width:390,height:844}:{width:1280,height:720},isMobile:mobile,hasTouch:mobile,locale:'vi-VN'})
+  const p=await ctx.newPage()
+  p.setDefaultTimeout(15000)
+  p.on('pageerror',err=>errors.push(err.message.slice(0,140)))
+  p.on('console',m=>{
+    if(m.type()==='error')errors.push(m.text().slice(0,140))
+    if(m.text().startsWith('MEOW_CAFE_BOOT'))console.log(m.text())
+  })
+  p.on('response',r=>{
+    if(r.url().endsWith('/api/v1/save'))uploads.push(r.status())
+    if(r.status()>=400)errors.push([r.status(),new URL(r.url()).pathname])
+    if(r.url().endsWith('/api/v1/register')&&r.ok())accountCreated=true
+  })
+  return p
+}
+const http=async(p,action,body={})=>{
+  const r=await p.context().request.post(base+'/api/v1/'+action,{
+    data:{game:'main',...body},headers:{Origin:base,'X-Meow-Client':'1'},timeout:14000
+  })
+  assert.ok(r.ok(),action+' status '+r.status())
+  return r.json()
+}
+const load=async(p,path='/')=>{
+  await p.goto(base+path,{waitUntil:'domcontentloaded',timeout:60000})
+  await boot(p)
+  const pack=await p.evaluate(()=>performance.getEntriesByType('resource').find(x=>x.name.endsWith('.pck'))?.name.split('/').pop())
+  assert.ok(pack)
+  return pack
+}
+const save=p=>p.evaluate(()=>[0,1].map(i=>JSON.parse(window.meowCloud.disk.getItem('meowtown.godot.v3.'+i)||'null')).filter(Boolean).sort((a,b)=>b.revision-a.revision)[0])
+async function press(p,x,y,mobile=false,delay=290){
+  if(mobile)await p.touchscreen.tap(x,y)
+  else await p.mouse.click(x,y)
+  await p.waitForTimeout(delay)
+}
+const auth=async(p,register)=>{
+  await p.fill('#mt-name',name)
+  await p.fill('#mt-password',pass)
+  if(register)await p.fill('#mt-repeat',pass)
+  const res=p.waitForResponse(r=>r.url().endsWith(register?'/api/v1/register':'/api/v1/login'))
+  await p.locator('dialog .mt-submit').click()
+  const reply=await res
+  assert.ok(reply.ok(),'auth HTTP '+reply.status())
+  const account=(await reply.json()).account
+  if(register)id=account.id
+  else assert.equal(account.id,id)
+  await start(p,'home').waitFor({timeout:100000})
+  await boot(p)
+  assert.ok((await start(p,'home').innerText()).includes(name))
+  const cookie=(await p.context().cookies()).find(v=>v.name===(live?'__Host-meow':'meow_local'))
+  assert.ok(cookie?.httpOnly&&cookie.secure===live&&cookie.sameSite==='Lax')
+}
+const cleanup=async()=>{
+  if(removed||!accountCreated)return
+  for(const p of [other,first]){
+    if(!p||p.isClosed())continue
+    try{
+      const state=await http(p,'status')
+      if(state.account?.name!==name||(id&&state.account.id!==id))continue
+      await http(p,'delete',{id:state.account.id,password:pass,confirm:name})
+      assert.equal((await http(p,'status')).account,null)
+      removed=true
+      console.log('Disposable account removed')
+      return
+    }catch{}
+  }
+  if(!removed)throw Error('Disposable account cleanup needs review')
+}
+try{
+  first=await browser(false)
+  const pack=await load(first)
+  console.log('Main route',pack)
+  await shot(first,'01-title')
+  await start(first,'register').click()
+  await shot(first,'02-register')
+  await control(first,'close').click()
+  for(const [x,y] of [[640,608],[1098,668],[598,382],[1013,621],[709,628],[500,621]])await press(first,x,y)
+  const before=await save(first)
+  assert.equal(before.shift.current.phase,'walk')
+  assert.equal(before.shift.current.cat,'sua')
+  await shot(first,'03-guest')
+  await press(first,1233,45)
+  await shot(first,'04-pause')
+  await press(first,479,611)
+  await control(first,'register').click()
+  assert.ok(await first.locator('[name=transfer]').isChecked({timeout:2500}))
+  await shot(first,'05-keep')
+  await auth(first,true)
+  const stored=await http(first,'session')
+  assert.equal(stored.account.id,id)
+  assert.deepEqual(JSON.parse(stored.slot.raw).shift,before.shift)
+  assert.deepEqual((await save(first)).shift,before.shift)
+  await shot(first,'06-migrated')
+  console.log('Guest order preserved in account',stored.slot.version)
+  await start(first,'home').click()
+  await shot(first,'07-account')
+  await control(first,'close').click()
+  await press(first,640,608)
+  await press(first,1098,668,false,1750)
+  const after=await save(first)
+  assert.equal(after.shift.current.phase,'stock')
+  await shot(first,'08-stock')
+  await first.waitForTimeout(1900)
+  const synced=await http(first,'session')
+  assert.equal(JSON.parse(synced.slot.raw).shift.current.phase,'stock')
+  assert.ok(synced.slot.version>1)
+  console.log('Auto upload',synced.slot.version)
+  other=await browser(true)
+  assert.equal(await load(other,'/godot/'),pack)
+  await shot(other,'09-phone')
+  await start(other,'login').click()
+  await shot(other,'10-phone-login')
+  await auth(other,false)
+  assert.deepEqual((await save(other)).shift,JSON.parse(synced.slot.raw).shift)
+  await press(other,195,723,true)
+  await shot(other,'11-continue')
+  await press(other,131,106,true,2200)
+  await shot(other,'12-cabinet')
+  await press(other,277,366,true,1800)
+  const take=await save(other)
+  assert.ok(take.shift.current.tray.includes('leaves'),'second device took tea')
+  const next=await http(other,'session')
+  assert.deepEqual(JSON.parse(next.slot.raw).shift.current.tray,take.shift.current.tray)
+  console.log('WebKit continued, picked tea',next.slot.version)
+  await first.reload({waitUntil:'domcontentloaded'})
+  await boot(first)
+  assert.deepEqual((await save(first)).shift.current.tray,take.shift.current.tray)
+  await start(first,'home').click()
+  await control(first,'logout').click()
+  await start(first,'login').waitFor({timeout:80000})
+  assert.equal((await http(first,'status')).account,null)
+  assert.deepEqual((await save(first)).shift,before.shift)
+  console.log('Sign-out restored original guest without account data')
+  assert.ok(uploads.length>0&&uploads.every(s=>s===200))
+  assert.deepEqual(errors,[])
+  await cleanup()
+  console.log('ACCOUNT_WEB_OK',live?'public':'local',pack,uploads.length,'real uploads')
+}catch(e){
+  console.error(e.message.slice(0,410),e.stack?.split('\n').filter(x=>x.includes('.mjs:')).at(-1),JSON.stringify(errors).slice(0,400))
+  for(const [i,p] of [first,other].entries())if(p)await shot(p,'error-'+i).catch(()=>{})
+  process.exitCode=1
+}finally{
+  await cleanup().catch(e=>{console.error(e.message);process.exitCode=1})
+  for(const b of kits)await b.close()
+}

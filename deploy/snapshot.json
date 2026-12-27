@@ -1,6 +1,6 @@
 {
-  "version": "20261227-rc1300",
-  "checksum": "bf7181ab1e0795d40bc9b678db669bd06c772037dd9a00878f0b46b201e9a5db",
+  "version": "accounts-2",
+  "checksum": "7cc6e4def3150d89c2b496a7684d48f5234cd01ef11cc45d0d467ce4c9cd3c1e",
   "files": {
     "art/alley-bar.webp": "af840af8aed400af1567345b13b7f689a09c3cda7056c3566755a859d2622694",
     "art/alley-pantry.webp": "0af583225f1513ae1a8e532c2b968fbac26362690eebad2f995c7fe79990d328",
@@ -161,7 +161,7 @@
     "art/work-muc.webp": "0d94c69c9076d03d4cb5a047e4aa31ebdca534581479bbf5bdd3a34f64e54326",
     "art/work-sua.webp": "06f5c7e8116f63d400f04c54d08f5dc5cd730d8e0f8d01392cac208ad330ecf5",
     "assets/index-CUVGIrbQ.css": "1bca68f993015b0f4236b7d4f92ebfbd76365720d63ee80bfd910c03db67eee3",
-    "assets/index-DKql4yS5.js": "03646e5a8b979d998ce4eeed57c644f2bba292dac4c62cd2e943137206197aa0",
+    "assets/index-KhWoldZv.js": "ccb3b04ffc6402b621567f070f4ab9fc784a8aff81d9e8e5a702ce854aeaccbf",
     "audio/alley.mp3": "1ebf71ca366344aee2f807df09970b37e4d7935395ebda99825e4b851e3fc615",
     "audio/bell.mp3": "595f58f2bf69a10a7cdc9723a22fc55f30be43a1838ef4bff5eba3dfbfc6829c",
     "audio/clack.mp3": "3dd7c43ba12e4d1ad2dc7ff85024b28dc2e971aade201209745133c177681b19",
@@ -183,8 +183,8 @@
     "fonts/nunito.txt": "40991bfa02ac620aae16dc527f3c47765a25e43f270d4c301ee6ab663a8d9015",
     "godot/cat-3a73ba75495ebfda.png": "3a73ba75495ebfdaa9a5bcf6fe5aed3f8d39e745da83efaa11b49391c152c01b",
     "godot/cat-cd35fe43c63601e6.png": "cd35fe43c63601e67fd73551c331534ce8b8ef65669b9776e48004fc02a22ae9",
-    "godot/game-1b28a9f79fe1541e.pck": "1b28a9f79fe1541e96bfc0d700d8b97e0f3ba3ba67eba91898e4f0f3b4e3ef06",
-    "godot/index.html": "1306d56c453ba2f94a00c5d3a0c8700683e950e653bbfeeba840e881551a348b",
+    "godot/game-f93548c68a29962c.pck": "f93548c68a29962c89c17653aef1802f1c6817bd894b35f9d6b2efaaf6ca8a16",
+    "godot/index.html": "e52109ace3b82c9dbf9ad827c66f6a498686a5531bf8edfdaafa2830d91b1216",
     "godot/runtime-16f16ec5dbb21816.audio.position.worklet.js": "be33985bc7160d6bf9646f259cd86b259cd67b02ccb297ee5c44f8ac84327bc8",
     "godot/runtime-16f16ec5dbb21816.audio.worklet.js": "5b476a9c9ce642c0ee4256436d1bc31d9c38f868aca0f9a8e2a57c18d2dec2a3",
     "godot/runtime-16f16ec5dbb21816.js": "33c94cb3175f3333b82e2a3be5e8e86f77986f0aa2042b1631f6367a4e5bb6ba",
@@ -206,12 +206,12 @@
     "godot/voice-d1a4528e2489d9c6.mp3": "d1a4528e2489d9c6b28162842a1c31723c5577d69d51acb05ef019921b9f1b42",
     "godot/voice-d67ade380ec6ad3f.mp3": "d67ade380ec6ad3f0a2efae80bc7b93d745af74d293bc27eb7553e7722311944",
     "godot/voice-f5c41294f3520f7d.mp3": "f5c41294f3520f7d7db6600b14c1b13426083fe930a2c1800077e72cfb7c351c",
-    "index.html": "b11fd8cdcb75f0cb92caf8a26dabd21197fd57eb18ba543e4b6bc6b99a948501",
+    "index.html": "94789b7a88c7e114959f8975d28a76b1dc6874372bd89840655db6ddc6fa3645",
     "manifest.webmanifest": "ccd7e44dc04a050a523df494f99ffd3500beb54c8e7369545324319c38d7de58",
     "meow-180.png": "0fbc2b837803e3dcbcae78c5c9096c39e670da0ad7a2d92637f2f6393d9f8000",
     "meow-192.png": "ae9bb0664a7ca1d5b4abad9f0caf24eb823ab858cedb9231d5f90bf3816b9142",
     "meow-512.png": "840c043a8705165f63844ad3c6786c107d652a3f25944e28fa04d56eb4c86df1",
     "meow-64.png": "d5fe2b251c2e8c1dce455c62b82c3c39af8f79a86767f2f15dc846923cd6a483",
-    "sw.js": "4a97aa4b069dbf8b026a8b937dae181963a9521cb53df5647ebda00223c51141"
+    "sw.js": "30a592d6c83ddeeda49e66ade95c5f36419a717fd6b3beefbbe253b9ed5ef059"
   }
 }

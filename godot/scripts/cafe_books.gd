@@ -138,7 +138,13 @@ func _pause() -> void:
 		register(link[0],r,null,link[2])
 	var state:=tr2("Tự động lưu  ·  Đồng hồ đã dừng","Autosave on  ·  Timers paused") if s.saved else tr2("Không lưu được. Kiểm tra tab trò chơi khác.","Save blocked. Check your other game tabs.")
 	label(state,Rect2(inner.position.x,inner.end.y-34,inner.size.x,33),17,TEAL if s.saved else RED)
-	_footer(tr2("Chơi tiếp","Resume"))
+	if s.account:
+		s.page_count=1
+		var button_width:=(inner.size.x-14)*.5
+		var bh:=46 if small else 53
+		action(center(Vector2(inner.position.x+button_width*.5,foot_y),button_width,bh),"account",tr2("Tài khoản","Account"),null,"paper",19)
+		action(center(Vector2(inner.end.x-button_width*.5,foot_y),button_width,bh),"back",tr2("Chơi tiếp","Resume"),null,"gold",20,"Esc")
+	else:_footer(tr2("Chơi tiếp","Resume"))
 
 func _settings() -> void:
 	var labels: Array=[

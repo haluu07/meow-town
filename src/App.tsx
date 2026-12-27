@@ -12,6 +12,7 @@ import { Town } from './ui/Town'
 import { PageView } from './ui/PageView'
 import { Recovery } from './ui/Settings'
 import { useLightScene } from './ui/useLightScene'
+import { cloud } from './account'
 
 export function App({store,sound}:{store:CafeStore,sound:AudioPlayer}){
   const snap=useSyncExternalStore(store.subscribe,store.snapshot)
@@ -20,6 +21,9 @@ export function App({store,sound}:{store:CafeStore,sound:AudioPlayer}){
   const say=useCallback((v:Text)=>phrase(locale,v),[locale])
   const [stack,push]=useState<Page[]>(()=>s.opened&&s.alley.active&&s.alley.phase!=='till'?[{id:'alley'}]:[])
   const page=stack.at(-1)
+  useLayoutEffect(()=>{
+    cloud?.screen(page?.id==='settings'?2:(!s.opened&&!page?1:0),locale==='vi'?0:1)
+  },[s.opened,page,locale])
   const [confirm,ask]=useState<Ask|null>(null)
   const [notice,toast]=useState<Message|null>(null)
   const sequence=useRef(0)

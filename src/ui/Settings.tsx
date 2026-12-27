@@ -12,6 +12,7 @@ import {currentPair,readCount} from '../core/select'
 import { RuleError } from '../core/errors'
 import { Art,Panel,Inform,Coins } from './parts'
 import { useCafe,saveJSON } from './game'
+import { cloud } from '../account'
 
 export function SettingsPage(){
   const {s,act,t,open,locale}=useCafe()
@@ -28,6 +29,7 @@ export function SettingsPage(){
       {(['vi','en'] as const).map(id=><button data-testid={'locale-'+id} key={id} className="choice" aria-pressed={locale===id} onClick={()=>act({type:'option',options:{locale:id}})}>{id==='vi'?'Tiếng Việt':'English'}</button>)}
     </div>
     <div className="list">
+      {cloud&&<button type="button" data-testid="account" onClick={()=>cloud?.openPanel()}><HardDriveDownload/><span>{t('Tài khoản và đồng bộ','Account & sync')}</span><ChevronRight/></button>}
       {switches.map(([k,I,label])=><button key={k} role="switch" aria-checked={s.opts[k]} data-testid={'opt-'+k} onClick={()=>act({type:'option',options:{[k]:!s.opts[k]}})}>
         <I size={21}/><span>{label}</span><span className="switch"><i>{s.opts[k]&&<Check size={14} strokeWidth={4}/>}</i></span>
       </button>)}
@@ -73,7 +75,7 @@ export function Support(){
       <p>{t('Hai mèo trực suốt một đơn sẽ thân thêm một điểm. Xem Nhật ký để biết cặp nào có chuyện. Khay đôi cho hai mèo làm cùng lúc để sưu tầm tem.','Keep two cats together for a whole order to earn a heart. Check the diary for story pairs. Make duet trays together to collect stamps.')}</p>
       <p>{t('Mọi thao tác kéo đều có thể làm bằng chạm. Dùng Tab, Enter và Esc nếu chơi bằng bàn phím.','Every drag has a tap alternative. You can use Tab, Enter and Esc on a keyboard.')}</p>
     </details>
-    <p className="note">{t('Chơi cục bộ. Không có quảng cáo, thanh toán hay đồng bộ đám mây. Hãy sao lưu trước khi xóa dữ liệu trình duyệt.','Local game. No ads, purchases or cloud sync. Export a copy before clearing browser data.')}</p>
+    <p className="note">{cloud?t('Bản nhẹ có tiến độ riêng. Đăng nhập trong Cài đặt để chơi tiếp trên thiết bị khác.','The light edition has a separate save. Sign in under Settings to continue on another device.'):t('Chơi cục bộ. Không có quảng cáo, thanh toán hay đồng bộ đám mây. Hãy sao lưu trước khi xóa dữ liệu trình duyệt.','Local game. No ads, purchases or cloud sync. Export a copy before clearing browser data.')}</p>
     <div className="list">
       <button role="switch" aria-checked={s.opts.insights} onClick={()=>act({type:'option',options:{insights:!s.opts.insights}})}>
         <BookOpen/><span>{t('Nhật ký kỹ thuật cục bộ','Local diagnostics')}</span><span className="switch"><i/></span>

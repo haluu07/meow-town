@@ -2,6 +2,9 @@
 const ROOT=self.registration.scope
 const url=path=>new URL(path,ROOT).href
 const manifest=new Set(FILES.map(url))
+// In Docker the root and /index.html launch Godot. Never use a cached light
+// client as the fallback for the main game, or cache any account requests.
+const entryUrl=url(self.MEOW_VPS?'choi':'index.html')
 // An ephemeral browser can retain its worker and local saves but drop every
 // response in Cache Storage when the last tab closes. Keep a second, scoped
 // copy of the static files only. It is optional and never touches game saves.
@@ -96,7 +99,7 @@ async function local(key){
   }
 }
 async function cached(request,key){
-  if(key===url('index.html')&&request.mode==='navigate'){
+  if(key===entryUrl&&request.mode==='navigate'){
     // Check the tiny HTML entry on each online visit. A slow network, a
     // captive portal or an outage must not strand a player with a blank page.
     const abort=new AbortController()
@@ -138,6 +141,6 @@ self.addEventListener('fetch',event=>{
   const path=new URL(request.url)
   path.search=''
   path.hash=''
-  const key=path.href===ROOT||path.href===url('choi')?url('index.html'):path.href
+  const key=self.MEOW_VPS?path.href:path.href===ROOT||path.href===url('choi')?entryUrl:path.href
   if(manifest.has(key))event.respondWith(cached(request,key))
 })

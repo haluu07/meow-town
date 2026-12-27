@@ -203,6 +203,7 @@ func _resting() -> bool:
 	return not s.shift.timers_running()
 
 func _sync_views(delta: float) -> void:
+	if s.account:archive.update_screen()
 	if delta>0 and not s.dirty and not s.actions.is_empty() and _resting():
 		# The guide on the computer pulses independently of the stock list.
 		if s.book=="" and not s.quiet and s.shift.stock.phase=="computer" and s.first_help and s.learning("submit"):
@@ -296,6 +297,10 @@ func _command(key: String,arg: Variant=null) -> void:
 			return
 		if key not in ["pause","help","diary","guide","settings","tips_off"]:return
 	match key:
+		"account":
+			if s.account and s.book=="pause":
+				_flush()
+				s.account.openPanel()
 		"close","back":_back()
 		"pause","guide","staff","diary","help","settings","room","stockbook":
 			if key=="room" and (not s.entered or s.delivering or s.shift.room.closing==2):return

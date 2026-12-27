@@ -60,6 +60,7 @@ var drag := Vector2.ZERO
 var drawing := false
 var dirty := true
 var host: JavaScriptObject
+var account: JavaScriptObject
 var open_ticket := false
 var low_power := false
 var hovered: Vector2 = Vector2(-100,-100)

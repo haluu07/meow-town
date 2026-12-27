@@ -13,6 +13,8 @@ var changed := false
 var busy := false
 var last := ""
 var previous: Array[String] = ["",""]
+var last_screen:=-1
+var last_language:=-1
 
 func _init(s: CafeSession, path: String="") -> void:
 	state = s
@@ -20,10 +22,11 @@ func _init(s: CafeSession, path: String="") -> void:
 	if path=="":
 		folder="user://"
 		if OS.has_feature("web"):
+			state.account=JavaScriptBridge.get_interface("meowCloud")
 			JavaScriptBridge.eval("""window.meowTownSaves=(function(){
 				try {
 					const prefix="meowtown.godot.v3.";
-					const storage=window.localStorage;
+					const storage=window.meowCloud?.disk||window.localStorage;
 					storage.getItem(prefix+0);
 					return {
 						read(i){try{return storage.getItem(prefix+i)||""}catch(e){return "!"}},
@@ -91,7 +94,16 @@ func load_best() -> bool:
 	elif bad>0:
 		blocked=true
 	state.saved=not blocked
+	if state.account:state.account.validated(slot,blocked)
 	return slot!=-1
+
+func update_screen() -> void:
+	if not state.account:return
+	var mode:=1 if not state.entered and state.book=="" else (2 if state.book=="pause" else 0)
+	if last_screen==mode and last_language==state.menu.language:return
+	last_screen=mode
+	last_language=state.menu.language
+	state.account.screen(mode,last_language)
 
 func save() -> bool:
 	if blocked or busy:return false

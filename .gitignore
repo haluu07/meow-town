@@ -19,6 +19,8 @@ qa/screens/
 *.pem
 *.p12
 *.vhdx
+backups/
+*.dump
 art/audio/
 art/raw/
 art/*.json

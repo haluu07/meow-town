@@ -3,6 +3,7 @@ import { App } from './App'
 import { CafeStore,localDisk } from './core/storage'
 import { AudioPlayer } from './art/audio'
 import { loadScene } from './art/sprites'
+import { cloud } from './account'
 import './fonts.css'
 import './base.css'
 import './ui/town.css'
@@ -13,9 +14,14 @@ import './ui/studio.css'
 const container=document.getElementById('root')!
 const root=createRoot(container)
 const systemPrefersLess=matchMedia('(prefers-reduced-motion: reduce)').matches
-const store=new CafeStore(localDisk,navigator.language,undefined,systemPrefersLess)
-const sound=new AudioPlayer(store.state().opts)
+let store:CafeStore,sound:AudioPlayer
 const boot=async()=>{
+  if(!store){
+    if(cloud)await cloud.ready
+    store=new CafeStore(cloud?.disk??localDisk,navigator.language,undefined,systemPrefersLess)
+    cloud?.validated(0,store.snapshot().status!=='playing')
+    sound=new AudioPlayer(store.state().opts)
+  }
   try{
     await loadScene()
     root.render(<App store={store} sound={sound}/>)
