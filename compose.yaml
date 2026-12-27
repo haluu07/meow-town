@@ -60,6 +60,10 @@ services:
     build:
       context: .
     image: meow-town:${MEOW_IMAGE_TAG:-local}
+    ulimits:
+      nofile:
+        soft: 4096
+        hard: 4096
     networks: [default, backend]
     depends_on:
       api:

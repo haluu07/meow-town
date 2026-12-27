@@ -4,11 +4,11 @@ Game quản lý quán cà phê mèo. Trên VPS, [trang chủ](https://mew-town.q
 
 ## Chơi trên nhiều thiết bị
 
-1. Mở đúng bản game trên thiết bị đang có quán. Chọn **Đăng ký** ở màn hình đầu, **Tạm dừng → Tài khoản** trong bản chính hoặc **Cài đặt → Tài khoản** trong bản nhẹ.
-2. Đặt tên đăng nhập và mật khẩu riêng. Giữ dấu chọn **Mang quán này vào tài khoản** để sao chép quán khách. Đăng nhập vào tài khoản đã có tiến độ sẽ ưu tiên bản lưu của tài khoản. Đăng xuất sẽ trả về quán khách trên máy.
+1. Mở đúng bản game trên thiết bị đang có quán. Trên VPS bạn cần đăng nhập hoặc đăng ký trước khi chơi. Game kiểm tra phiên trực tuyến mỗi lần mở trang. Khi phiên còn hiệu lực bạn sẽ vào thẳng game.
+2. Chọn **Đăng ký** và đặt tên đăng nhập cùng mật khẩu riêng. Nếu có quán cũ trên trình duyệt, giữ dấu chọn **Mang quán cũ vào tài khoản** để sao chép. Đăng nhập vào tài khoản đã có tiến độ sẽ ưu tiên bản lưu của tài khoản. Đăng xuất sẽ quay lại màn hình đăng nhập.
 3. Trước khi chuyển thiết bị, vào **Tài khoản** và chờ **Đã đồng bộ**. Đăng nhập cùng tài khoản và mở cùng bản game trên máy mới. Nếu cả hai máy đã chơi tiếp, so sánh tiến độ trước khi chọn bản muốn giữ.
 
-Quán khách lưu trong trình duyệt theo giao thức, tên miền và cổng. Dữ liệu từ Vercel hoặc địa chỉ IP cũ không tự chuyển sang tên miền mới. Quán tài khoản có bản sao trên máy và được đồng bộ với PostgreSQL. Khi mất mạng, đợi kết nối trở lại và kiểm tra đồng bộ trước khi đóng tab hoặc xóa dữ liệu web. Có thể đổi mật khẩu và xóa tài khoản. Game chưa có khôi phục mật khẩu qua email.
+Quán cũ lưu trong trình duyệt theo giao thức, tên miền và cổng. Dữ liệu từ Vercel hoặc địa chỉ IP cũ không tự chuyển sang tên miền mới. Quán tài khoản đồng bộ với PostgreSQL từ lúc mở cửa, trước khi nhận đơn đầu tiên. Khi mất mạng trong ca, đợi kết nối trở lại và kiểm tra đồng bộ trước khi đóng tab hoặc xóa dữ liệu web. Để xem trạng thái lưu, đổi mật khẩu hoặc xóa tài khoản, chọn **Tạm dừng → Tài khoản** trong bản chính hoặc **Cài đặt → Tài khoản** trong bản nhẹ. Game chưa có khôi phục mật khẩu qua email.
 
 ## Chạy trên VPS
 

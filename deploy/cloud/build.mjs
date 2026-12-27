@@ -23,8 +23,23 @@ export async function withAccounts(dir,write=true){
     // recognizes an application root and a relative index script. Both entry
     // pages support that contract, including the very first upgrade visit.
     const host=main?'<div id="root"><div id="mt-entry"></div></div>':'<div id="mt-entry"></div>'
-    const page=html.replace('</head>',`<link rel="stylesheet" href="${url}.css">\n</head>`)
-      .replace('<body>',`<body>\n${host}<script src="${url}.js" data-game="${game}"></script>`)
+    const door=`<div id="mt-door"><div class="mt-scene"></div><div class="mt-wait" role="status">Đang mở sổ quán…</div></div>`
+    // Defer the entire boot (including the slow-network watchdog) until the
+    // server confirms the session. A missing script must never boot a guest.
+    let guarded=html
+    if(main){
+      const start=html.indexOf('const GODOT_CONFIG = ')
+      const end=html.indexOf('</script>',start)
+      assert.ok(start>0&&end>start&&html.slice(start,end).includes('engine.startGame('))
+      guarded=html.slice(0,start)+'window.meowCloud?.ready.then(()=>{\n'+html.slice(start,end)+'\n})\n'+html.slice(end)
+    }else{
+      const module=html.match(/<script type="module" crossorigin src="(\.\/assets\/index-[\w-]+\.js)"><\/script>/)
+      assert.ok(module)
+      guarded=html.replace(module[0],`<script type="module" data-src="${module[1]}">window.meowCloud?.ready.then(()=>import("${module[1]}"))</script>`)
+    }
+    const page=guarded.replace('</head>',`<link rel="stylesheet" href="${url}.css">\n</head>`)
+      .replace('<body>',`<body>\n${host}${door}<script src="${url}.js" data-game="${game}"></script>
+      <script>if(!window.meowCloud){document.querySelector('.mt-wait').innerHTML='Chưa tải được sổ quán. <a href="'+location.pathname.replace(/[^a-zA-Z0-9/.]/g,'')+'">Thử lại</a>'}</script>`)
     assert.ok(page.includes('id="root"')&&page.includes('src="./assets/index-')&&page.includes('data-game='))
     additions.set(file,page)
   }
@@ -33,7 +48,7 @@ export async function withAccounts(dir,write=true){
   const list=JSON.parse(worker.match(/^const FILES=(.*)$/m)[1]).map(p=>p==='index.html'?'choi':p)
   list.push(asset+'.js',asset+'.css')
   assert.ok(!list.includes('index.html')&&list.includes('choi'))
-  const release=createHash('sha256').update(worker).update(version).digest('hex').slice(0,16)
+  const release=createHash('sha256').update(worker).update(version).update(additions.get('index.html')).digest('hex').slice(0,16)
   additions.set('sw.js','self.MEOW_VPS=true\n'+worker
     .replace(/^const FILES=.*$/m,()=> 'const FILES='+JSON.stringify(list))
     .replace(/^const VERSION=.*$/m,()=> 'const VERSION=PREFIX+"'+release+'"')

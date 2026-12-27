@@ -9,7 +9,9 @@
   const cacheKey=(id,edition=game)=>prefix+id+'.'+edition
   let account=null, page=0, language=0, connected=true, changedTab=false, expired=false
   let cache=null, key='', serialized=null, conflict=null, request=null, timer=null, retry=0, lastCheck=0
-  let playable=-1, blocked=false, memoryOnly=false, switching=false, checking=false, saveError=''
+  let blocked=false, memoryOnly=false, switching=false, checking=false, saveError=''
+  let gate='checking', unlock, verified=false, problem='', migration=null
+  const ready=new Promise(resolve=>{unlock=resolve})
   let render=()=>{}, openPanel=()=>{}
   const parse=s=>{try{return JSON.parse(s)}catch{return null}}
   const read=k=>{try{return localStorage.getItem(k)}catch{return null}}
@@ -25,21 +27,26 @@
     data.events=[]
     return JSON.stringify(data)
   }
-  const latest=()=>account?cache.values[cache.current]||null:
-    !blocked&&playable>=0?read(keys[playable]):null
-  function guest(){
-    if(account)return null
-    const raw=latest()
-    if(!main&&!parse(raw)?.opened)return null
-    return progress(raw)
+  const latest=()=>cache?.values[cache.current]||null
+  // Read the old guest slots only for an explicit one-time import. Never let a
+  // signed-out tab open a game or use them as a fallback for an online profile.
+  function oldCafe(){
+    const slots=keys.map(read).map(raw=>({raw,data:parse(raw)}))
+    if(!main)return progress(slots.find(({data:d})=>d?.schema===7&&d.opened&&d.profile&&d.opts&&d.alley)?.raw)||null
+    if(slots.some(({data:d})=>d?.format>1))return null
+    return slots.filter(({data:d})=>d?.format===1&&Number.isSafeInteger(d.revision)&&d.revision>0&&d.prefs&&
+      d.shift?.version===3&&d.shift?.room?.day>0&&d.shift.current&&d.shift.stock?.remaining&&d.shift.night)
+      .sort((a,b)=>b.data.revision-a.data.revision)[0]?.raw||null
   }
+  const guest=()=>account?migration:oldCafe()
   async function call(action,values={},keep=false){
+    if(location.protocol!=='https:'&&!['localhost','127.0.0.1'].includes(location.hostname))throw fail('origin')
     const body=JSON.stringify({game,...values})
     const ctrl=new AbortController()
     const timeout=setTimeout(()=>ctrl.abort(),action==='session'?4500:12000)
     try{
       const res=await fetch('/api/v1/'+action,{
-        method:'POST',credentials:'same-origin',cache:'no-store',
+        method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',
         headers:{'Content-Type':'application/json','X-Meow-Client':'1'},
         body,signal:ctrl.signal,keepalive:keep&&new Blob([body]).size<60000
       })
@@ -76,9 +83,7 @@
     serialized=read(key)
     const old=parse(serialized)
     if(old?.values&&Number.isSafeInteger(old.base)&&keys.includes(old.current))cache=old
-    if(!slot){
-      if(!cache)throw fail('offline')
-    }else if(cache?.dirty&&progress(latest())!==slot.raw){
+    if(cache?.dirty&&progress(latest())!==slot.raw){
       if(cache.base!==slot.version)conflict=slot
     }else if(cache&&cache.base===slot.version&&progress(latest())===slot.raw){
       if(cache.dirty)persist({...cache,dirty:false})
@@ -87,35 +92,29 @@
   }
   const disk={
     getItem(k){
-      if(!account)return localStorage.getItem(k)
+      if(!account||gate)throw fail('session')
       return cache.values[k]??null
     },
     setItem(k,value){
       if(switching)return
-      if(!account){
-        localStorage.setItem(k,value)
-        // The first save may have happened since boot, for example when
-        // signing up from Pause in the middle of the first order.
-        if(k===keys[0]||(main&&k===keys[1]))playable=keys.indexOf(k)
-        return
-      }
+      if(!account||gate||!active())throw fail('session')
       if(cache.values[k]===value)return
       const fresh=main?keys.includes(k):k===keys[0]
       const next={...cache,values:{...cache.values,[k]:value}}
       if(fresh){next.current=k;next.dirty=true}
       persist(next)
-      if(fresh){schedule();render()}
+      if(fresh){schedule(cache.base===0?0:1200);render()}
     },
     removeItem(k){
       if(switching)return
-      if(!account){localStorage.removeItem(k);return}
+      if(!account||gate||!active())throw fail('session')
       const values={...cache.values}
       delete values[k]
       persist({...cache,values})
     }
   }
   function schedule(delay=1200){
-    if(!active()||!account||!cache?.dirty||conflict||timer||request||blocked||saveError)return
+    if(!verified||!active()||!account||!cache?.dirty||conflict||timer||request||blocked||saveError)return
     timer=setTimeout(()=>{timer=null;void flush()},delay)
   }
   function retryLater(){
@@ -123,7 +122,7 @@
     connected=false
   }
   async function refresh(){
-    if(!active()||checking||!account||request)return
+    if(!active()||gate||checking||!account||request)return
     checking=true
     lastCheck=Date.now()
     const base=cache.base
@@ -155,7 +154,7 @@
   async function flush(keep=false){
     if(request)return request
     if(timer){clearTimeout(timer);timer=null}
-    if(!active()||!account||!cache?.dirty||conflict||blocked||saveError)return
+    if(!verified||!active()||!account||!cache?.dirty||conflict||blocked||saveError)return
     const raw=latest()
     if(!raw)return
     const base=cache.base
@@ -184,30 +183,59 @@
     clearTimeout(timer)
     location.reload()
   }
-  async function init(){
-    let result
-    try{
-      result=await call('session')
-      if(result.account)attach(result.account,result.slot)
-      else remember(marker,null)
-    }catch{
-      connected=false
-      const last=localAccount()
-      if(last?.id&&read(cacheKey(last.id))){
-        try{attach(last,null)}catch{account=null;cache=null}
+  function start(){
+    if(!account||!active()||!cache)return
+    gate=conflict?'conflict':migration?'import':''
+    render()
+    if(!gate)unlock()
+  }
+  function accept(result,explicit=false){
+    if(!result.account?.id||!result.slot||!Number.isSafeInteger(result.slot.version))throw fail('session')
+    connected=true
+    problem=''
+    attach(result.account,result.slot)
+    if(explicit)remember(key+'.offered','1')
+    if(!cache.base&&!cache.dirty&&!explicit&&!read(key+'.offered'))migration=oldCafe()
+    start()
+  }
+  async function importOld(keep){
+    if(!active()||gate!=='import'||!migration||cache.base)throw fail('changed')
+    if(keep){
+      try{
+        const saved=await call('save',{id:account.id,base:0,raw:migration})
+        persist(remoteCopy({...saved.slot,raw:migration}))
+      }catch(e){
+        if(e.code==='conflict')return reload()
+        if(e.code==='session')expired=true
+        throw e
       }
     }
+    remember(key+'.offered','1')
+    migration=null
+    start()
+  }
+  async function init(){
+    try{
+      const result=await call('session')
+      if(result.account)return accept(result)
+      remember(marker,null)
+    }catch(e){
+      connected=false
+      problem=e.code||'offline'
+    }
+    gate='login'
     render()
   }
   function validated(slot,bad){
-    playable=Number(slot)
+    const playable=Number(slot)
+    verified=true
     blocked=!!bad
     if(main&&!bad&&playable>=0&&account&&keys[playable]!==cache.current){
       // Godot recovered the previous slot. Only promote it after the engine
       // has validated inventory, order history, table and shift accounting.
       persist({...cache,current:keys[playable],dirty:true})
     }
-    schedule()
+    schedule(cache.base===0?0:1200)
     render()
   }
   function screen(mode,locale){
@@ -216,20 +244,19 @@
     render()
   }
   async function signIn(action,name,password,transfer){
-    if(!active()||account)throw fail('session')
+    if(!active()||account||gate!=='login')throw fail('session')
+    if(navigator.cookieEnabled===false)throw fail('cookies')
     const initial=transfer?guest():null
     const result=await call(action,{name,password,initial})
     // A browser with cookies disabled cannot actually continue the session.
-    const verify=await call('status')
+    const verify=await call('session')
     if(verify.account?.id!==result.account.id)throw fail('cookies')
-    remember(marker,JSON.stringify(result.account))
-    reload()
+    accept(verify,true)
   }
   function forget(){
     for(const mode of ['main','light']){
       const k=cacheKey(account.id,mode)
       if(!parse(read(k))?.dirty)remember(k,null)
-      remember(k+'.recovery',null)
     }
     remember(marker,null)
     reload()
@@ -249,7 +276,10 @@
   }
   async function erase(password,confirm){
     await call('delete',{id:account.id,password,confirm})
-    for(const mode of ['main','light'])remember(cacheKey(account.id,mode),null)
+    for(const mode of ['main','light']){
+      remember(cacheKey(account.id,mode),null)
+      remember(cacheKey(account.id,mode)+'.offered',null)
+    }
     forget()
   }
   async function resolve(source,version){
@@ -263,7 +293,9 @@
       try{
         const result=await call('save',{id:account.id,base:version,raw})
         persist({...cache,base:result.slot.version,at:result.slot.at,dirty:progress(latest())!==raw})
-        conflict=null;connected=true;retry=0;schedule();render()
+        conflict=null;connected=true;retry=0;schedule()
+        if(gate)start()
+        else render()
       }catch(error){
         if(error.code==='conflict')await compare()
         throw error
@@ -271,11 +303,12 @@
     }
   }
   function state(){
-    return {main,account,page,language,connected,expired,changedTab,conflict,blocked,memoryOnly,saveError,
+    return {main,account,page,language,connected,expired,changedTab,conflict,blocked,memoryOnly,saveError,gate,problem,
+      lightGuest:main&&!account&&!!parse(read('meow-town.save'))?.opened,
       dirty:cache?.dirty,at:cache?.at,guest,latest}
   }
   window.addEventListener('storage',event=>{
-    if(switching)return
+    if(switching||gate==='checking')return
     if(event.key===marker||event.key===null){
       if((localAccount()?.id||null)!==(account?.id||null)){changedTab=true;render()}
     }else if(account&&event.key===key&&read(key)!==serialized){changedTab=true;render()}
@@ -293,12 +326,13 @@
   window.addEventListener('pagehide',()=>queueMicrotask(()=>flush(true)))
   setInterval(()=>{if(!document.hidden&&account&&!cache.dirty&&Date.now()-lastCheck>30000)void refresh()},40000)
   window.meowCloud={
-    disk,ready:init(),validated,screen,openPanel:()=>openPanel(),
+    disk,ready,validated,screen,openPanel:()=>openPanel(),
     mount(factory){
-      const ui=factory({state,signIn,logout,password,erase,resolve,flush,refresh,reload})
+      const ui=factory({state,signIn,importOld,logout,password,erase,resolve,flush,refresh,reload})
       render=ui.render
       openPanel=ui.open
       render()
+      void init()
     }
   }
 })()
