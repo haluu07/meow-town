@@ -1,0 +1,82 @@
+/* The final receipt stays behind the editable timetable. */
+.crew-end .crew-again{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.crew-end .crew-again .btn{min-width:0;padding-inline:.25em;font-size:1em}
+.crew-again .btn svg{width:1.1em;height:1.1em}
+.crew-served{gap:2px}
+.crew-served>div{flex:1}
+.crew-served small{font-variant-numeric:tabular-nums}
+.crew-served .art{max-width:100%}
+.shift-review{width:min(100%,48em)}
+.shift-review>header .rush-stars{font-size:1.45em;filter:drop-shadow(0 2px 0 #823b17)}
+.shift-review .review-body{gap:0;outline-offset:-4px}
+.review-body:focus-visible{outline:3px solid #124c90}
+.review-hint{display:flex;gap:.65em;align-items:center;background:#ffebad;border:2px solid #db9948;border-radius:.84em;padding:.55em .7em;color:#632e14;font-weight:900;line-height:1.27}
+.review-hint svg{width:1.56em;height:1.56em;fill:#ffcd50;stroke-width:2.1}
+.review-visit{display:flex;gap:.72em;align-items:center;color:#5c341e;line-height:1.23;font-size:.94em;background:#f0f6cb;border:2px solid #619563;border-radius:.84em;padding:.42em .72em;margin-top:.35em}
+.review-visit b{color:#155747;margin-right:.44em;white-space:nowrap}
+.review-visit .paw-seal{font-size:.9em}
+@media(min-width:780px) and (min-height:660px){
+  .shift-review:has(.review-visit){width:min(100%,54em)}
+  .review-visit~.review-order{padding-block:.3em}
+  .review-visit~.review-order .review-art>.art:first-child{height:3.68em}
+}
+.review-order{display:flex;align-items:center;gap:.85em;border-bottom:2px dashed #dcb37c;padding:.55em 0;line-height:1.18}
+.review-art{flex:none;position:relative;width:4.73em;align-self:center}
+.review-art>.art:first-child{width:100%;height:4.35em;object-fit:contain;filter:drop-shadow(0 3px 1px #83461936)}
+.review-art>.art+img{position:absolute;bottom:-.2em;right:-.23em;border:1.7px solid #945525;border-radius:50%;background:#fff9db;box-shadow:0 2px #a25d33;width:2.43em;height:2.43em}
+.review-main{min-width:0;flex:1;display:grid;gap:.23em;font-variant-numeric:tabular-nums}
+.review-dish,.review-facts,.review-notes,.review-main span{display:flex;align-items:center}
+.review-dish{justify-content:space-between;gap:.32em}
+.review-dish h3{font-size:1.12em}
+.review-dish strong{padding:.18em .52em;background:#dfefd3;border-radius:.7em;white-space:nowrap;font-size:.9em}
+.review-dish strong.late{background:#ffdfc9;color:#972a20}
+.review-facts,.review-notes{font-size:.86em;flex-wrap:wrap;gap:.25em .98em}
+.review-main span{gap:.35em;font-weight:850}
+.review-facts b{color:#155f50}
+.review-main svg{width:1.06em;height:1.06em}
+.review-notes{color:#71422b}
+.review-main .review-wait{color:#873e13}
+.review-help{color:#6b3d22;font-size:.86em;padding:.65em .15em .12em}
+@media(min-width:780px) and (min-height:660px){
+  .shift-review:has(.review-order:nth-of-type(5)){font-size:clamp(15px,2.08dvh,20px)}
+  .review-order{padding-block:.42em}
+  .review-art>.art:first-child{height:4em}
+  .review-main{gap:.16em}
+  .review-help{font-size:.88em;line-height:1.22}
+  .large .shift-review:has(.review-order:nth-of-type(5)){font-size:clamp(18px,2.5dvh,22px)}
+}
+@media(max-width:610px){
+  .crew-again .btn svg{display:none}
+  .crew-end .crew-again .btn{padding-inline:.13em;min-height:42px}
+  .crew-end .crew-served small{white-space:pre-line;text-align:center;line-height:1.16}
+  .review-order{gap:.7em}
+  .review-art{width:3.72em}
+  .review-art>.art:first-child{height:3.75em}
+  .review-art>.art+img{width:2.05em;height:2.05em}
+  .review-facts,.review-notes{font-size:.93em;gap:.18em .6em}
+  .review-hint{gap:.44em}
+  .review-dish h3{font-size:1.09em}
+  .shift-review>header .rush-stars{font-size:1.04em}
+}
+@media(max-width:450px){
+  .shift-review>header .rush-stars{display:none}
+  .crew-end .crew-again .btn{font-size:clamp(14px,3.55vw,16px)}
+  .crew-end .crew-served small{font-size:12px}
+  .crew-end .crew-served small span{display:none}
+  .crew-end .crew-served time{display:block;overflow-wrap:anywhere}
+  .review-hint{padding:.48em .56em}
+  .review-art{width:3.12em}
+  .review-art>.art+img{width:1.9em;height:1.9em}
+  .review-order{padding-block:.76em}
+}
+@media(max-width:359px){
+  .review-dish strong{font-size:.87em;padding-inline:.33em}
+  .review-art{width:2.67em}
+  .review-art>.art+img{bottom:0}
+}
+@media(max-height:420px){
+  .shift-review>header .art{display:none}
+  .shift-review>header div{display:flex;align-items:baseline;gap:.5em;flex-wrap:wrap}
+  .shift-review>header h2{font-size:1.12em}
+  .shift-review>header small{font-size:.81em}
+}

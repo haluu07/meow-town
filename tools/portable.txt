@@ -1,0 +1,33 @@
+MEOW TOWN  ·  Quán nhỏ trong hẻm
+Bản chơi thử ngoại tuyến  ·  {version}
+
+1. Giải nén toàn bộ vào một thư mục. Giữ thư mục audio cạnh Meow Town.html.
+2. Mở Meow Town.html trong Chrome hoặc Edge rồi chạm Mở quán.
+   Nhạc bắt đầu sau lần chạm đầu tiên. Có thể tắt riêng nhạc và hiệu ứng.
+3. Chọn Pha chế để vào quầy. Giữ nén rồi kéo tay pha vào máy. Canh vạch
+   xanh để dừng. Nghiêng ca rót sữa, vẽ lên ly hoặc xúc đá, đậy nắp và lắc.
+   Kéo bánh vào lò rồi gắp lúc vàng. Bấm đồng hồ để chơi chậm.
+   B điều khiển lò, S ngắt dòng, ↑ ↓ lắc bình, P tạm dừng.
+   Đóng quầy để xếp ca Giờ cao điểm, bán lẻ, đọc thư và đi chơi trong hẻm.
+4. Cài đặt → Bản lưu trên máy → Xuất bản lưu trước khi đổi thư mục, chuyển
+   trình duyệt, xóa dữ liệu hoặc cập nhật bản chơi. Nạp tệp JSON để chơi tiếp.
+
+Tiến độ nằm trong trình duyệt trên máy này. Tránh chế độ riêng tư.
+Không cần tài khoản, mạng, quảng cáo hoặc thanh toán. Không có đồng bộ đám mây.
+Nếu thiếu tiếng trên trình duyệt chỉ hỗ trợ tệp âm thanh, mở lại từ thư mục
+đã giải nén đầy đủ. Trên điện thoại nên dùng bản web đã cài từ trình duyệt.
+
+MEOW TOWN  ·  Little Alley Café
+Offline playtest  ·  {version}
+
+1. Extract the entire archive. Keep audio beside Meow Town.html.
+2. Open Meow Town.html in Chrome or Edge. Tap to open the café and start audio.
+3. At Barista, hold to tamp, drag to brew, stop in the green. Tilt for milk,
+   draw a motif or scoop, cap and shake. Plate the cake while it is golden.
+   Use the clock to slow down. B oven, S stop shot, ↑ ↓ shake, P pause.
+   Close the counter for Rush hour, walk-ins, mail and the rest of town.
+4. Before moving, updating or clearing browser data, use Settings → Local saves
+   → Export save. Import the JSON file to resume in the new location.
+
+Progress lives in this browser. Avoid private windows. No sign-in, ads, purchases
+or cloud sync. Some browsers need the audio folder. On phones use the web app.

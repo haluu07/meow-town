@@ -1,0 +1,480 @@
+class_name CafeBooks
+extends CafePaint
+## The entrance and notebook use the same buttons as the café. Opening a
+## page pauses work without revealing a guest's hidden portions.
+const BIOS: Dictionary={
+	"mochi":["Mochi nhớ mặt từng khách quen. Mỗi tối bạn ấy lại ngồi ở máy tính, đếm từng gói trà cho ngày mai.","Mochi knows every regular. Each evening she counts tea packs at the stockroom computer."],
+	"muc":["Mực nghe tiếng máy xay là tỉnh ngủ. Đôi chân ngắn, tay nén cà phê chắc nhất quán.","Mực wakes to the grinder and tamps a particularly steady espresso."],
+	"sua":["Sữa tỉ mỉ lọc trà và đánh matcha. Khi rảnh, bạn ấy tập vẽ lá nhỏ trên bọt sữa.","Sữa carefully strains tea and whisks matcha, practising tiny leaves in the foam."],
+	"cam":["Cam mê xoài chín và thích nghe đá lách cách. Cái đuôi luôn lắc nhịp theo máy xay.","Cam loves ripe mangoes and the clatter of ice. His tail keeps time with the blender."],
+	"bo":["Bơ có thể ngửi ra mẻ bánh đầu tiên vừa chín. Bạn ấy luôn để dành miếng giòn nhất cho Mít.","Bơ smells the moment a pastry is ready, saving the crispiest corner for Mít."],
+	"mit":["Mít chạy bàn nhanh mà khéo. Thấy khay trống, gọi Mít tới lau bàn để đón khách tiếp nhé.","Mít carries trays through the room. Call her to clear the tables before the next guests arrive."]}
+var panel: Rect2
+var inner: Rect2
+var foot_y: float
+var title_h: float
+
+func _draw() -> void:
+	if not s:return
+	if not s.entered:_title()
+	if s.book=="" or s.book in ["room","monitor"]:return
+	if interactive:s.actions.clear()
+	draw_rect(Rect2(0,0,w,h),Color("#24150ec2"))
+	register("shield",Rect2(0,0,w,h))
+	var title: String=""
+	match s.book:
+		"cabinet":title=s.location(t.opened)
+		"launches":title=tr2("Món mới ngày %d","New on day %d")%s.shift.stock.tomorrow
+		"forecast":title=m.words(m.data.bins[s.detail])
+		"pause":title=tr2("Nghỉ một chút","Taking a break")
+		"help":title=tr2("Học việc cùng Mochi","Learn with Mochi")
+		"settings":title=tr2("Cài đặt","Settings")
+		"guide":title=tr2("Sổ món","Menu book")
+		"recipe":title=m.name_of(s.detail)
+		"diary":title=tr2("Sổ ca","Shift journal")
+		"stockbook":title=tr2("Tồn kho","Inventory")
+		"staff":title=tr2("Nhà mình","Our cats")
+	var max_w:=673 if s.book in ["pause","settings","forecast"] else 945
+	var max_h:=592 if s.book in ["pause","forecast"] else 700
+	panel=center(Vector2(w,h)*.5,minf(w-23,max_w),minf(h-25,max_h))
+	box(panel,PAPER,23,INK,3,5)
+	var left:=panel.position.x+15
+	var width:=panel.size.x-30
+	title_h=56 if small else 76
+	var cy:=panel.position.y+title_h*.5+3
+	var icon: String={"cabinet":t.opened,"launches":"diary","staff":"cats","diary":"diary","stockbook":"bin-dairy","guide":"cup","settings":"radio","recipe":s.detail}.get(s.book,"mochi")
+	if s.book=="forecast":icon="bin-"+s.detail
+	picture(icon,center(Vector2(left+title_h*.43,cy),title_h*.81,title_h*.81))
+	label(title,center(Vector2(panel.get_center().x,cy),width-title_h*1.95,title_h-3),23 if small or tall else 32,TEAL,TITLE)
+	var close_btn:=center(Vector2(panel.end.x-41,cy),45,42)
+	box(close_btn,CREAM,13,COCOA,2,2)
+	for i in [-1,1]:
+		var d:=Vector2(i,1)*8
+		draw_line(close_btn.get_center()-d,close_btn.get_center()+d,COCOA,4,true)
+	register("back",close_btn,null,tr2("Trở lại","Back"))
+	var y:=panel.position.y+title_h+7
+	draw_dashed_line(Vector2(left,y),Vector2(left+width,y),Color("#d09661"),2,8)
+	var foot_h:=65 if small else 80
+	foot_y=panel.end.y-foot_h*.55
+	inner=Rect2(left,y+6,width,panel.end.y-y-foot_h-9)
+	match s.book:
+		"cabinet":_cabinet()
+		"launches":_launches()
+		"forecast":_forecast()
+		"pause":_pause()
+		"help":_help()
+		"settings":_settings()
+		"guide":_guide()
+		"recipe":_recipe()
+		"diary":_diary()
+		"stockbook":_inventory()
+		"staff":_staff()
+
+func _title() -> void:
+	if interactive:s.actions.clear()
+	var suffix:="-tall" if tall else ""
+	var id:=("night" if s.shift.room.closing>0 else ("rain" if s.shift.room.weather()=="rain" else "cafe"))+suffix
+	var tex:=s.icon(id)
+	var k:=maxf(w/tex.get_width(),h/tex.get_height())
+	var dim:=tex.get_size()*k
+	var origin:=(Vector2(w,h)-dim)*.5
+	draw_texture_rect(tex,Rect2(origin,dim),false)
+	weather(Rect2(0,0,w,h))
+	var sill:=origin.y+dim.y*(.526 if tall else .576)
+	var mascot:=minf(dim.y*(.145 if tall else .221),w*.46)
+	var p:=Vector2(w*.503,sill-mascot*.49+sin(s.timer*2)*2)
+	ellipse(Vector2(p.x,sill),mascot*.55,mascot*.07,SOFT)
+	cat("mochi",center(p,mascot*1.23,mascot))
+	var menu_y:=h-(130 if tall else (70 if small else 112))
+	var bw:=minf(w-62,403)
+	var btn_h:=64 if tall or small else 78
+	var title:=tr2("Mở cửa đón khách","Open the café")
+	if s.launch:title=tr2("Tiếp tục  ·  Ngày %d","Continue  ·  Day %d")%s.shift.room.day
+	action(center(Vector2(w*.5,menu_y),bw,btn_h),"start",title,null,"gold",25 if tall or small else 30,"E")
+	var gap:=10
+	var options: Array=[["help",tr2("Cách chơi","How to play")],["settings",tr2("Cài đặt","Settings")]]
+	if tall:
+		for i in range(2):
+			action(center(Vector2(w*.5+(i-.5)*(bw+gap)*.5,menu_y+72),(bw-gap)*.5,53),options[i][0],options[i][1],null,"paper",18)
+	else:
+		for i in range(2):
+			var x:=w*.5+(2*i-1)*(bw*.5+102)
+			action(center(Vector2(x,menu_y),164,btn_h-9),options[i][0],options[i][1],null,"paper",21)
+	if not s.saved:
+		badge(tr2("Không lưu được. Kiểm tra quyền lưu hoặc tab khác.","Saving unavailable. Check storage access or other tabs."),Vector2(w*.5,40),18,RED,WHITE,w-20)
+	elif s.launch:
+		var summary:=tr2("Đã phục vụ %d khách  ·  %d xu","%d served  ·  %d coins")%[s.shift.served,s.shift.coins]
+		badge(summary,Vector2(w*.5,menu_y-btn_h*.5-29),17 if tall or small else 20,TEAL,WHITE,w-32)
+
+func _footer(title: String="",pages: int=0) -> void:
+	var left:=inner.position.x
+	var width:=inner.size.x
+	var bh:=46 if small else 53
+	if title=="":title=tr2("Quay lại","Back")
+	if pages>1:
+		pager(Vector2(left+width*.25,foot_y),s.page,pages,minf(226,width*.49),bh-3)
+		action(center(Vector2(left+width*.761,foot_y),width*.455,bh),"back",title,null,"gold",19,"Esc")
+	else:
+		s.page_count=1
+		action(center(Vector2(w*.5,foot_y),minf(366,width),bh),"back",title,null,"gold",21,"Esc")
+
+func _pause() -> void:
+	var links: Array=[
+		["guide","cup",tr2("Sổ món","Menu book")],
+		["staff","cats",tr2("Đội mèo","Our cats")],
+		["diary","diary",tr2("Sổ ca","Journal")],
+		["stockbook","bin-peach",tr2("Tồn kho","Inventory")],
+		["help","hello",tr2("Cách chơi","How to play")],
+		["settings","radio",tr2("Cài đặt","Settings")]]
+	var dx:=(inner.size.x+9)*.5
+	var dy:=(inner.size.y-35)/3
+	for i in range(links.size()):
+		var link: Array=links[i]
+		var r:=Rect2(inner.position+Vector2((i%2)*dx+2,floori(i/2.0)*dy+6),Vector2(dx-13,dy-13))
+		box(r,PALE if i<2 else CREAM,16,COCOA,2,3)
+		var a:=minf(r.size.y-8,r.size.x*.36)
+		picture(link[1],center(Vector2(r.position.x+a*.5+7,r.get_center().y),a,a))
+		label(link[2],Rect2(r.position+Vector2(a+9,3),r.size-Vector2(a+15,6)),20 if tall or small else 24,DARK,TITLE)
+		register(link[0],r,null,link[2])
+	var state:=tr2("Tự động lưu  ·  Đồng hồ đã dừng","Autosave on  ·  Timers paused") if s.saved else tr2("Không lưu được. Kiểm tra tab trò chơi khác.","Save blocked. Check your other game tabs.")
+	label(state,Rect2(inner.position.x,inner.end.y-34,inner.size.x,33),17,TEAL if s.saved else RED)
+	_footer(tr2("Chơi tiếp","Resume"))
+
+func _settings() -> void:
+	var labels: Array=[
+		["language",tr2("Ngôn ngữ","Language")],
+		["music",tr2("Nhạc trong quán","Music")],
+		["sound",tr2("Âm thanh thao tác","Sound effects")],
+		["first_help",tr2("Gợi ý khi làm lần đầu","First-time tips")],
+		["assist",tr2("Chỉ tủ nguyên liệu tiếp theo","Highlight the next ingredient")],
+		["southpaw",tr2("Cần di chuyển bên phải","Right-hand joystick")],
+		["low_power",tr2("Tiết kiệm pin · 30 FPS","Power saving · 30 FPS")],
+		["quiet",tr2("Giảm chuyển động","Reduced motion")]]
+	var cols:=2 if small else 1
+	var row_h:=(inner.size.y-66)/(labels.size()/cols)
+	var dx:=inner.size.x/cols
+	for i in range(labels.size()):
+		var k:String=labels[i][0]
+		var r:=Rect2(inner.position+Vector2((i%cols)*dx+3,floori(float(i)/cols)*row_h+3),Vector2(dx-6,row_h-5))
+		var enabled:bool=m.language==1 if k=="language" else s.get(k)
+		box(r,Color("#f6e9ca") if i%2==0 else CREAM,11)
+		label(labels[i][1],Rect2(r.position+Vector2(11,0),Vector2(r.size.x-110,r.size.y)),17 if small or tall else 21,DARK,BODY,0)
+		var knob:=center(Vector2(r.end.x-47,r.get_center().y),70,minf(36,r.size.y-4))
+		box(knob,TEAL if enabled else TAN,18)
+		if k=="language":label("EN" if enabled else "VI",knob,19,WHITE,TITLE)
+		else:
+			var off:=knob.size.x*.5-knob.size.y*.5
+			var dot:=knob.get_center()+Vector2(off if enabled else -off,0)
+			draw_circle(dot,knob.size.y*.5-3,WHITE,true,-1,true)
+			if enabled:tick_mark(dot,knob.size.y*.37,TEAL)
+		register("toggle",r,k,labels[i][1])
+	var tip:=tr2("Bật giảm chuyển động nếu bạn muốn bớt hiệu ứng.","Turn on reduced motion for fewer visual effects.")
+	if s.quiet:tip=tr2("Đã giảm chuyển động. Mèo bớt lắc, cảnh chuyển nhanh. Vẫn cần tự canh thời gian pha và nướng.","Reduced motion on. Less swaying and shorter transitions. You still need to time each step.")
+	prose(tip,Rect2(inner.position.x+8,inner.end.y-61,inner.size.x-16,57),17,RED if s.quiet else TEAL,1)
+	_footer()
+
+func _help() -> void:
+	var items: Array=[
+		["mochi",tr2("Đón khách ở quầy","Welcome guests"),tr2("Di chuyển bằng WASD, phím mũi tên hoặc cần tròn. Chạm vào biển để đi thẳng tới đó. Nhấn E hoặc nút màu vàng để tương tác. Hỏi thêm nếu chưa rõ ý khách, rồi chọn món.","Move with WASD, arrows or the joystick. Tap a sign to walk there. Press E or the gold button to interact. Ask a follow-up if you need a clue, then recommend a dish.")],
+		["diary",tr2("Nhớ đơn và chia việc","Remember the order"),tr2("Hỏi khách dùng tại quán hay mang về. Nhớ lượng đá, đường và lời dặn trước khi chọn mèo. Mèo có ngôi sao sẽ dễ canh thời gian hơn. Quên đơn thì bấm Xem đơn hoặc N để ra màn hình cạnh lò bánh.","Ask for here or to go. Remember the ice and sweetness before assigning a cat. The starred specialist has easier timing. Use Orders or N to visit the screen by the oven.")],
+		["bin-peach",tr2("Tự tay pha từng món","Prepare by hand"),tr2("Đến đúng khu, mở tủ và lấy từng nguyên liệu rồi tới bàn pha. Chạm tên nguyên liệu trên phiếu để tìm. Giữ rồi thả trong vùng xanh. Khi múc, có thể bớt trước lúc chốt. Sai lượng đã chốt thì lấy đồ mới.","Go to the right station, gather each ingredient and use the prep table. Tap an item on the ticket to locate it. Hold and release in green. Adjust a scoop before confirming or collect fresh stock if wrong.")],
+		["heart-latte",tr2("Canh giờ và vẽ hình","Time and draw"),tr2("Bấm lần đầu để bắt đầu ủ hoặc nướng, lần nữa khi vạch vào vùng xanh. Lắc qua lại hoặc xoay trên bàn pha. Vẽ theo nét chấm trên mặt ly, nhấn Hoàn tất khi ưng ý.","Start steeping or baking, then tap again in the green band. Swipe back and forth or draw circles. Follow the dots on the latte and confirm your art.")],
+		["mit",tr2("Giao đồ và dọn bàn","Serve and clear"),tr2("Đặt khay ở chuông vàng. Chọn đúng khách mang về hoặc chọn đúng bàn cho Mít. Mở Sảnh hoặc nhấn R để dọn khay. Để bẩn qua hai đơn nữa hoặc đến lúc đóng cửa sẽ mất 8 xu mỗi bàn.","Set the tray down by the bell. Pick the takeaway guest or the right table. Open Dining or press R to clear used trays. A dirty table costs 8 coins after two more orders or at closing.")],
+		["tray",tr2("Hai đơn cùng lúc","Two at a time"),tr2("Nhấn Q đổi mèo. Tranh thủ lúc ủ hoặc nướng để làm đơn kia. Khi món đầu xong, có 25 giây đặt cả hai khay ở quầy để nhận 12 xu. Đồng hồ thưởng dừng khi phải chờ mèo làm xong động tác.","Q switches cats. Work on both orders while tea steeps or the oven runs. Once one dish is ready, park both trays within 25 seconds for 12 coins. The bonus timer pauses during locked actions.")],
+		["bin-dairy",tr2("Chuẩn bị cho ngày mai","Order for tomorrow"),tr2("Hết ca, cho Mochi vào kho, ngồi ở bàn rồi dùng máy tính. So lượng dùng được qua đêm với dự báo, tính số gói và chốt đơn. Hàng về sáng mai. Thiếu hàng dễ phải đổi món, mất 8 xu và nhận 1 sao.","At dusk, sit at the stockroom desk and use the computer. Compare overnight stock with demand, choose packs and confirm. Supplies arrive tomorrow. A substitute costs 8 coins and earns 1 star.")]]
+	s.page=clampi(s.page,0,items.size()-1)
+	var row:Array=items[s.page]
+	var side:=minf(inner.size.y*.44,200) if tall else minf(inner.size.x*.31,inner.size.y*.74)
+	var p:=Vector2(w*.5,inner.position.y+side*.55+8) if tall else Vector2(inner.position.x+inner.size.x*.19,inner.get_center().y)
+	draw_circle(p,side*.54,Color("#fbe5b1"),true,-1,true)
+	picture(row[0],center(p,side,side))
+	var x:=inner.position.x+8 if tall else inner.position.x+inner.size.x*.39
+	var y:=p.y+side*.6 if tall else inner.position.y+inner.size.y*.1
+	var width:=inner.end.x-x-10
+	label(row[1],Rect2(x,y,width,47),25 if tall or small else 29,TEAL,TITLE,1 if tall else 0)
+	prose(row[2],Rect2(x,y+51,width,inner.end.y-y-58),20 if tall or small else 23,DARK,1 if tall else 0)
+	_footer("",items.size())
+
+func _staff() -> void:
+	var ids:=BIOS.keys()
+	var dx:=inner.size.x/ids.size()
+	var sy:=minf(dx*1.16,inner.size.y*.26)
+	for i in range(ids.size()):
+		var id:String=ids[i]
+		var slot:=Rect2(inner.position+Vector2(dx*i+2,4),Vector2(dx-4,sy))
+		box(slot,SUN if id==s.card_name else CREAM,12,TAN,1)
+		cat(id,Rect2(slot.position+Vector2(2,2),slot.size-Vector2(4,25)))
+		label(m.name_of(id),Rect2(slot.position.x,slot.end.y-23,slot.size.x,23),16,COCOA,TITLE)
+		register("cat",slot,id,m.name_of(id))
+	var name_id:=s.card_name
+	var outfit_h:=66 if not small else 50
+	var area:=Rect2(inner.position.x,inner.position.y+sy+12,inner.size.x,inner.size.y-sy-18-outfit_h)
+	var side:=area.size.y*.53 if tall else minf(area.size.y,area.size.x*.36)
+	var pos:=Vector2(w*.5,area.position.y+side*.5) if tall else Vector2(area.position.x+area.size.x*.21,area.get_center().y)
+	cat(name_id,center(pos,side*1.17,side))
+	var x:=area.position.x+6 if tall else area.position.x+area.size.x*.42
+	var y:=area.position.y+side if tall else area.position.y+8
+	var wid:=area.end.x-x-12
+	var info:=m.name_of(name_id)+"  ·  "+m.words(m.data.talents[name_id])
+	label(info,Rect2(x,y,wid,39),24,TEAL,TITLE)
+	prose(m.words(BIOS[name_id]),Rect2(x,y+40,wid,area.end.y-y-42),18 if tall or small else 22,DARK,1)
+	var styles: Array=[tr2("Ban đầu","Original"),tr2("Nơ biển","Sea bow"),tr2("Hoa đào","Blossom"),tr2("Sao tím","Purple star")]
+	var band:=inner.size.x*.25
+	for i in range(4):
+		action(Rect2(inner.position.x+i*band+3,inner.end.y-outfit_h+3,band-6,outfit_h-9),"outfit",styles[i],i,"gold" if i==s.clothing.get(name_id,0) else "mint",18)
+
+func _guide() -> void:
+	var cols:=2 if tall else 3
+	var rows:=maxi(2,mini(5,floori(inner.size.y/(83 if tall else 92))))
+	var per:=rows*cols
+	var pages:=ceili(float(m.data.dishes.size())/per)
+	s.page=clampi(s.page,0,pages-1)
+	var dx:=inner.size.x/cols
+	var dy:=inner.size.y/rows
+	for i in range(per):
+		var n:=s.page*per+i
+		if n>=m.data.dishes.size():break
+		var id:String=m.data.dishes[n]
+		var item:Dictionary=m.data.barMenu[id]
+		var r:=Rect2(inner.position+Vector2((i%cols)*dx+3,floori(float(i)/cols)*dy+4),Vector2(dx-6,dy-9))
+		box(r,PALE if s.shift.records.has(id) else CREAM,13,TAN,1,2)
+		var a:=minf(r.size.y-8,dx*.34)
+		var mid:=r.get_center().y
+		picture(id,center(Vector2(r.position.x+4+a*.5,mid),a,a))
+		var x:=r.position.x+a+7
+		var tw:=r.end.x-x-7
+		label(m.name_of(id),Rect2(x,mid-26,tw,27),18 if tall or small else 21,DARK,TITLE,0)
+		if not m.available(id,s.shift.room.day):
+			label(tr2("Mở ngày %d","Day %d")%m.launch[id],Rect2(x,mid+3,tw,23),16,TAN,TITLE,0)
+			draw_rect(r.grow(-2),Color("#ffecc558"))
+			continue
+		label(tr2("%d xu","%d coins")%item.price,Rect2(x,mid+3,tw*.55,23),16,TEAL,BODY,0)
+		for j in range(int(s.shift.records.get(id,0))):star(Vector2(x+tw*.57+j*tw*.155,mid+14),minf(tw*.073,11))
+		register("detail",r,id,m.name_of(id))
+	_footer("",pages)
+
+func _recipe() -> void:
+	var recipe: Dictionary=m.data.barMenu[s.detail]
+	var sequence: Array=recipe.actions
+	var rows:=maxi(4,mini(10,floori(inner.size.y/45.0)))
+	var pages:=ceili(float(sequence.size())/rows)
+	s.page=clampi(s.page,0,pages-1)
+	var step:=inner.size.y/rows
+	for i in range(rows):
+		var n:=s.page*rows+i
+		if n>=sequence.size():break
+		var task:Dictionary=sequence[n]
+		var area:=Rect2(inner.position+Vector2(0,i*step+2),Vector2(inner.size.x,step-3))
+		if n%2==0:box(area,CREAM,9)
+		label(str(n+1),Rect2(area.position,Vector2(35,area.size.y)),18,TEAL,TITLE)
+		var x:=area.position.x+39
+		var name_tag:=m.step_name(task)
+		label(name_tag,Rect2(x,area.position.y,area.size.x*.61-40,area.size.y),18 if tall else 20,DARK,BODY,0)
+		label(m.words(m.data.vessels[task.vessel]),Rect2(x+area.size.x*.61-33,area.position.y,area.size.x*.38-16,area.size.y),17 if tall else 19,TAN,TITLE,2)
+	_footer("",pages)
+
+func _diary() -> void:
+	var day:=s.shift.room
+	var headline:=tr2("Ngày %d   ·   %d xu   ·   ","Day %d   ·   %d coins   ·   ")%[day.day,s.shift.coins]+(tr2("Mưa","Rain") if day.weather()=="rain" else tr2("Nắng","Sun"))
+	label(headline,Rect2(inner.position,Vector2(inner.size.x,38)),22,TEAL,TITLE)
+	var text:=tr2("Bán %d xu   ·   Phí dọn %d   ·   Nhập hàng %d","Sales %d   ·   Cleaning %d   ·   Supplies %d")%[day.day_income,day.penalties,s.shift.stock.spent]
+	label(text,Rect2(inner.position+Vector2(0,40),Vector2(inner.size.x,28)),17,TAN)
+	var list:=s.shift.history
+	var rows:=maxi(2,mini(7,floori((inner.size.y-76)/68)))
+	var pages:=maxi(1,ceili(float(list.size())/rows))
+	s.page=clampi(s.page,0,pages-1)
+	if list.is_empty():label(tr2("Đơn đầu tiên của quán đang chờ!","Your first guest is waiting!"),inner,21,TAN,TITLE)
+	var step:=(inner.size.y-75)/rows
+	for i in range(rows):
+		var index:=s.page*rows+i
+		if index>=list.size():break
+		var row:Dictionary=list[index]
+		var rect:=Rect2(inner.position.x,inner.position.y+73+i*step,inner.size.x,step-4)
+		box(rect,CREAM if i%2==0 else PALE,10)
+		var x:=rect.position.x
+		var y:=rect.get_center().y
+		var wide:=rect.size.x
+		var a:=minf(62,rect.size.y-3)
+		dish(row.dish,row.art,Vector2(x+a*.5+3,y),a)
+		var start:=x+a+8
+		label(m.ticket(row.n)+"  "+m.name_of(row.dish),Rect2(start,y-25,wide*.66-a-10,26),18 if tall else 20,DARK,TITLE,0)
+		var detail:=m.service_text(row.table)+"  ·  "+m.name_of(row.cat)
+		if row.cut>0:detail+="   −"+str(row.cut)
+		label(detail,Rect2(start,y+1,wide*.66-a-12,22),16,TAN,BODY,0)
+		for j in range(row.stars):star(Vector2(x+wide*(.69+j*.045),y),minf(13,wide*.022))
+		label("+%d"%row.coins,Rect2(x+wide*.813,y-16,wide*.16,32),21,TEAL,TITLE,2)
+	_footer("",pages)
+
+## A what-if calculation on the current basket. Closing the sheet keeps the
+## draft, but only the separate review and submit actions spend coins.
+func _forecast() -> void:
+	var id:=s.detail
+	var st:=s.shift.stock
+	var item: Dictionary=st.goods[id]
+	var packs:=int(st.basket.get(id,0))
+	var need:=st.target(id)
+	var left:=s.shift.coins-s.shift.room.unpaid()-st.cost(st.basket)
+	var delta:=st.balance(id)
+	var price:=int(item.price)
+	var pack_units:=st.unit(id,int(item.pack))
+	var x:=inner.position.x
+	var span:=inner.size.x
+	var y:=inner.position.y+3
+	var centre:=inner.get_center().x
+	var line_h:=(inner.size.y-10)/8.0
+	var font_size:=17 if small or tall else 21
+	var header:=tr2("Dự tính cho ngày %d","Plan for day %d")%st.tomorrow
+	label(header,Rect2(x,y,span,line_h*.84),font_size+2,TEAL,TITLE)
+	y+=line_h*.88
+	var fresh:=tr2("Còn lại tối nay được giữ đến sáng mai.","Tonight’s stock keeps until tomorrow.")
+	if not item.overnight:
+		fresh=tr2("Dùng trong ngày. Không tính %s còn lại tối nay.","Use today only. Tonight’s %s won’t carry over.")%st.unit(id,st.remaining[id])
+	label(fresh,Rect2(x,y,span,line_h*.7),font_size,TAN if item.overnight else RED,BODY)
+	y+=line_h*.8
+	var rows: Array=[
+		[tr2("Còn dùng được sáng mai","Keeps overnight"),st.unit(id,st.carried(id))],
+		[tr2("Dự kiến dùng","Expected use"),st.unit(id,st.planned[id])],
+		[tr2("Mỗi gói","Per pack"),pack_units+tr2("  ·  %d xu","  ·  %d coins")%price],
+		[tr2("Tối thiểu theo dự báo","Minimum to cover forecast"),st.pack_price(need,need*price)]]
+	for i in range(rows.size()):
+		var box_h:=line_h*.83
+		if i%2==0:box(Rect2(x,y,span,box_h),Color("#f5e9cd"),9)
+		var ink:=TEAL if i==3 else DARK
+		label(rows[i][0],Rect2(x+10,y,span*.56-10,box_h),font_size,ink,BODY,0)
+		label(rows[i][1],Rect2(x+span*.56,y,span*.44-10,box_h),font_size,ink,TITLE,2)
+		y+=box_h
+	var row_y:=y+line_h*.74
+	var side:=minf(60,line_h*1.25)
+	var width:=minf(383,span-7)
+	for dir in [-1,1]:
+		var can_adjust: bool=packs>0 if dir==-1 else packs<PantryStock.LIMIT and price<=left
+		var pos:=Vector2(centre+dir*(width-side)*.5,row_y)
+		var rect:=center(pos,side,side)
+		var symbol:="−" if dir==-1 else "+"
+		if can_adjust:action(rect,"less_pack" if dir==-1 else "add_pack",symbol,id,"paper" if dir==-1 else "green",28)
+		else:
+			box(rect,Color("#e7ddca"),11)
+			label(symbol,rect,28,Color("#a4937b"),TITLE)
+	var current:=st.pack_price(packs,packs*price)
+	label(current,center(Vector2(centre,row_y),width-2*side-12,side),font_size+5,TEAL,TITLE)
+	y+=line_h*1.56
+	var verdict:=tr2("Vừa đủ","Exactly enough")
+	if delta!=0:verdict=(tr2("Thiếu ","Short ") if delta<0 else tr2("Dư ","Spare "))+st.unit(id,absi(delta))
+	var total:=tr2("Sáng mai có %s","Morning stock %s")%st.unit(id,st.projected(id))
+	label(total+"   ·   "+verdict,Rect2(x,y,span,line_h*.8),font_size+1,RED if delta<0 else TEAL,TITLE)
+	var funds:=tr2("Sau cả giỏ còn %d xu","After the basket, %d coins left")%left
+	if left<price:funds+=tr2(" · Không đủ thêm gói"," · Can’t add a pack")
+	label(funds,Rect2(x,y+line_h*.77,span,line_h*.69),font_size,TAN,BODY)
+	if st.next_shortage(id)=="":
+		_footer(tr2("Về danh sách","Back to list"))
+	else:
+		s.page_count=1
+		var button_height:=46 if small else 53
+		var button_width:=(span-10)*.5
+		var text_size:=17 if tall or small else 20
+		action(center(Vector2(x+button_width*.5,foot_y),button_width,button_height),"back",tr2("Về danh sách","Back to list"),null,"paper",text_size,"Esc")
+		action(center(Vector2(x+span-button_width*.5,foot_y),button_width,button_height),"next_shortage",tr2("Xem hàng thiếu","Next shortage"),null,"gold",text_size,"N")
+
+func _inventory() -> void:
+	var stock:=s.shift.stock
+	var rows:=maxi(3,mini(8,floori(inner.size.y/61)))
+	var cols:=1 if tall else 2
+	var per:=rows*cols
+	var ids:=m.unlocked_goods(s.shift.room.day)
+	var pages:=ceili(float(ids.size())/per)
+	s.page=clampi(s.page,0,pages-1)
+	var dx:=inner.size.x/cols
+	var dy:=inner.size.y/rows
+	for i in range(per):
+		var n:=s.page*per+i
+		if n>=ids.size():break
+		var id:String=ids[n]
+		var r:=Rect2(inner.position+Vector2(dx*(i%cols)+3,dy*floori(float(i)/cols)+3),Vector2(dx-6,dy-5))
+		var x:=r.position.x
+		var y:=r.get_center().y
+		var num:=int(stock.remaining[id])
+		box(r,PALE if num>0 else CREAM,11)
+		picture("bin-"+id,center(Vector2(x+28,y),49,minf(53,r.size.y-3)))
+		label(m.words(m.data.bins[id]),Rect2(x+59,y-21,dx*.61-63,42),18,DARK,TITLE,0)
+		label(stock.unit(id,num),Rect2(x+dx*.63,y-21,dx*.37-20,42),18,TEAL if num else RED,BODY,2)
+	_footer("",pages)
+
+func _cabinet() -> void:
+	var ids:=m.contents(t.opened,s.shift.room.day)
+	var hint:=tr2("Chọn từng nguyên liệu ghi trên phiếu.","Choose the ingredients on the ticket.")
+	var warning:=s.ttl>0 and not s.positive
+	if warning:hint=s.notice
+	var missing: Array=t.recipe.needs.filter(func(id:String)->bool:return id not in t.tray)
+	var info_h:=51 if small else (86 if tall else 84)
+	var header:=Rect2(inner.position,Vector2(inner.size.x,info_h))
+	var band:=header.size.x if tall else header.size.x*.52
+	var row_y: float=header.position.y+(22 if tall else info_h*.5)
+	var title:=center(Vector2(header.position.x+band*.5,row_y),band-6,44)
+	prose(hint,title,17 if tall or small else 20,RED if warning else TEAL,1)
+	var span:=minf(64 if not small else 47,(header.size.x-(0 if tall else band))/maxi(1,missing.size()))
+	for i in range(missing.size()):
+		var p:=Vector2((header.get_center().x if tall else header.position.x+band+(header.size.x-band)*.5)+(i-(missing.size()-1)*.5)*span,header.end.y-22 if tall else row_y)
+		var side:=minf(span-4,40 if tall else info_h-6)
+		box(center(p,side,side),SUN if t.pin==missing[i] else CREAM,10,TAN,1)
+		picture("bin-"+missing[i],center(p,side-4,side-4))
+	if ids.is_empty():
+		prose(tr2("Tủ này sẽ có hàng khi quán mở món mới.","Supplies will arrive as new items unlock."),inner,22,TAN,1)
+		_footer(tr2("Đóng tủ","Close cabinet"))
+		return
+	var cols:=mini(ids.size(),2 if tall else 4)
+	var rows:=ceili(float(ids.size())/cols)
+	var area:=Rect2(inner.position+Vector2(0,info_h+5),inner.size-Vector2(0,info_h+6))
+	box(area,Color("#975127"),16,COCOA,2,3)
+	var dx:=(area.size.x-12)/cols
+	var dy:=(area.size.y-12)/rows
+	for i in range(ids.size()):
+		var id: String=ids[i]
+		var r:=Rect2(area.position+Vector2(10+(i%cols)*dx,9+floori(float(i)/cols)*dy),Vector2(dx-8,dy-10))
+		var taken:=id in t.tray
+		var guide:bool=(s.assist or s.tutorial) and id in missing
+		var hot:=r.has_point(s.hovered) and not s.mobile
+		box(r,PALE if taken else (SUN if hot or guide else PAPER),10,TEAL if taken else TAN,1,3)
+		var side:=minf(139,r.size.y-29)
+		var small_card:=r.size.y<106
+		var p:=r.get_center()-Vector2(0,13)
+		if small_card:
+			side=minf(r.size.x*.35,r.size.y-6)
+			p=Vector2(r.position.x+side*.5+3,r.get_center().y)
+		ellipse(p+Vector2(0,side*.43),side*.38,side*.055,SOFT)
+		picture("bin-"+id,center(p,side,side))
+		var name_tag:=m.words(m.data.bins[id])
+		var text_box:=Rect2(r.position.x+5,r.end.y-31,r.size.x-10,29)
+		if small_card:text_box=Rect2(r.position+Vector2(side+8,1),r.size-Vector2(side+13,2))
+		prose(name_tag,text_box,17 if tall or small else 21,TEAL if taken else DARK,1,TITLE)
+		if taken:
+			draw_circle(r.position+Vector2(13,13),12,TEAL,true,-1,true)
+			tick_mark(r.position+Vector2(13,13),11)
+		else:
+			if not s.mobile:badge(str(i+1),r.position+Vector2(15,15),13,TEAL,WHITE)
+			register("take",r,id,name_tag)
+	_footer(tr2("Đóng tủ","Close cabinet"))
+
+func _launches() -> void:
+	var ids:=m.introduced(s.shift.stock.tomorrow)
+	var cols:=1 if tall else 2
+	var rows:=maxi(1,mini(4,floori(inner.size.y/113)))
+	var pages:=maxi(1,ceili(float(ids.size())/(rows*cols)))
+	s.page=clampi(s.page,0,pages-1)
+	var dx:=inner.size.x/cols
+	var dy:=minf(162,inner.size.y/rows)
+	for i in range(rows*cols):
+		var n:=s.page*rows*cols+i
+		if n>=ids.size():break
+		var id: String=ids[n]
+		var card:=Rect2(inner.position+Vector2(i%cols*dx+4,floori(float(i)/cols)*dy+4),Vector2(dx-8,dy-10))
+		box(card,PALE,15,TAN,1,2)
+		var side:=minf(card.size.y-8,card.size.x*.24)
+		picture(id,center(Vector2(card.position.x+side*.5+5,card.get_center().y),side,side))
+		var x:=card.position.x+side+10
+		var width:=card.end.x-x-9
+		var names:=PackedStringArray()
+		for bin: String in m.data.barMenu[id].needs:names.append(m.words(m.data.bins[bin]))
+		label(m.name_of(id)+"  ·  "+tr2("%d xu","%d coins")%m.data.barMenu[id].price,Rect2(x,card.position.y+4,width,30),20,TEAL,TITLE,0)
+		prose(", ".join(names),Rect2(x,card.position.y+35,width,card.size.y-40),17,DARK)
+		register("detail",card,id,m.name_of(id))
+	_footer(tr2("Về kho","Stockroom"),pages)

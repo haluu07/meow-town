@@ -1,0 +1,13 @@
+* text=auto eol=lf
+*.webp binary
+*.png binary
+*.jpg binary
+*.mp3 binary
+*.woff2 binary
+*.ttf binary
+*.blend binary
+*.wasm binary
+*.pck binary
+# These files are published byte for byte with a checksum manifest.
+deploy/build/** -text
+public/** -text

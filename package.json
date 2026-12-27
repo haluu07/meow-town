@@ -1,0 +1,37 @@
+{
+  "name": "meow-town",
+  "version": "1.4.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5273 --strictPort",
+    "check": "tsc --noEmit",
+    "build": "npm run check && vite build && node tools/offline.mjs",
+    "build:trial": "npm run check && vite build && node tools/offline.mjs --trial",
+    "serve": "node tools/serve.mjs",
+    "test": "vitest run --dir tests/unit",
+    "e2e": "playwright test",
+    "assets": "node tools/assets.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/nunito": "^5.2.4",
+    "@fontsource-variable/baloo-2": "^5.2.5",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "lucide-react": "^0.561.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@types/node": "^22.15.0",
+    "@vitejs/plugin-react": "^4.7.0",
+    "@playwright/test": "1.66.1",
+    "sharp": "^0.34.5",
+    "typescript": "~5.9.3",
+    "vite": "^6.4.5",
+    "vitest": "^3.2.6",
+    "tsx": "^4.20.5",
+    "fflate": "^0.8.2",
+    "@axe-core/playwright": "^4.11.0"
+  }
+}

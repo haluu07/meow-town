@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#206c62" />
+  <meta name="description" content="Đón khách, xếp ca cho mèo, nướng bánh và đọc những câu chuyện nhỏ ở Meow Town." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="icon" type="image/png" href="./meow-64.png" />
+  <link rel="apple-touch-icon" href="./meow-180.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="preload" href="./art/cafe-tall.webp" as="image" media="(max-aspect-ratio: 3/4)" />
+  <link rel="preload" href="./art/cafe.webp" as="image" media="(min-aspect-ratio: 3/4)" />
+  <title>Meow Town · Quán nhỏ trong hẻm</title>
+  <style>
+    *{box-sizing:border-box}
+    html,body,#root{height:100%;margin:0}
+    body{background:#fcebc2;color:#522d22}
+    .loading{display:grid;place-content:center;justify-items:center;height:100%;gap:1rem;font:800 21px Nunito,system-ui}
+    .loading img{width:95px}
+  </style>
+</head>
+<body>
+  <div id="root"><div class="loading" role="status"><img src="./art/cats.webp" alt="Mực" />Meow Town…</div></div>
+  <noscript>Meow Town cần JavaScript để chơi. Please enable JavaScript.</noscript>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+</html>

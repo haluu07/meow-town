@@ -1,0 +1,55 @@
+.panel.district,.panel.outing{width:min(100%,32rem)}
+.district .panel-scroll,.outing .panel-scroll{gap:.79rem}
+.map-paper,.outing-banner,.outing>.panel-scroll>.street-header{position:relative;border:2px solid #9d5d31;border-radius:1.12rem;overflow:hidden;box-shadow:0 3px #edbb72;background:#e7b55d}
+.map-paper{width:100%;max-width:54vh;align-self:center;aspect-ratio:1}
+.map-paper>.art,.outing-banner>.art{width:100%;height:auto}
+.place{position:absolute;display:flex;align-items:end;justify-content:center;color:#482716;min-height:48px;width:38%;height:27%;font:800 clamp(.93rem,3.2vw,1.08rem)/1.03 var(--title);border-radius:.8rem}
+.place>span{display:flex;align-items:center;justify-content:center;gap:.22em;padding:.33em .52em .35em;background:linear-gradient(#fffdf2,#ffe2a5);border:2px solid #79412a;box-shadow:inset 0 2px #fff8e8,0 3px #733618,0 6px 6px #542b2361;border-radius:1em;min-height:32px}
+.place.here>span{color:#fffdea;background:linear-gradient(#2a8973,#145e50);border-color:#174737;box-shadow:inset 0 2px #9add8d,0 3px #114234,0 5px 7px #42271966}
+.place.closed>span{background:linear-gradient(#f8ede0,#f0d5ab);color:#5b4030}
+.place:focus-visible{outline-offset:-4px}
+.place .badge{right:3%;top:auto;bottom:1.5rem}
+.spot-garden{top:5%;left:1%}
+.spot-room{top:5%;right:1%}
+.spot-cafe{width:44%;left:28%;top:34%}
+.spot-pond{top:61%;left:2%}
+.spot-bakery{top:64%;right:2%}
+.district .list b{display:inline-flex;align-items:center;gap:.34em;white-space:nowrap}
+.district .list .warn{color:var(--red)}
+.street-header{width:100%;height:auto;object-fit:cover;aspect-ratio:1024/502}
+.outing-banner.growing>.art{filter:saturate(.73)}
+.pick-worker{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(18%,5.3rem),1fr));gap:.33rem}
+.pick-worker .choice{flex-direction:column;min-width:0;padding:.31rem .12rem .48rem;justify-content:flex-start;gap:.16rem}
+.pick-worker .choice:disabled{background:#f8eddb;border-color:#e3cbb0;box-shadow:none}
+.pick-worker .choice:disabled .cat-pic{opacity:.68}
+.pick-worker .cat-pic{width:100%;height:auto;aspect-ratio:420/396}
+.pick-worker .choice b{line-height:1.1;font-size:.96rem}
+.pick-worker .choice small{font-size:.79rem;overflow-wrap:anywhere}
+.pier .cat-pic{position:absolute;left:9%;width:35%;bottom:22%;filter:drop-shadow(0 4px 2px #742f1050)}
+.pier>svg{position:absolute;inset:0;width:100%;height:100%}
+.pier .ripple{transform-origin:716px 397px;animation:ripple 2.7s ease-out infinite}
+.pier .float{animation:lift 2.2s ease-in-out infinite}
+@keyframes ripple{from{scale:.42;opacity:.92}to{scale:1.85;opacity:.06}}
+.display-rail{position:absolute;left:13%;width:74%;bottom:45%;height:39%;display:flex;justify-content:space-around;align-items:flex-end}
+.home-slot{display:flex;align-items:flex-end;justify-content:center;width:29%;height:100%;min-height:44px;overflow:visible;border-radius:.8rem}
+.home-slot .item-pic{width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 3px 2px #4d1a1655)}
+.home-slot>svg{border:2px dashed #8d5737;width:40px;height:40px;background:#fffaedc7;color:#7c411a;border-radius:50%;padding:6px;margin-bottom:3px}
+.home-slot[aria-pressed=true]{box-shadow:0 0 0 3px #fff2b2,0 0 0 5px #126454;background:#e5fb924d}
+.home-slot[aria-pressed=true]>svg{background:#f5ffcd;border-color:#136a57;color:#146254}
+.inventory.shelf .choice::after{display:none}
+@media(max-height:630px){
+ .map-paper{max-width:max(285px,63vh)}
+ .outing-banner,.outing>.panel-scroll>.street-header{width:min(100%,410px);align-self:center}
+}
+@media(max-width:440px){
+ .district .panel-scroll,.outing .panel-scroll{padding:14px}
+ .place{font-size:.98rem}
+ .place>span{padding:.31em .39em;gap:.11em}
+ .place>.badge{right:1%}
+ .large .pick-worker{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .large .pick-worker .cat-pic{max-width:62px}
+ .large .district .list,.large .outing .list{padding-inline:.52rem}
+ .large .district .list>button,.large .outing .list>button{gap:.36rem}
+ .large .district .list>button>.art,.large .outing .list>button>.art{width:2.09rem;height:2.1rem}
+ .large .district .list b>svg{display:none}
+}

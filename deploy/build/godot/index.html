@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<base href="/godot/">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Ghé Meow Town, mở tiệm cùng Mochi, pha một ly trà và nướng bánh cho những vị khách trong hẻm.">
+<title>Meow Town · Quán nhỏ trong hẻm</title>
+<link id="-gd-engine-icon" rel="icon" type="image/png" href="cat-cd35fe43c63601e6.png" />
+<link rel="apple-touch-icon" href="cat-3a73ba75495ebfda.png"/>
+<meta name="theme-color" content="#164f43">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{background:#194e44;color:#50291d;font:700 16px/1.45 system-ui,sans-serif}
+/* A stale landscape width must not expand the next portrait viewport
+   while the engine waits for its resize event. */
+#canvas{position:fixed;inset:0;max-width:100vw;max-height:100%;display:block;border:0;outline:none;touch-action:none}
+#status{position:fixed;inset:0;z-index:1;isolation:isolate;display:grid;place-items:center;overflow:auto;
+ background:radial-gradient(ellipse at center,#fff5d6 15%,transparent 86%),
+ repeating-linear-gradient(0deg,#eeb97238 0 17px,transparent 17px 34px),
+ repeating-linear-gradient(90deg,#ebb67038 0 17px,transparent 17px 34px),#ffe8ad}
+#status:before{content:"";position:absolute;z-index:-1;inset:0 0 auto;height:clamp(25px,7vh,58px);
+ background:linear-gradient(#ffffff12,#93271116),repeating-linear-gradient(90deg,#ac3824 0 48px,#feefba 48px 96px);
+ mask:radial-gradient(ellipse 24.6px 17px at 24px calc(100% - 17px),#000 98%,transparent 100%) 0 100% / 48px 34px repeat-x,linear-gradient(#000,#000) 0 0/100% calc(100% - 16px) no-repeat}
+#status:after{content:"";position:absolute;inset:auto 0 0;z-index:-1;height:clamp(7px,3vh,36px);
+ background:#15584d;border-top:5px solid #844829;box-shadow:0 -6px #de9147,0 -9px #814626}
+.welcome{width:min(88vw,420px);text-align:center;padding:55px 0 36px}
+.brand{display:flex;align-items:center;flex-direction:column}
+.brand img{width:clamp(68px,19vmin,146px);border-radius:50%;background:#ffdb86;border:4px solid #663820;box-shadow:0 0 0 5px #fff7e4,0 9px 0 2px #8b482824}
+h1{font:900 clamp(34px,7vmin,56px)/1.14 ui-rounded,system-ui,sans-serif;letter-spacing:-.055em;color:#15584d;
+ margin:16px 0 0;text-shadow:0 3px #fffbec}
+h1 span{color:#aa3a22}
+.track{margin:clamp(14px,4vmin,30px) auto 0;width:92%;height:23px;padding:3px;border-radius:18px;
+ border:3px solid #6f3d26;box-shadow:inset 0 2px #eeb97b,0 3px #d4893c40;background:#fff8df}
+#bar{height:100%;border-radius:10px;background:linear-gradient(#53a87c 0 30%,#217660 31%);transform-origin:left;transform:scaleX(.04);transition:transform .15s ease-out}
+.now{margin:11px 0 0;display:flex;justify-content:space-between;text-align:left;gap:14px;padding:0 5%;font-size:clamp(14px,3.7vw,17px)}
+#count{color:#146151;font-variant-numeric:tabular-nums}
+#hint{font-size:14px;font-weight:600;color:#77412d;margin:18px 2% 0}
+#status-notice{font-weight:600;margin:14px 0;overflow-wrap:anywhere}
+#retry,a{display:inline-block;padding:.7rem 1rem;color:#fff9ec;background:#15584d;border:2px solid #60311d;
+ border-radius:16px;box-shadow:0 3px #733b21;font:inherit;text-decoration:none;cursor:pointer}
+a{color:#50291d;background:#ffbf45}
+[hidden]{display:none!important}
+@media(max-height:480px){.welcome{padding-top:42px}.brand{flex-direction:row;gap:15px;justify-content:center}h1{margin:0}#hint{margin-top:9px}.track{margin-top:18px}}
+@media(prefers-reduced-motion:reduce){#bar{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0" aria-label="Meow Town · Quán nhỏ trong hẻm">Trình duyệt này chưa hỗ trợ trò chơi.</canvas>
+<div id="status">
+  <main class="welcome">
+    <div class="brand"><img src="cat-cd35fe43c63601e6.png" alt=""><h1>Meow <span>Town</span></h1></div>
+    <div id="loading">
+      <div class="track" role="progressbar" aria-label="Tải trò chơi" aria-valuemin="0" aria-valuemax="100"><div id="bar"></div></div>
+      <p class="now"><span id="stage" role="status">Mochi đang mở quán…</span><span id="count"></span></p>
+      <p id="hint">Quên định lượng? Chạm <b>Xem đơn</b> để tới bảng cạnh lò bánh.</p>
+    </div>
+    <div id="recovery" hidden>
+      <p id="status-notice" role="alert"></p>
+      <button id="retry" type="button">Thử lại</button>
+      <a href="../choi">Chơi bản nhẹ</a>
+    </div>
+    <noscript><style>#loading{display:none}</style>Hãy bật JavaScript để mở quán.</noscript>
+  </main>
+</div>
+<script>
+// A few embedded browsers can decode MP3 but have no Web Audio driver.
+// On those engines use regular HTTP media URLs with byte-range support.
+window.meowTownMedia=null
+if (!window.AudioContext && !window.webkitAudioContext) {
+  window.meowTownMedia=(()=>{
+    const audio=Array.from({length:6},()=>new Audio())
+    const files={"alley":"voice-1ebf71ca366344ae.mp3","bell":"voice-595f58f2bf69a10a.mp3","blend":"voice-be77f7e8c33ffe5f.mp3","clack":"voice-3dd7c43ba12e4d1a.mp3","clink":"voice-792f165a87cf1e85.mp3","ice":"voice-f5c41294f3520f7d.mp3","lock":"voice-d67ade380ec6ad3f.mp3","meow":"voice-9a75af963b40fb39.mp3","mill":"voice-717f28a12c523aad.mp3","page":"voice-97c76c7338c15ae3.mp3","pop":"voice-227dd85d75c8bcdb.mp3","pour":"voice-8d0611b4ed25f774.mp3","pump":"voice-6dc45c0f8112b940.mp3","scoop":"voice-82c17893064d3a94.mp3","shake":"voice-13747b3c979f374e.mp3","steam":"voice-d1a4528e2489d9c6.mp3","stream":"voice-c09c7dde885a1e49.mp3"};const source=id=>new URL(files[id],document.baseURI).href
+    let requested=false
+    const start=player=>{
+      const play=player.play()
+      if(play)play.catch(error=>{
+        if(!['AbortError','NotAllowedError'].includes(error.name))console.warn('Audio unavailable',error.name)
+      })
+    }
+    const resume=()=>{
+      if(requested&&!document.hidden&&audio[0].paused)start(audio[0])
+    }
+    const mute=()=>audio.forEach(voice=>voice.pause())
+    document.addEventListener('visibilitychange',()=>document.hidden?mute():resume())
+    document.addEventListener('pointerup',resume)
+    document.addEventListener('keyup',resume)
+    window.addEventListener('pagehide',mute)
+    return {
+      sound(channel,id,level,speed,offset){
+        if(document.hidden)return
+        const player=audio[channel]
+        player.pause()
+        if(player.src!==source(id))player.src=source(id)
+        player.volume=Math.min(1,Math.pow(10,level/20))
+        player.playbackRate=speed
+        player.currentTime=offset
+        start(player)
+      },
+      music(enabled,paused){
+        requested=enabled&&!paused
+        const song=audio[0]
+        if(!enabled||paused){
+          song.pause()
+          if(!enabled&&song.src)song.currentTime=0
+        }else{
+          if(!song.src){
+            song.src=source('alley')
+            song.loop=true
+            song.volume=.21
+          }
+          resume()
+        }
+      },
+      stop(channel){audio[channel].pause()},
+      dispose(){
+        requested=false
+        mute()
+        audio.forEach(voice=>voice.removeAttribute('src'))
+        document.removeEventListener('pointerup',resume)
+        document.removeEventListener('keyup',resume)
+      }
+    }
+  })()
+}
+</script>
+<script src="runtime-16f16ec5dbb21816.js"></script>
+<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"runtime-16f16ec5dbb21816","experimentalVK":false,"fileSizes":{"runtime-16f16ec5dbb21816.wasm":39514754,"game-1b28a9f79fe1541e.pck":25565176},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"mainPack":"game-1b28a9f79fe1541e.pck"};
+const GODOT_THREADS_ENABLED = false;
+(() => {
+  const el = id => document.getElementById(id)
+  el('retry').onclick=()=>location.reload()
+  let progress=0,opening=true,lastProgress=performance.now()
+  const connection='Quán chưa mở được. Kiểm tra kết nối rồi thử lại. Bản nhẹ lưu tiến độ riêng.'
+  // The WebAssembly loader may reject a streaming compile outside the
+  // startGame promise. Listen only until the game has finished booting.
+  function rejected(event){
+    const reason=event.reason
+    if(/\.wasm|\.pck|WebAssembly|Failed to fetch|Load failed|network error|NetworkError/i.test(String(reason)))failed(connection,reason)
+  }
+  function finish(){
+    opening=false
+    clearTimeout(slow)
+    clearInterval(watch)
+    window.removeEventListener('unhandledrejection',rejected)
+  }
+  const watch=setInterval(()=>{
+    // Keep slow mobile downloads alive. Give a way out if the connection
+    // silently stalls without reporting a network error.
+    if(performance.now()-lastProgress>26000){
+      el('recovery').hidden=false
+      el('status-notice').textContent='Tải lâu hơn dự kiến. Bạn có thể đợi thêm hoặc thử lại.'
+    }
+  },2000)
+  const slow=setTimeout(()=>{
+    el('hint').textContent='Lần đầu mở quán cần tải hình ảnh và âm thanh. Lần sau máy có thể dùng lại dữ liệu đã tải.'
+  },11000)
+  const failed=(message,err)=>{
+    if(!opening)return
+    finish()
+    el('loading').hidden=true
+    el('recovery').hidden=false
+    el('status-notice').textContent=message
+    if (err)console.error(err)
+  }
+  function update(loaded,total){
+    if(!opening||!total||!loaded)return
+    lastProgress=performance.now()
+    if(!el('recovery').hidden){
+      el('recovery').hidden=true
+      el('status-notice').textContent=''
+    }
+    const value=Math.min(100,Math.round(loaded*100/total))
+    if(value<=progress)return
+    progress=value
+    el('bar').style.transform='scaleX('+Math.max(.04,value/100)+')'
+    el('bar').parentElement.setAttribute('aria-valuenow',value)
+    el('count').textContent=value+'%'
+    el('stage').textContent=value===100?'Mochi đang mở cửa…':value>66?'Sắp bàn ghế…':value>27?'Xếp đồ vào tủ…':'Làm nóng máy pha…'
+  }
+  window.addEventListener('unhandledrejection',rejected)
+  try{
+    const missing=Engine.getMissingFeatures({threads:GODOT_THREADS_ENABLED})
+    if(missing.length){
+      failed('Máy này còn thiếu '+missing.join(', ')+'. Hãy thử trình duyệt khác hoặc chơi bản nhẹ với tiến độ riêng.')
+      return
+    }
+    const engine=new Engine(GODOT_CONFIG)
+    engine.startGame({onProgress:update}).then(()=>{
+      finish()
+      requestAnimationFrame(()=>el('status')?.remove())
+    }).catch(err=>failed(connection,err))
+  }catch(err){failed('Chưa tải được trò chơi. Thử tải lại trang hoặc mở bản nhẹ với tiến độ riêng.',err)}
+})()
+</script>
+</body>
+</html>
+

@@ -1,0 +1,743 @@
+extends Node
+## No renderer, browser or disk writes. Builds saves through legal actions.
+var passed := 0
+var failed := 0
+var menu := CounterData.new()
+
+func _check(condition: bool, label: String) -> void:
+	if condition:
+		passed += 1
+	else:
+		failed += 1
+		if failed<=12:
+			push_error("FAIL "+label)
+
+func _ready() -> void:
+	_recipes()
+	_slips()
+	_turnover()
+	_double()
+	_mistakes()
+	_second_miss()
+	_dining()
+	_sequence()
+	_purchasing()
+	_stock_math()
+	_rest_timers()
+	_legacy_times()
+	_servings()
+	_monitor()
+	_motion()
+	_liquid_profiles()
+	print("MEOW_LOGIC ",passed," passed, ",failed," failed")
+	get_tree().quit(1 if failed else 0)
+
+func _recipes() -> void:
+	var offered := {}
+	_check(menu.data.dishes.size()==57 and menu.supplies.size()==52 and menu.data.visits.size()==62,"menu totals")
+	var sorted_goods: Array=[]
+	for ids: Array in CounterData.CABINETS.values():sorted_goods.append_array(ids)
+	_check(CounterTicket.subset(sorted_goods,menu.supplies.keys()) and sorted_goods.size()==menu.supplies.size(),"one home for each supply")
+	for n in range(menu.data.visits.size()*6):
+		var v := menu.visit(n)
+		var dish := menu.menu(n)
+		var bins: Array = menu.unlocked_goods(menu.day(n))
+		_check(menu.available(v.dish,menu.day(n)),"scheduled after unlock")
+		_check(CounterTicket.subset(menu.choices(n),menu.data.dishes.filter(func(id: String)->bool:return menu.available(id,menu.day(n)))),"only unlocked recommendations")
+		for id: String in dish.needs:
+			_check(id in menu.contents(menu.cabinet_of[id],menu.day(n)),"cabinet holds "+id)
+		var waiting := menu.waiting(n)
+		offered[v.dish] = true
+		_check(waiting.size()==3 and waiting.has(n),"line "+str(n))
+		_check(menu.choices(n).size()==3 and menu.choices(n).has(v.dish),"advice")
+		_check(CounterTicket.subset(dish.needs,bins) and CounterTicket.subset(bins,bins),"shelves "+v.dish)
+		for task: Dictionary in menu.tasks(n):
+			_check(task.job in menu.data.steps and task.goal>0,"recipe "+str(n))
+			_check(not task.has("bin") or task.bin in dish.needs,"ingredient "+task.job)
+	for motif: String in menu.data.patterns:
+		var lines: Array = menu.data.guides[motif]
+		_check(LatteArt.valid(lines) and LatteArt.grade(lines,lines)==100,"guide "+motif)
+		_check(LatteArt.grade(lines,[[[0,0],[5,0]]])<25,"shortcut "+motif)
+	_check(offered.size()==menu.data.dishes.size(),"all dishes in rotation")
+
+func _slips() -> void:
+	var seen: Dictionary={}
+	var saved_language:=menu.language
+	for n in range(370):
+		var ticket:=menu.visit(n)
+		seen[menu.visit_index(n)]=true
+		_inspect_slip(n,"")
+		if n in [0,12,47,119,153,241,310]:
+			for id: String in menu.data.dishes:
+				if id!=ticket.dish and menu.available(id,menu.day(n)):_inspect_slip(n,id)
+	_check(seen.size()==menu.data.visits.size(),"every visitor's instructions checked")
+	menu.language=saved_language
+
+func _inspect_slip(n: int,id: String) -> void:
+	var steps:=menu.tasks(n,id)
+	var row_ids: Array[int]=[]
+	var guest:=menu.visit(n,id)
+	for index in range(steps.size()):
+		var a: Dictionary=steps[index]
+		if a.manual or a.job=="art" or a.job=="bake" and menu.day(n)>1:
+			row_ids.append(index)
+	for language in [0,1,0]:
+		menu.language=language
+		var notes:=menu.instructions(n,id)
+		_check(is_same(notes,menu.instructions(n,id)) and menu._slips.size()<=24,"bounded bilingual slip cache")
+		_check(notes.size()==row_ids.size() and notes.size()<=4,"fits on a four-row slip for "+guest.dish)
+		for i in range(notes.size()):
+			var note: Dictionary=notes[i]
+			_check(note.index==row_ids[i] and note.title!="" and note.value!="","instructions appear in preparation order")
+			var step: Dictionary=steps[note.index]
+			_check(note.job==step.job and note.icon!="","valid icon and stage")
+			if step.manual:
+				_check(note.value==menu.measure(step,step.goal) and note.icon=="bin-"+step.bin,"amount and icon in the right language")
+				if guest.wishes.has(step.job):
+					_check(step.unit*step.goal==guest.wishes[step.job],"guest dose matches the accepted amount")
+				if step.job=="garnish":
+					_check(note.value==menu.text("3 quả","3 berries"),"three berries on the tart")
+			elif step.job=="art":
+				_check(note.value==menu.words(menu.data.artNames[step.motif]) and note.icon==guest.dish,"correct pattern")
+			elif step.job=="bake":
+				_check(note.title==menu.text("Mức nướng","Crust") and note.icon==guest.dish,"correct crust")
+		if not id.is_empty():_check(guest.dish==id and guest.wishes.is_empty(),"replacement has its own instructions")
+
+func _travel(t: CounterTicket, goal: String) -> void:
+	var destination: Vector2 = t.stop_at(goal).at
+	for tick in range(100):
+		var diff := destination-t.foot
+		if diff.length() <= 1.0:
+			break
+		t.walk(diff/FloorPlan.SPEED*20,0.05)
+	_check(t.near()==goal,"walk to "+goal+" got "+t.near()+" pos "+str(t.foot))
+
+func _act(s: CafeShift) -> String:
+	var t := s.current
+	match t.phase:
+		"till","walk","carry":
+			_travel(t,t.target())
+			return s.attempt("use",t.target())
+		"stock":
+			if not t.extra_needed.is_empty():return s.attempt("top_up")
+			var id := "bench"
+			for item: String in t.recipe.needs:
+				if item not in t.tray:
+					id = item
+					break
+			if id=="bench":
+				_travel(t,id)
+				return s.attempt("use",id)
+			var door: String=menu.cabinet_of[id]
+			if t.opened!=door:
+				_travel(t,door)
+				_check(s.attempt("use",door)=="cabinet","open cabinet")
+			return s.attempt("take",id)
+		"talk":
+			if t.shortage:return s.attempt("express")
+			if not t.asked:
+				return s.attempt("ask")
+			return s.attempt("recommend",t.guest.dish)
+		"assign":
+			if t.table==-1:
+				if menu.eats_here(t.number) and s.room.available()==0:
+					if s.room.dirty()==0:
+						for i in range(80):s.tick(.25,false)
+					return s.attempt("clean",s.room.find_status("dirty"))
+				return s.attempt("service")
+			var id := menu.expert(t.number,t.alternate)
+			if s.partner and s.partner.cat==id:
+				id = "cam" if id!="cam" else "muc"
+			return s.attempt("assign",id)
+		"make":
+			var w := t.work
+			match w.method:
+				"place":
+					return s.attempt("place")
+				"stroke","circle":
+					return s.attempt("stroke",1 if w.direction!=1 else -1)
+				"press","pour","pulse":
+					while w.ms<w.target:
+						s.tick(0.08,true)
+					return s.attempt("release")
+				"oven","steep":
+					if w.heating:
+						while w.ms<w.target:
+							s.tick(0.1,false)
+					return s.attempt("heat")
+				"scoop":
+					return s.attempt("confirm" if w.count==w.goal else "scoop")
+				"draw":
+					w.strokes=w.guide.duplicate(true)
+					return s.attempt("confirm")
+		"pass":
+			if t.table>0:
+				if t.serving():
+					while t.delivery_ms<t.travel_time():
+						s.tick(.1,false)
+					return s.attempt("arrive")
+				return s.attempt("deliver",t.table)
+			return s.attempt("hand",t.number)
+		"receipt":
+			if s.room.closing==1: return _buy(s)
+			if s.room.closing==2: return _night(s)
+			return s.attempt("next")
+	return "invalid"
+
+func _night(s: CafeShift) -> String:
+	var night:=s.night
+	if night.phase=="recap":return s.attempt("next_day")
+	if night.phase in ["shutter","sleeping"]:
+		var old:=night.phase
+		for i in range(22):
+			s.tick(.2,false)
+			if night.phase!=old:return night.phase
+		return "invalid"
+	if night.can_move():
+		for step in range(80):
+			var diff:=night.goal()-night.foot
+			if diff.length()<4:break
+			night.walk(diff/Vector2(398,294)*10,.1)
+	_check(night.close_enough(),"reach "+night.phase)
+	return s.attempt(night.phase)
+
+func _sleep(s: CafeShift,decor: bool) -> void:
+	var stock:=s.stock.remaining.duplicate()
+	var first:=s.coins
+	for step in range(25):
+		var n:=s.night
+		if n.phase=="recap":break
+		_check(s.attempt("next_day")=="invalid","no morning during "+n.phase)
+		if n.phase not in ["bed","covers"]:_check(s.attempt("bed")=="invalid","no sleep shortcut")
+		if n.phase=="street":_check(s.attempt("street")=="far_home","walk to the door")
+		if n.phase=="brush" and n.count==0:
+			_check(s.attempt("brush")=="far_home","walk to sink")
+			if decor:
+				_check(s.attempt("furnish","bed-luna")=="not_enough" and s.coins==first,"no credit")
+				_check(s.attempt("furnish","rug-paw")=="bought" and s.coins==first-58 and _copy(s),"buy rug")
+				_check(s.attempt("furnish","rug-paw")=="packed_away" and not n.equipped.has("rug") and _copy(s),"stow rug")
+				_check(s.attempt("furnish","rug-paw")=="equipped" and s.coins==first-58 and _copy(s),"return rug free")
+				var bad:=s.pack()
+				bad.night.owned.append("bed-luna")
+				_check(not CafeShift.new(menu).restore(bad),"forged ownership")
+		_check(_night(s)!="invalid" and _copy(s),"night restore "+n.phase)
+		_check(stock==s.stock.remaining,"no delivery before sleep")
+	_check(s.night.phase=="recap" and s.attempt("covers")=="invalid","one recap")
+	_check(s.attempt("furnish","lamp-moon")=="invalid","no shopping during sleep")
+
+func _buy(s: CafeShift) -> String:
+	var st:=s.stock
+	match st.phase:
+		"idle":return s.attempt("warehouse")
+		"walk":
+			for i in range(32):
+				var d:=st.DESK-st.foot
+				if d.length()<8:break
+				st.walk(d/FloorPlan.SPEED*10,.1)
+			return s.attempt("sit")
+		"seated":return s.attempt("computer")
+		"computer":
+			for id: String in st.needs_list():
+				if st.target(id)>st.basket.get(id,0):return s.attempt("add_pack",id)
+			return s.attempt("check_order")
+		"check":return s.attempt("submit")
+	return s.attempt("close_day")
+
+func _until(s: CafeShift, n: int, phase: String, job: String="") -> void:
+	for i in range(560):
+		if s.current.number==n and s.current.phase==phase and (job=="" or s.current.work.job==job):
+			return
+		if _act(s)=="invalid":
+			break
+	_check(false,"unreachable "+str(n)+" "+phase+" "+job)
+
+func _copy(s: CafeShift) -> bool:
+	var clone := CafeShift.new(menu)
+	var encoded := JSON.stringify(s.pack())
+	var result := clone.restore(JSON.parse_string(encoded))
+	if not result and failed<2:
+		print("unrestorable: ",s.current.pack()," pair ",s.partner.pack() if s.partner else "solo")
+	return result
+
+func _turnover() -> void:
+	var s := CafeShift.new(menu)
+	var total: int = menu.data.visits.size()*2
+	for i in range(8000):
+		if s.served==total and s.current.phase=="till":
+			break
+		var coins := s.coins
+		var old := s.sequence
+		var event := _act(s)
+		_check(event!="invalid","expected a move "+s.current.phase)
+		_check(_copy(s),"round trip "+str(s.current.number)+":"+s.current.phase)
+		_check((s.coins>coins) == (event=="paid"),"one payout")
+		if event=="paid":
+			_check(s.attempt("hand",s.current.number,old)=="stale","stale handoff")
+			_check(s.history.front().stars==3,"perfect steps")
+		if failed>12:
+			return
+	_check(s.records.size()==menu.data.dishes.size() and s.history.size()==30 and s.streak==total,"rotation completed")
+
+func _double() -> void:
+	for late in [false,true]:
+		var s := CafeShift.new(menu)
+		_until(s,1,"walk")
+		_check(s.attempt("second")=="second","open pair")
+		_check(_copy(s),"pair till")
+		_until(s,2,"assign")
+		_check(_act(s)=="takeaway","second is takeaway")
+		_check(s.attempt("assign","muc")=="busy","duplicate cat")
+		_until(s,2,"make","bake")
+		_check(s.attempt("heat")=="started","preheat")
+		s.attempt("swap")
+		for i in range(16):
+			s.tick(0.25,false)
+		_check(s.partner.work.ms==4000 and s.partner.work.band()=="early","four seconds no longer bake a loaf")
+		for i in range(ceili((s.partner.work.target-s.partner.work.ms)/250.0)):
+			s.tick(.25,false)
+		_check(s.partner.work.band()=="good","the oven continues")
+		_check(_copy(s),"hot pair can reopen")
+		s.attempt("swap")
+		_until(s,2,"carry")
+		s.tick(.20,false,false,true)
+		_check(s.double_time==0.0 and s.freshness(),"no tray bonus loss on mandatory animation")
+		s.tick(.20,false)
+		_check(s.double_time==200.0,"timer running as soon as control returns")
+		if late:
+			for i in range(99):
+				s.tick(0.25,false)
+			s.tick(.050,false)
+			_check(s.time_left()==0 and _copy(s),"last millisecond is valid")
+			s.tick(.0002,false)
+			_check(s.time_left()<0 and s.pack().double_time==CounterData.FRESH_MS+1 and _copy(s),"expired cannot round back into bonus")
+		_check(_act(s)=="stored","park first tray")
+		_check(not s.can_swap() and s.current.number==1 and s.served==1,"switch to unfinished work")
+		_check(_copy(s),"pair on counter")
+		_until(s,1,"pass")
+		_check(s.partner.phase=="pass" and _copy(s),"ready pair")
+		_check(_act(s)=="delivering" and _copy(s),"Mít takes the first tray")
+		_check(_act(s)=="paid" and s.history.front().bonus==(0 if late else 12),"fair bonus")
+		_check(_copy(s),"receipt pair")
+		_until(s,3,"till")
+		_check(s.served==3 and s.current.number==3 and _copy(s),"single payment on both trays")
+
+func _mistakes() -> void:
+	var s := CafeShift.new(menu)
+	_act(s)
+	_check(s.attempt("recommend","milk")=="declined","wrong advice")
+	_until(s,0,"stock")
+	_check(s.attempt("use","leaves")=="far","no remote pickups")
+	_check(s.attempt("take","leaves")=="invalid","must open the cupboard")
+	_travel(s.current,"case-brew")
+	_check(s.attempt("use")=="cabinet" and s.attempt("take","oolong")=="invalid","no locked food")
+	_check(s.attempt("take","peach")=="invalid","no reach across cabinets")
+	_check(s.attempt("take","beans")=="wrong_bin" and s.current.tray.is_empty(),"wrong ingredient")
+	_until(s,0,"make","steep")
+	s.attempt("heat")
+	_check(s.attempt("heat")=="early","short steep")
+	for i in range(ceili(s.current.work.cap/250.0)):
+		s.tick(.25,false)
+	var leaves: int=s.stock.remaining.leaves
+	var peach: int=s.stock.remaining.peach
+	_check(s.attempt("heat")=="strong" and s.current.phase=="stock" and s.current.work==null,"remake bitter tea")
+	_check(s.stock.remaining.leaves<leaves and s.stock.remaining.peach==peach and s.current.portion_misses==0 and _copy(s),"only brewed leaves lost")
+	_until(s,0,"pass")
+	var coins := s.coins
+	_check(s.attempt("hand",0)=="invalid" and s.coins==coins,"no counter shortcut for seated guest")
+	_check(s.attempt("deliver",2)=="wrong_table" and s.coins==coins,"wrong table")
+	_check(_act(s)=="delivering" and s.attempt("arrive")=="invalid" and s.coins==coins,"no early payment")
+	_act(s)
+	_check(s.coins==coins+s.current.recipe.price and s.current.stars()==1,"no tips")
+	_until(s,2,"pass")
+	var other: int = menu.waiting(2).filter(func(n: int) -> bool: return n!=2)[0]
+	var before:=s.coins
+	_check(s.attempt("hand",other)=="wrong_guest" and s.coins==before and _copy(s),"wrong guest")
+	_check(s.attempt("deliver",1)=="invalid","cannot seat takeaway guest at service")
+	_until(s,3,"make","ice")
+	_check(s.attempt("scoop")=="measure" and s.attempt("confirm")=="portion_error","one scoop short")
+	_check(s.current.phase=="stock" and s.current.tray.is_empty() and _copy(s),"wrong dose means fresh stock")
+	_until(s,3,"make","ice")
+	for _i in range(3): s.attempt("scoop")
+	_check(s.attempt("remove")=="less" and s.attempt("confirm")=="done","adjust on tray")
+	var raw := s.pack().duplicate(true)
+	raw.current.foot=[-10,22]
+	_check(not s.restore(raw),"invalid geometry")
+	raw = s.pack().duplicate(true)
+	raw.current.index=900
+	_check(not s.restore(raw),"invalid job")
+
+func _motion() -> void:
+	var spots := FloorPlan.shelves()
+	_check(spots.size()==9,"8 cabinets + bench")
+	for spot: Dictionary in spots:
+		_check(FloorPlan.nearest(spot.at,spots)==spot.id and FloorPlan.valid(spot.at,true),"reachable")
+	var p := FloorPlan.CREW
+	for axis in [Vector2(-1,-1),Vector2.DOWN,Vector2.RIGHT,Vector2.UP,Vector2.LEFT]:
+		for i in range(100):
+			p=FloorPlan.walk(p,axis,.085,false)
+			_check(FloorPlan.valid(p,false),"clipped at planters")
+
+func _monitor() -> void:
+	var s := CafeShift.new(menu)
+	_check(s.attempt("notes")=="invalid","only assigned employees")
+	_until(s,0,"walk")
+	_check(s.attempt("use","screen")=="far","no remote note")
+	_check(s.attempt("notes")=="to_screen" and s.current.target()=="screen","directions")
+	_travel(s.current,"screen")
+	_check(s.attempt("use")=="read" and s.current.target()=="tea","back to the tea station")
+	_until(s,0,"stock")
+	_act(s)
+	var prev := s.current.foot
+	var tray := s.current.tray.duplicate()
+	_check(s.attempt("notes")=="to_screen" and _copy(s),"park tray")
+	_travel(s.current,"screen")
+	_check(s.attempt("use")=="read" and _copy(s),"stock trip persists")
+	_travel(s.current,"tea")
+	_check(s.attempt("use")=="resumed" and s.current.foot==prev and s.current.tray==tray,"exact stock resume")
+	_until(s,0,"make","ice")
+	_check(s.attempt("scoop")=="measure","custom ice on first drink")
+	_check(s.attempt("notes")=="to_screen","leave bench")
+	_check(s.attempt("confirm")=="invalid" and s.attempt("use","screen")=="far","no remote actions")
+	_travel(s.current,"screen")
+	_check(s.attempt("use")=="read" and s.current.work.count==1 and _copy(s),"partial dose persists")
+	_travel(s.current,"tea")
+	_check(s.attempt("use")=="resumed" and s.attempt("confirm")=="done","complete from existing dose")
+	_until(s,1,"walk")
+	s.attempt("second")
+	_until(s,2,"make","bake")
+	s.attempt("heat")
+	_check(s.attempt("notes")=="to_screen","oven trip")
+	s.tick(.2,false)
+	_check(s.current.work.ms==200 and _copy(s),"oven runs on trip")
+	s.attempt("swap")
+	_check(s.current.number==1 and s.partner.phase=="review","per-ticket trip")
+	s.attempt("swap")
+	_travel(s.current,"screen")
+	_check(s.attempt("use")=="read" and _copy(s),"two tabs")
+	_travel(s.current,"oven")
+	_check(s.attempt("use")=="resumed" and s.current.work.heating,"return to hot oven")
+
+func _second_miss() -> void:
+	var s:=CafeShift.new(menu)
+	for i in range(2):
+		_until(s,0,"make","ice")
+		_check(s.attempt("scoop")=="measure" and s.attempt("scoop")=="measure","two scoops")
+		_check(s.attempt("confirm")=="portion_error" and s.current.portion_misses==i+1,"count confirmed mistakes")
+		_check(s.current.needs_help()==(i==1) and s.current.tray.is_empty(),"suggest the physical monitor only from second miss")
+		var restored:=CafeShift.new(menu)
+		_check(restored.restore(JSON.parse_string(JSON.stringify(s.pack()))) and restored.current.needs_help()==(i==1),"reload a missed dose")
+		s=restored
+	_check(s.attempt("notes")=="to_screen" and s.current.target()=="screen","show directions")
+	_check(s.attempt("use","screen")=="far" and s.current.needs_help(),"do not read remotely")
+	_travel(s.current,"screen")
+	_check(s.attempt("use","screen")=="read" and not s.current.needs_help(),"read the ticket")
+	_travel(s.current,"tea")
+	_check(s.attempt("use")=="resumed" and s.current.phase=="stock" and s.current.tray.is_empty(),"return and collect fresh ingredients")
+	_until(s,0,"make","ice")
+	_check(s.attempt("scoop")=="measure" and s.attempt("confirm")=="done" and _copy(s),"retry with correct amount")
+	_until(s,1,"walk")
+	_check(not s.current.needs_help() and s.current.portion_misses==0,"new customer is independent")
+
+func _dining() -> void:
+	var s:=CafeShift.new(menu)
+	_until(s,0,"assign")
+	_check(s.attempt("assign","sua")=="invalid","ask for service before assigning")
+	_check(s.attempt("service")=="seated" and s.attempt("service")=="invalid","one reservation")
+	_check(s.attempt("clean",1)=="invalid" and s.room.reserved(s.current),"do not clean occupied table")
+	_until(s,0,"receipt")
+	_check(s.room.status(1)=="eating","guest drinking")
+	var concurrent:=DiningRoom.new()
+	var second:=CounterTicket.new(menu,1)
+	concurrent.reserve(s.current)
+	concurrent.record(s.current,30)
+	concurrent.reserve(second)
+	concurrent.record(second,30)
+	_check(concurrent.status(1)=="eating" and concurrent.status(2)=="eating","another purchase cannot evict an eating guest")
+	concurrent.advance(DiningRoom.EAT_MS,2)
+	_check(concurrent.dirty()==2 and concurrent.unpaid()==16,"grace starts when guests leave")
+	for i in range(80):s.tick(.25,false)
+	_check(s.room.status(1)=="dirty" and _copy(s),"guest left table")
+	var cash:=s.coins
+	_check(s.attempt("clean",1)=="cleaned" and s.attempt("clean",1)=="invalid" and s.coins==cash,"clean once")
+	_until(s,1,"receipt")
+	for i in range(80):s.tick(.25,false)
+	_until(s,5,"receipt")
+	_check(s.room.penalties>=DiningRoom.FEE and s.room.dirty()>0,"neglected table has one charge")
+	_check(_act(s)=="dusk" and s.room.closing==1 and _copy(s),"dusk when last guest leaves")
+	_check(s.attempt("close_day")=="invalid","must visit the computer")
+	for i in range(80):
+		if s.stock.phase=="sent":break
+		_buy(s)
+	var before:=s.coins
+	var owed:=s.room.unpaid()
+	_check(owed>0 and s.attempt("close_day")=="closed" and s.coins==before-owed and _copy(s),"closing settlement")
+	_check(s.attempt("close_day")=="invalid" and s.coins==before-owed,"cannot bill twice")
+	_sleep(s,true)
+	_check(s.attempt("next_day")=="morning" and s.night.equipped.rug=="rug-paw" and s.room.day==2 and s.room.capacity()==4 and s.room.dirty()==0 and _copy(s),"fresh seats next day")
+	_check(menu.size_for(0)==6 and menu.size_for(6)==7 and menu.size_for(13)==8,"busier days")
+	for n in range(1000):
+		_check(menu.turn(n)>0 and menu.turn(n)<=menu.size_for(n) and menu.last(n)==(menu.day(n+1)!=menu.day(n)),"day progression")
+
+func _sequence() -> void:
+	for n in range(menu.data.visits.size()*2):
+		var recipe:=menu.menu(n)
+		var actions:=menu.tasks(n)
+		var ids:=actions.map(func(step: Dictionary) -> String:return step.job)
+		var bins: Array=[]
+		var cursor:=CounterTicket.new(menu,n)
+		for ix in range(actions.size()):
+			var step: Dictionary=actions[ix]
+			if step.has("bin") and not bins.has(step.bin):bins.append(step.bin)
+			_check(step.vessel in menu.data.vessels,"named vessel")
+			cursor.open_task(ix)
+			var w:=cursor.work
+			if w.method!="pulse":_check(w.act("release")!="done","cannot skip a step")
+			if w.portions:_check(w.goal<=w.capacity() and w.goal>0,"possible dose")
+		_check(CounterTicket.subset(recipe.needs,bins) and bins.size()==recipe.needs.size(),"no unused stock")
+		if recipe.zone=="ice":
+			_check(ids.find("ice")<ids.find("lid") and ids.find("lid")<ids.find("blend") and ids.find("unlid")==ids.find("blend")+1 and ids.find("decant")==ids.find("unlid")+1,"load ice then lock then blend then pour")
+			_check(actions.slice(0,ids.find("lid")).size()>=3 and actions.slice(0,ids.find("lid")).all(func(a: Dictionary) -> bool: return a.vessel in ["blender","board"]),"ingredients in blender")
+		if "shake" in ids:_check(ids.find("cap")<ids.find("shake") and ids.find("shake")<ids.find("open") and ids.find("open")<ids.find("serve"),"sealed shaker")
+		if "pearls" in ids:_check(ids.find("pearls")>ids.find("shake") and ids.find("pearls")<ids.find("serve"),"boba goes in serving cup")
+		if "art" in ids:_check(ids.find("steam")<ids.find("milk") or "oats" in ids,"steam milk before latte art")
+		if "bake" in ids:_check(ids.find("preheat")<ids.find("oven_in") and ids.find("oven_in")<ids.find("bake"),"oven sequence")
+		if "fill" in ids:_check(ids.find("rest")<ids.find("fill"),"cool before piping")
+
+func _purchasing() -> void:
+	var s:=CafeShift.new(menu)
+	_until(s,5,"receipt")
+	_act(s)
+	_check(s.attempt("computer")=="invalid" and s.attempt("submit")=="invalid","no remote purchase")
+	_check(s.attempt("warehouse")=="warehouse" and s.attempt("sit")=="invalid","walk to the chair")
+	_check(_buy(s)=="seated_desk" and s.stock.near_desk() and _copy(s),"sit first")
+	_check(s.attempt("computer")=="computer" and _copy(s),"open computer")
+	_check(s.attempt("less_pack","mango")=="invalid" and s.attempt("add_pack","made_up")=="invalid","no negative or fake stock")
+	_check(s.attempt("add_pack","mango")=="adjusted" and _copy(s),"save unsubmitted basket")
+	var mango:int=s.stock.remaining.mango
+	var cash:=s.coins
+	_check(s.attempt("check_order")=="check_order" and s.attempt("revise")=="computer" and s.coins==cash,"change mind")
+	_check(s.attempt("check_order")=="check_order" and s.stock.deficit()>0,"under-order explicit warning")
+	_check(s.attempt("submit")=="ordered" and s.coins==cash-int(s.stock.goods.mango.price) and _copy(s),"one payment")
+	_check(s.attempt("submit")=="invalid" and s.stock.remaining.mango==mango,"no double pay and no early delivery")
+	_check(s.attempt("close_day")=="closed" and _copy(s),"cash accounts for supplier")
+	_sleep(s,false)
+	_check(s.attempt("next_day")=="morning" and s.stock.remaining.mango==mango+int(s.stock.goods.mango.pack) and s.stock.remaining.ice==0 and _copy(s),"delivered once next morning")
+	_check(s.attempt("next_day")=="invalid","no second delivery")
+	_check(_act(s)=="visit" and s.attempt("recommend",s.current.guest.dish)=="sold_out" and _copy(s),"order detects shortfall")
+	var opts:=s.stock.alternatives(s.current)
+	_check(not opts.is_empty() and s.attempt("substitute",s.current.guest.dish)=="invalid","only recommend in-stock drinks")
+	var copy:=CafeShift.new(menu)
+	_check(copy.restore(JSON.parse_string(JSON.stringify(s.pack()))),"alternate branch")
+	var previous:=s.stock.remaining.duplicate()
+	var value:=s.coins
+	if not opts.is_empty():
+		var id:String=opts[0]
+		var used:=s.stock.requirements(6,id)
+		_check(s.attempt("substitute",id)=="substituted" and _copy(s),"change stations and recipe")
+		for k:String in used:_check(s.stock.remaining[k]==previous[k]-used[k],"allocated once")
+		_until(s,6,"receipt")
+		_check(s.history.front().dish==id and s.history.front().cut==8 and s.current.stars()==1 and s.stock.reviews==1 and s.coins==value+s.current.recipe.price-8 and _copy(s),"one star and discount")
+		_until(s,7,"talk")
+		_check(_copy(s),"substitution persists in ledger")
+	for k:String in copy.stock.remaining:copy.stock.remaining[k]=0
+	_check(copy.stock.alternatives(copy.current).is_empty(),"nothing available")
+	_check(copy.attempt("express")=="express" and _copy(copy),"emergency supply")
+	_until(copy,6,"receipt")
+	_check(copy.current.stars()==2 and copy.history.front().cut==12 and _copy(copy),"emergency cost paid on delivery")
+	for i in range(35):
+		var pan:=PantryStock.new(menu)
+		pan.plan(2)
+		pan.phase="computer"
+		_check(pan.adjust("blueberry",1,i)=="invalid","no early purchase")
+		_check(pan.adjust("dairy",1,i)==("too_dear" if i<9 else "adjusted"),"budget guard")
+		_check(pan.cost(pan.basket)<=i,"no overdraft")
+
+func _stock_math() -> void:
+	var pan:=PantryStock.new(menu)
+	_check(menu.unlocked_goods(menu.last_launch).size()==menu.supplies.size(),"full pantry at last unlock")
+	_check(menu.unlocked_goods(10000)==menu.unlocked_goods(menu.last_launch),"stable late menu")
+	_check(pan.requirements(0,"heart-latte")=={"beans":18,"dairy":120},"one shot, one pitcher")
+	_check(pan.requirements(0,"oat-latte")=={"beans":18,"oats":120},"one oat pitcher")
+	_check(pan.requirements(0,"mocha").cream==60,"whipping and piping never double charge")
+	_check(pan.requirements(0,"croissant").egg==1,"egg wash uses same egg")
+	_check(pan.requirements(0,"caramel-coffee").caramel==25,"coffee sauce plus drizzle")
+	_check(pan.requirements(0,"caramel-boba").caramel==10,"coat only")
+	_check(pan.requirements(0,"yogurt-berry").berry==80,"purée and fresh berry")
+	_check(pan.requirements(0,"berry").berry==60,"three fresh berries")
+	for recipe: String in ["berry","caramel-coffee","mocha"]:
+		var t:=CounterTicket.new(menu,130)
+		t.substitute(recipe)
+		var job: String={"berry":"garnish","caramel-coffee":"ice","mocha":"cream"}[recipe]
+		var index:=t.jobs.find_custom(func(a: Dictionary)->bool:return a.job==job)
+		t.open_task(index)
+		t.work.count=2
+		var before: Dictionary={}
+		for k: String in pan.goods:pan.remaining[k]=1000
+		before=pan.remaining.duplicate()
+		pan.replace_waste(t,t.work)
+		if recipe=="berry":_check(before.berry-pan.remaining.berry==40,"two berries wasted, not two packs")
+		if recipe=="caramel-coffee":
+			_check(before.caramel-pan.remaining.caramel==15,"unopened topping saved")
+			_check(before.ice-pan.remaining.ice==90 and pan.remaining.cream==before.cream,"only used ingredients wasted")
+		if recipe=="mocha":_check(before.cream-pan.remaining.cream==60,"already whipped cream is a single batch")
+	pan=PantryStock.new(menu)
+	for d in range(2,92):
+		pan.plan(d)
+		pan.phase="computer"
+		var total:=pan.short_cost()
+		for id: String in pan.needs_list():
+			var packs:=pan.target(id)
+			_check(not pan.goods[id].overnight and pan.carried(id)==0 or pan.goods[id].overnight,"fresh on arrival")
+			for i in range(packs):
+				_check(pan.balance(id)<0 and pan.adjust(id,1,total)=="adjusted","buy whole packs within forecast")
+			_check(pan.balance(id)>=0 and pan.balance(id)<pan.goods[id].pack,"smallest sufficient order")
+		_check(pan.short_cost()==0 and pan.deficit()==0 and pan.cost(pan.basket)==total,"accurate supplier estimate")
+		_check(pan.next_step("check_order",total)=="check_order" and pan.next_step("submit",total)=="ordered","submit forecast")
+		pan.receive()
+		for n in range(menu.first(d),menu.first(d+1)):
+			var ticket:=CounterTicket.new(menu,n)
+			_check(pan.reserve(ticket)=="accepted","forecast supports each guest on day "+str(d))
+
+func _servings() -> void:
+	var glass:=DrinkGlass.new()
+	var pose:=PrepPose.new()
+	pose.measuring=false
+	for i in range(350):
+		var jobs:=menu.tasks(i)
+		glass.plan(jobs)
+		var totals: Dictionary={}
+		for ix in range(jobs.size()):
+			var step: Dictionary=jobs[ix]
+			var v: String=step.vessel
+			if v not in DrinkGlass.LEVELS:continue
+			var height:=glass.heights[ix]
+			if step.job in PrepPaint.LIQUIDS and step.job!="cream":
+				_check(height>.001,"room for "+step.job+" on "+str(i))
+			if height>0:totals[v]=totals.get(v,0.0)+height
+		for v: String in totals:
+			_check(absf(totals[v]-DrinkGlass.LEVELS[v])<.0001,"layers leave headroom "+v)
+	for size: Vector2 in [Vector2(70,150),Vector2(76,164),Vector2(86,173)]:
+		pose.radius=size.x
+		pose.depth=size.y
+		for n in range(1,9):
+			for level: float in [0.0,.1,.45,.85]:
+				var points: Array[Vector2]=[]
+				for j in range(n):
+					var cube:=DrinkGlass.piece_position(pose,"ice",j,-size.y*level,n)
+					_check(cube.y<=-13 and cube.y>=-size.y+16 and absf(cube.x)<=size.x*.54,"cube within cup")
+					for point: Vector2 in points:_check(point.distance_to(cube)>21,"no duplicate cube slot")
+					points.append(cube)
+	for i in range(101):
+		var mat:=Transform2D.IDENTITY
+		var poly:=PourProfile.section(mat,64,108)
+		var fill:=i*.01
+		_check(absf(PourProfile.volume_at(fill)-PourProfile.area(PourProfile.clip(poly,-108*fill))/PourProfile.area(poly))<.0001,"match the graduation before tilting")
+		for taper: float in [.76,.77,1.0]:
+			_check(absf(PourProfile.height_at(PourProfile.volume_at(fill,taper),taper)-fill)<.00001,"same amount in a tapered cup")
+	for dry in [false,true]:
+		for n in range(1,9):
+			var old:=0.0
+			for frame in range(101):
+				var occupied:=DrinkGlass.entering(n,frame*.01,dry)
+				_check(occupied>=old and occupied<=n,"continuous displacement")
+				old=occupied
+			for j in range(n):
+				var at:=PrepPose.drop_window(j,n,true).y if dry else DrinkGlass.arrival(j,n)
+				if not dry:
+					_check(DrinkGlass.transferred(n,at-.0001)==j and DrinkGlass.transferred(n,at)==j+1,"one time handover")
+				var contact:=Vector2.ZERO
+				for frame in [-.00001,0.0,.00001]:
+					glass.ice_stack=DrinkGlass.entering(n,at+frame,dry)
+					glass.level=.04+.75*glass.ice_stack/n
+					var cube:=glass.landing(pose,"ice",j)
+					_check(cube.y<=-13 and cube.y>=-pose.depth+16,"fall targets stay within glass")
+					if frame!=-.00001:_check(cube.distance_to(contact)<.05,"no jump on impact")
+					contact=cube
+
+func _rest_timers() -> void:
+	var stages: Dictionary={}
+	for id: String in menu.data.dishes:
+		for task: Dictionary in menu.tasks(0,id):
+			if task.method!="steep" or task.job in stages:continue
+			stages[task.job]=true
+			for trained in [false,true]:
+				var w:=RecipeStep.new(task,0,trained,menu,false)
+				_check(w.act("heat")=="started" and w.running(),"start "+w.job)
+				w.tick(w.low-1,false)
+				_check(w.band()=="early" and w.act("heat")=="early" and w.running(),"too soon "+w.job)
+				w.tick(200000,false)
+				_check(not w.running(),"timer settles "+w.job)
+				var save:=w.pack()
+				if w.job in ["rise","proof","steep","melt"]:
+					_check(w.band()=="late" and w.act("heat")==("strong" if w.job=="steep" else "over"),"active process expires "+w.job)
+				else:
+					_check(w.band()=="good" and w.act("heat")=="done","rested and ready "+w.job)
+					save.ms=ceilf(w.cap)
+					_check(w.unpack(save) and w.ms==w.target and w.act("heat")=="done","old cold batch can finish "+w.job)
+	for job: String in RecipeStep.RESTS:_check(stages.has(job),"tested chilling stage "+job)
+
+# Snapshots saved before pacing was revised had no duration field.
+func _legacy_times() -> void:
+	var cases:=0
+	for id: String in menu.data.dishes:
+		for task: Dictionary in menu.tasks(0,id):
+			if task.method not in RecipeStep.TIMERS:continue
+			for trained: bool in [true,false]:
+				var w:=RecipeStep.new(task,0,trained,menu,false)
+				var raw:=w.pack()
+				raw.erase("duration")
+				if w.job in RecipeStep.BATHS:
+					_check(w.unpack(raw) and not w.heating and w.ms==0,"old placement starts a fresh bath")
+					continue
+				var former:=1150.0+minf(1200.0,w.goal*8.8)
+				var slack:=former*(.205 if trained else .144)
+				match w.method:
+					"steep","oven":
+						raw.heating=true
+						former=task.prior_ms
+						slack=(1060 if trained else 775) if w.method=="oven" else (820 if trained else 540)
+					"press","pulse":
+						former=1550 if w.job=="steam" else 1100
+						slack=385 if trained else 275
+				if w.job=="extract":
+					former=2160
+					slack=450 if trained else 336
+				cases+=1
+				for mark: float in [former*.41,former,former+slack+4]:
+					raw.ms=roundi(mark)
+					var band:="early" if mark<former else ("good" if mark==former or w.waiting else "late")
+					_check(w.unpack(raw) and w.band()==band,"keep "+id+" "+w.job+" "+band)
+					var current:=w.pack()
+					var at:=w.ms
+					_check(w.unpack(current) and absf(w.ms-at)<1.0 and w.band()==band,"import once "+id+" "+w.job)
+					current.duration+=1
+					_check(not w.unpack(current),"reject unknown duration")
+	_check(cases>300,"legacy coverage includes complete menu")
+
+# Sweep through the exact lip, base and intermediate levels in every vessel.
+func _liquid_profiles() -> void:
+	for i in range(1,1001):
+		var contact:=i*.001
+		for fill: float in [.0011,.01,.11,.44,.88,1.0]:
+			var mid:=Vector2(-8-7*contact,-54+3*(1-fill))
+			var lip:=CoffeeCounter.milk_spout(mid,sqrt(fill),contact)
+			_check(Geometry2D.triangulate_polygon(lip).size()==3,"pitcher meniscus")
+			var mat:=Transform2D(lerpf(-.08,-1.12,contact),Vector2(23,192))
+			_check(Geometry2D.triangulate_polygon(mat*lip).size()==3,"pitcher tilted")
+	for size: Vector3 in [Vector3(64,108,.76),Vector3(76,164,.76),Vector3(86,173,.76),Vector3(38,60,.77)]:
+		var r:=size.x
+		var h:=size.y
+		for i in range(1001):
+			var amount:=i*.001
+			var mat:=Transform2D(PourProfile.tilt(r,h,amount,size.z),Vector2(119.6,-147.63))
+			var section:=PourProfile.section(mat,r,h,size.z)
+			var surface:=mat*Vector2(-r,-h)
+			var liquid:=PourProfile.clip(section,surface.y)
+			var ratio:=PourProfile.area(liquid)/PourProfile.area(section)
+			_check(absf(ratio-amount)<.0001,"remaining volume "+str(amount))
+			for y: float in [surface.y,section[2].y,section[1].y,section[3].y,surface.y-.00012,surface.y+.00012]:
+				var polygon:=PourProfile.clip(section,y)
+				if PourProfile.area(polygon)<.15:continue
+				_check(Geometry2D.triangulate_polygon(polygon).size()==3*(polygon.size()-2),"valid fill "+str(polygon))
+				for j in range(polygon.size()):
+					_check(polygon[j].distance_to(polygon[j-1])>.0001,"unique corners")

@@ -1,0 +1,230 @@
+{
+  "locals": {
+    "fox": ["Cáo Quýt","Clementine"],
+    "duckling": ["Vịt Mưa","Drizzle"],
+    "hamster": ["Hạt Mè","Pipkin"],
+    "capy": ["Chú Ú","Mr. Plump"],
+    "deer": ["Nai Tơ","Fern"],
+    "seal": ["Hải Muối","Salty"]
+  },
+  "visits": [
+    {
+      "who": "fox",
+      "dish": "orange-jasmine",
+      "others": ["orange-espresso","lychee-jasmine"],
+      "request": ["Hôm nay gặp cô đưa thư, tớ muốn đãi một ly trà có mùi hoa trắng với lát cam.","I met the postwoman today. I want to treat her to a floral tea with an orange wheel."],
+      "question": ["Có thêm cà phê không?","Any coffee in it?"],
+      "reply": ["Để nhài thơm thôi. Tớ muốn cam thật mọng.","Just the scent of jasmine. Make the orange juicy!"],
+      "yes": ["Chốt trà nhài cam, hai muỗng đá nhé.","Orange jasmine with two scoops of ice."],
+      "thanks": ["Tớ để thư cảm ơn dưới chuông quầy nhé!","I left you a thank-you note under the bell!"],
+      "wishes": {
+        "ice": 2
+      },
+      "here": false
+    },
+    {
+      "who": "duckling",
+      "dish": "lychee-jasmine",
+      "others": ["peach","jasmine-cream"],
+      "request": ["Có ly nào thơm hoa nhài, quả tròn trắng như hạt mưa không?","Anything with jasmine and little white raindrops of fruit?"],
+      "question": ["Mưa có thích vị chua không?","Do you like tangy fruit?"],
+      "reply": ["Thích ngọt thanh như vải vừa bóc ấy.","I like the delicate sweetness of fresh lychees."],
+      "yes": ["Trà vải nha. Một muỗng đá với 10 ml đường thôi.","Lychee tea with one scoop of ice and 10 ml of syrup."],
+      "thanks": ["Hạt mưa này cắn vào ngọt lịm!","These raindrops are so sweet!"],
+      "wishes": {
+        "ice": 1,
+        "syrup": 10
+      },
+      "here": true
+    },
+    {
+      "who": "hamster",
+      "dish": "sesame-boba",
+      "others": ["boba","taro"],
+      "request": ["Tớ mê trà sữa dai dai, mà lần này muốn thơm mùi hạt rang đen.","I love chewy milk tea. Can I get the flavor of roasted black seeds?"],
+      "question": ["Hạt gì thơm nhất?","Which seeds do you mean?"],
+      "reply": ["Là tên tớ đó. Mè phải giã thật mịn nha.","My namesake! Finely ground sesame."],
+      "yes": ["Trà sữa mè, hai muỗng trân châu, ba muỗng đá, đường 5 ml.","Sesame boba, two scoops of pearls, three of ice, 5 ml of syrup."],
+      "thanks": ["Cho tớ xin cái ống hút to, còn một viên cuối cùng!","A big straw, please. One last pearl!"],
+      "wishes": {
+        "pearls": 2,
+        "ice": 3,
+        "syrup": 5
+      }
+    },
+    {
+      "who": "seal",
+      "dish": "jasmine-cream",
+      "others": ["salt-coffee","lychee-jasmine"],
+      "request": ["Tớ nhớ biển. Có ly trà thơm, mặt phủ lớp bọt mằn mặn không?","I miss the sea. Do you have a floral tea with a salty foam cap?"],
+      "question": ["Muối đánh với gì nhỉ?","What should I whip with salt?"],
+      "reply": ["Kem tươi! Để kem nổi trên trà nhài ấy.","Cream! Let it float on the jasmine tea."],
+      "yes": ["Nhài kem mặn, 15 ml đường với hai muỗng đá nha.","Salted jasmine tea with 15 ml of syrup and two scoops of ice."],
+      "thanks": ["Làn sóng đầu tiên dính hết lên ria tớ rồi.","The first wave is all over my whiskers."],
+      "wishes": {
+        "syrup": 15,
+        "ice": 2
+      },
+      "here": true
+    },
+    {
+      "who": "deer",
+      "dish": "oat-latte",
+      "others": ["vanilla-latte","oat-matcha"],
+      "request": ["Mochi ơi, mình cần cà phê nóng để đọc nốt chương này. Mình chỉ thích sữa hạt.","Hot coffee for my last chapter, please. I like plant milk."],
+      "question": ["Thơm yến mạch nhé?","How about oats?"],
+      "reply": ["Ừ, cho mình chút bọt sữa yến mạch trên mặt cà phê.","Yes, a little oat foam on my coffee."],
+      "yes": ["Một latte yến mạch. Mình có chọn mẫu vẽ rồi.","An oat latte. I picked a foam design."],
+      "thanks": ["Mình kẹp phiếu này vào làm dấu trang nhé.","I’ll use this receipt as a bookmark."],
+      "wishes": {
+        "motif": "leaf"
+      },
+      "here": true
+    },
+    {
+      "who": "capy",
+      "dish": "salt-coffee",
+      "others": ["jasmine-cream","coco-coffee"],
+      "request": ["Chú đi ngang ngửi thấy mùi cà phê. Có loại kem trên mặt nếm hơi mặn không con?","I could smell the coffee from the alley. Got one with salty cream?"],
+      "question": ["Thêm sữa đặc cho chú nhé?","Some condensed milk?"],
+      "reply": ["Ừ, chút sữa đặc dưới đáy, kem muối trên cùng.","Yes, condensed milk below and salt cream on top."],
+      "yes": ["Cà phê muối, cho chú một muỗng đá.","Salt coffee with a single scoop of ice."],
+      "thanks": ["Uống một ngụm thôi là chú ngồi đây tới chiều.","One sip and I could stay all afternoon."],
+      "wishes": {
+        "ice": 1
+      },
+      "here": true
+    },
+    {
+      "who": "fox",
+      "dish": "orange-espresso",
+      "others": ["orange-jasmine","black"],
+      "request": ["Đơn gấp đây. Tớ cần tỉnh táo, thêm chút nước cam vàng ở dưới nhé!","Express order. I need a wake-up shot with orange juice underneath!"],
+      "question": ["Để thành hai tầng à?","Two separate layers?"],
+      "reply": ["Ừ, cho cà phê nổi trên nước cam, đừng khuấy.","Yes, float the espresso on the orange juice. No stirring."],
+      "yes": ["Cà phê cam, ba muỗng đá nha.","Orange espresso with three scoops of ice."],
+      "thanks": ["Ly này trông hệt hoàng hôn trên mái ngói!","This looks like sunset over the rooftops!"],
+      "wishes": {
+        "ice": 3
+      },
+      "here": false
+    },
+    {
+      "who": "hamster",
+      "dish": "vanilla-latte",
+      "others": ["heart-latte","mocha"],
+      "request": ["Tớ thèm cà phê sữa bọt nóng, có mùi giống kem vani hồi nhỏ.","A hot milky coffee with foam that smells like childhood vanilla ice cream."],
+      "question": ["Có thích sô cô la không?","Want chocolate with it?"],
+      "reply": ["Không cần ca cao, chút si rô vani là đủ.","Skip the cocoa. Vanilla syrup is enough."],
+      "yes": ["Latte vani. Trên mặt vẽ theo mẫu cho tớ nhé.","Vanilla latte. Could you draw my pattern?"],
+      "thanks": ["Bọt dày quá, tớ vừa có thêm bộ râu!","The foam gave me a whole new mustache!"],
+      "wishes": {
+        "motif": "paw"
+      }
+    },
+    {
+      "who": "deer",
+      "dish": "oat-matcha",
+      "others": ["oat-latte","matcha"],
+      "request": ["Mình muốn một ly trà xanh lạnh, đổi sữa bò thành sữa hạt được không?","I’d like an iced green tea with plant milk instead of dairy."],
+      "question": ["Yến mạch hay dừa nhỉ?","Oat or coconut?"],
+      "reply": ["Vị yến mạch nhẹ để vẫn ngửi được matcha.","Light oat milk so I can still smell the matcha."],
+      "yes": ["Matcha yến mạch với một muỗng đá nha.","Oat matcha with one scoop of ice."],
+      "thanks": ["Một ngụm xanh mát như đứng dưới tán cây!","It’s like standing under a leafy tree!"],
+      "wishes": {
+        "ice": 1
+      }
+    },
+    {
+      "who": "duckling",
+      "dish": "mango-matcha",
+      "others": ["pink-matcha","mango-ice"],
+      "request": ["Tớ muốn ly có ba màu cánh đồng, mây và nắng. Xanh trà ở trên cùng.","A field, clouds and sun, all in one glass. Green tea on top!"],
+      "question": ["Màu nắng từ trái gì?","Which fruit makes the sun?"],
+      "reply": ["Xoài chín vàng đó, dầm một ít dưới đáy ly.","Ripe yellow mango. Mash some at the bottom."],
+      "yes": ["Matcha xoài, cho tớ hai muỗng đá.","Mango matcha with two scoops of ice."],
+      "thanks": ["Xoài vàng như chiếc áo mưa hồi bé của tớ.","The mango is just like my old yellow raincoat."],
+      "wishes": {
+        "ice": 2
+      }
+    },
+    {
+      "who": "capy",
+      "dish": "avocado-ice",
+      "others": ["oat-matcha","banana-ice"],
+      "request": ["Cho chú món gì xay đặc, xanh nhạt, có trái béo với hột tròn to ấy.","Blend me something thick and pale green, with that buttery fruit with a big stone."],
+      "question": ["Bơ với sữa đặc được không chú?","Avocado with condensed milk?"],
+      "reply": ["Chuẩn rồi, nhớ bỏ hột ra giúp chú nha!","Just right. Remember to take the stone out!"],
+      "yes": ["Sinh tố bơ, hai muỗng đá. Xay thật mịn nhé.","Avocado smoothie with two scoops of ice. Blend it silky."],
+      "thanks": ["Đúng độ sánh rồi. Thìa của chú đứng được luôn!","Just thick enough. My spoon stands on its own!"],
+      "wishes": {
+        "ice": 2
+      }
+    },
+    {
+      "who": "hamster",
+      "dish": "yogurt-berry",
+      "others": ["berry-ice","berry-tea"],
+      "request": ["Hôm nay tớ cần món xay màu hồng, vị chua dịu của sữa lên men.","Today I’d love a pink smoothie with the gentle tang of cultured milk."],
+      "question": ["Chọn dâu hay xoài?","Berries or mango?"],
+      "reply": ["Dâu tây nha. Chua chua với sữa chua là ngon nhất.","Strawberries! The tang goes so well with yogurt."],
+      "yes": ["Sữa chua dâu xay với hai muỗng đá.","Strawberry yogurt with two scoops of ice."],
+      "thanks": ["Má tớ với ly này, bên nào hồng hơn nhỉ?","Which is pinker, my cheeks or the smoothie?"],
+      "wishes": {
+        "ice": 2
+      }
+    },
+    {
+      "who": "seal",
+      "dish": "lime-slush",
+      "others": ["lime-tea","coco-matcha"],
+      "request": ["Trên tàu nóng quá! Cho tớ một đụn tuyết vị chanh, đừng pha trà nhé.","The boat was so hot! A pile of lime snow, no tea please."],
+      "question": ["Cho thêm lá thơm nhé?","A fragrant leaf on top?"],
+      "reply": ["Ừ, bạc hà cho mát. Đá phải xay thật nhuyễn.","Mint for freshness. Crush the ice very fine."],
+      "yes": ["Chanh tuyết, 20 ml đường và ba muỗng đá.","Lime slush with 20 ml of syrup and three scoops of ice."],
+      "thanks": ["Tốt rồi. Thuyền trưởng vừa tìm thấy một tảng băng!","Captain’s log. We found an iceberg!"],
+      "wishes": {
+        "ice": 3,
+        "syrup": 20
+      },
+      "here": false
+    },
+    {
+      "who": "duckling",
+      "dish": "mango-yogurt",
+      "others": ["mango-ice","mango-matcha"],
+      "request": ["Lại là tớ đây. Vẫn màu nắng nhưng xay với sữa chua, bỏ trà xanh nhé.","It’s me again! Still sunny, but blended with yogurt and no green tea."],
+      "question": ["Thích thêm cốt dừa không?","A little coconut milk?"],
+      "reply": ["Chỉ cần xoài, sữa chua với chút sữa tươi.","Just mango, yogurt and a little fresh milk."],
+      "yes": ["Sữa chua xoài xay, một muỗng đá nha.","Mango yogurt smoothie, one scoop of ice."],
+      "thanks": ["Mấy miếng xoài trên mặt đi đâu mất rồi ta?","Where did all my mango cubes go?"],
+      "wishes": {
+        "ice": 1
+      }
+    },
+    {
+      "who": "fox",
+      "dish": "choco-cookie",
+      "others": ["butter","mocha"],
+      "request": ["Tớ cần bánh tròn cầm một tay, có mấy hạt đen ngọt lẫn trong bột.","Round cookies I can hold in one paw, with sweet dark bits in the dough."],
+      "question": ["Có phải hạt cà phê không?","Are the dark bits coffee beans?"],
+      "reply": ["Hạt sô cô la cơ. Nướng rìa giòn chút nha.","Chocolate chips! Give them crisp edges."],
+      "yes": ["Một phần bánh quy sô cô la nhé. Đừng để cháy cạnh.","Choc chip cookies. Don’t burn the edges."],
+      "thanks": ["Tớ ăn một cái, một cái để dành cho cô đưa thư.","One for me, one for the postwoman."],
+      "wishes": {},
+      "here": false
+    },
+    {
+      "who": "deer",
+      "dish": "orange-cake",
+      "others": ["banana","orange-jasmine"],
+      "request": ["Mình muốn một lát bánh vàng mềm, thơm tinh dầu của quả có múi.","A soft golden slice of cake with fragrant citrus zest."],
+      "question": ["Vỏ cam bào mỏng nhé?","Finely grated orange peel?"],
+      "reply": ["Ừ, thêm một lát cam lên trên nữa là đẹp.","Yes, and an orange slice on top would be pretty."],
+      "yes": ["Bánh cam, cắt một lát cho mình thôi nhé.","Just one slice of orange cake, please."],
+      "thanks": ["Quyển sách của mình cũng thơm mùi cam rồi!","Even my book smells of oranges now!"],
+      "wishes": {},
+      "here": true
+    }
+  ]
+}

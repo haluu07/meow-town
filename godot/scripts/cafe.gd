@@ -1,0 +1,520 @@
+extends Control
+## Top-level lifecycle. Renderers only draw and register actions. The shift
+## validates every action again before inventory, payment or tables change.
+var s := CafeSession.new()
+var controls := CafeInput.new(s)
+var audio := CafeAudio.new()
+var archive: CafeArchive
+var save_path := ""
+var touch_override := -1
+var floor_view := CafeFloor.new()
+var order := CafeOrder.new()
+var bench := CafeBench.new()
+var hud := CafeHud.new()
+var room := CafeDining.new()
+var closing := CafeClosing.new()
+var home := CafeHome.new()
+var books := CafeBooks.new()
+var reader := CafeReader.new()
+var feedback := CafeFeedback.new()
+var painters: Array[CafePaint]
+var books_stack: Array[Dictionary] = []
+var last_saved := 0.0
+var wake_assets: Array = []
+var active := false
+var loaded := false
+
+func _ready() -> void:
+	archive=CafeArchive.new(s,save_path)
+	loaded=archive.load_best()
+	Engine.max_fps=30 if s.low_power else 60
+	s.launch=loaded
+	add_child(audio)
+	audio.setup(s)
+	controls.command.connect(_command)
+	controls.edited.connect(_edited)
+	controls.interacted.connect(audio.wake)
+	s.shift.alarm.connect(func(_number: int) -> void: audio.fx("bell"))
+	s.shift.changed.connect(_changed)
+	_layout()
+	resized.connect(_layout)
+	painters=[floor_view,order,bench,hud,home,closing,room,books,reader,feedback]
+	for layer in painters:
+		layer.visible=false
+		layer.bind(s)
+		add_child(layer)
+	# Load the maps once, outside the assign and walk actions. Prepare the
+	# customer's art and all baristas while the entrance is visible.
+	for id: String in ["alley-window","alley-bar","pantry-drawers","mochi","diary","coin","tray"]:
+		s.icon(id)
+	for id: String in ["mochi"]+s.menu.data.workers:
+		s.icon(id)
+		s.part("torso-"+id)
+		s.part("paw-"+id+"-l")
+		s.part("paw-"+id+"-r")
+		wake_assets.append("back-"+id)
+		wake_assets.append("side-"+id)
+	_prime_visit()
+	wake_assets.append_array(["barista-morning","sunroom","dining-chair","dining-table","mit","used-tray","storeroom","night-tall" if s.portrait else "night"])
+	if s.shift.room.closing!=0:_prime_home()
+	active=true
+	_sync_views(0)
+	print("MEOW_CAFE_BOOT ",OS.get_name()," · ",DisplayServer.get_name()," · ",s.shift.served)
+
+func _prime_visit() -> void:
+	var current:=s.current
+	s.icon(current.guest.who)
+	for id: String in current.advice:s.icon(id)
+	for id: String in current.recipe.needs:
+		if not s.textures.has("art/bin-"+id):wake_assets.push_front("bin-"+id)
+	for id: String in CounterData.CABINETS.keys()+["case-bench"]:
+		if not s.textures.has("art/"+id) and not wake_assets.has(id):wake_assets.append(id)
+
+func _prime_home() -> void:
+	var ids:=["mochi-lane","mochi-home","pj-down","pj-right","pj-up","pj-brush-l","pj-brush-r","pj-rinse","pj-soap","pj-splash","pj-towel"]
+	for i in range(4):
+		ids.append("walk-apron-"+str(i))
+		ids.append("walk-pj-"+str(i))
+	ids.append_array(["pj-bend","pj-hop","pj-yawn","pj-calm"])
+	var bed: String=s.shift.night.equipped.bed
+	for suffix: String in ["","-sit","-grip","-yawn","-tuck","-sleep"]:ids.append(bed+suffix)
+	for id: String in ids:
+		if not s.textures.has("art/"+id) and id not in wake_assets:wake_assets.append(id)
+
+func _layout() -> void:
+	if size.x<1 or size.y<1:return
+	var touch:=DisplayServer.is_touchscreen_available() or OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
+	if touch_override>=0:touch=touch_override==1
+	s.layout(size,touch)
+	controls.reset(true)
+	s.actions.clear()
+	if s.office_anchor=="":s.office_anchor=s.office_first
+	s.page=0
+	s.focus=-1
+	if active:_sync_views(0)
+
+func _input(event: InputEvent) -> void:
+	if not active:return
+	if event is InputEventMouseMotion and event.position/s.zoom==s.hovered and s.pointer_owner==-99 and s.stick_owner==-99:return
+	s.dirty=true
+	controls.event(event)
+
+func _notification(what: int) -> void:
+	if not active:return
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_WM_CLOSE_REQUEST]:
+		_suspend()
+
+func _suspend() -> void:
+	controls.reset(true)
+	if s.entered and s.book=="" and (s.current.phase=="make" or s.shift.room.closing==2 or s.shift.freshness() or s.current.serving() or s.shift.timers_running()):_open("pause")
+	_flush()
+
+func _exit_tree() -> void:
+	if active:
+		_flush()
+		audio.stop_all()
+	active=false
+
+func _edited() -> void:
+	archive.changed=true
+
+func _flush() -> void:
+	if archive.changed and not archive.blocked:
+		var was_saved:=s.saved
+		archive.save()
+		if s.saved!=was_saved:s.dirty=true
+		last_saved=s.clock
+
+func _changed(result: String) -> void:
+	s.dirty=true
+	_edited()
+	if result in ["street","recap"]:
+		controls.reset()
+		s.actions.clear()
+		s.age=0
+		s.ttl=0
+		_flush()
+	if result=="dirty" and s.book=="" and s.current.phase!="make":s.signal_text(result)
+
+func _process(delta: float) -> void:
+	if not active:return
+	var dt:=minf(.12,delta)
+	s.clock+=dt
+	# A book freezes the work behind it, including the exact pose and camera.
+	# Keep the separate save clock running even on a paused screen.
+	if s.book=="" or s.book=="room":
+		s.scene_clock+=dt
+		if s.sink_action!="" and not s.finishing_sink:
+			s.sink_action=""
+			s.dirty=true
+		s.age+=dt
+		if s.bounce>0:
+			s.bounce=maxf(0,s.bounce-dt*3.9)
+			s.dirty=true
+	if s.ttl>0 and s.ttl<=dt:s.dirty=true
+	s.ttl=maxf(0,s.ttl-dt)
+	if s.entered and s.book=="":
+		var was_moving:=s.moving
+		var sound:=s.motion.advance(dt,s.held)
+		if sound!="":audio.fx(sound)
+		if not s.motion.closing and s.motion.pending_navigation!="":
+			var jump:=s.motion.pending_navigation
+			s.motion.pending_navigation=""
+			_command(jump)
+		if not s.motion.closing and controls.motion(dt):
+			s.dirty=true
+			_edited()
+		if was_moving!=s.moving:s.dirty=true
+		var timing:=s.shift.timers_running()
+		s.shift.tick(dt,s.held and s.motion.action!="release",s.quiet,s.motion.closing)
+		audio.counter(dt)
+		if s.shift.room.closing==2 and s.shift.night.phase in ["shutter","sleeping"]:_edited()
+		if s.shift.room.closing==0:
+			var t:=s.current
+			if t.serving() and t.delivery_ms>=t.travel_time():_attempt("arrive")
+			if timing:s.dirty=true
+			if t.serving() or s.shift.freshness() or s.held or s.shift.room.find_status("eating")>0 or timing:
+				_edited()
+	if s.book=="room" and s.shift.room.closing==0 and s.shift.room.find_status("eating")!=0:
+		if s.shift.room.advance(dt*1000.0,s.shift.served):_changed("dirty")
+		_edited()
+	if s.book=="room" and s.wipe_table!=0:
+		s.wipe+=dt
+		if s.wipe>=CafeDining.CLEAN_TIME or s.quiet:
+			var n:=s.wipe_table
+			s.wipe_table=0
+			_attempt("clean",n)
+	if s.clock-last_saved>.8:_flush()
+	if not wake_assets.is_empty():s.icon(wake_assets.pop_front())
+	_sync_views(dt)
+
+## Keep the last canvas commands AND the hit map that was painted with them.
+## Only static screens can rest. Simulations, active tools and all timed
+## work still advance once per game tick, even with reduced motion enabled.
+func _resting() -> bool:
+	if s.book!="":return s.book!="room"
+	if not s.entered:return s.quiet
+	if s.shift.room.closing==1:return s.shift.stock.phase in ["computer","check"]
+	if s.shift.room.closing==2:
+		if s.shift.night.phase=="recap":return true
+		return s.quiet and not s.moving and s.shift.night.phase not in ["sleeping","shutter"]
+	if not s.quiet or s.moving or s.held or s.pen_down or s.motion.task or s.in_room:return false
+	if s.shift.freshness() or s.current.serving():return false
+	return not s.shift.timers_running()
+
+func _sync_views(delta: float) -> void:
+	if delta>0 and not s.dirty and not s.actions.is_empty() and _resting():
+		# The guide on the computer pulses independently of the stock list.
+		if s.book=="" and not s.quiet and s.shift.stock.phase=="computer" and s.first_help and s.learning("submit"):
+			feedback.refresh()
+		return
+	s.dirty=false
+	s.actions.clear()
+	var play:=s.entered and s.shift.room.closing==0 and not s.in_room
+	var playing:=s.book==""
+	_present(floor_view,play and not s.preparing and s.current.phase in FloorPlan.MOVING,playing)
+	_present(order,play and s.speaking,playing)
+	_present(bench,play and s.preparing,playing)
+	_present(hud,play,playing)
+	_present(home,s.entered and s.shift.room.closing==2 and s.shift.night.phase!="shutter",playing or s.book=="furniture")
+	_present(closing,s.entered and s.shift.room.closing!=0 and not s.in_room and (not home.visible or s.shift.night.phase=="recap"),playing)
+	_present(room,s.entered and s.in_room,playing or s.book=="room")
+	_present(books,not s.entered or s.book not in ["","room","monitor","furniture"],true)
+	_present(reader,s.entered and s.book=="monitor",true)
+	_present(feedback,true,playing)
+	if floor_view.visible:floor_view.compose(delta if s.book=="" else 0.0)
+	if home.visible and (s.book=="" or delta==0 or not home.n):home.compose(delta)
+
+func _present(layer: CafePaint,show_layer: bool,interactive: bool) -> void:
+	layer.interactive=interactive
+	layer.visible=show_layer
+	if show_layer:layer.refresh()
+
+func _open(book: String) -> void:
+	if book==s.book:return
+	if s.book!="":books_stack.append({"book":s.book,"page":s.page,"detail":s.detail})
+	s.book=book
+	s.focus=-1
+	s.page=0
+	s.slip=0
+	s.detail=""
+	s.ttl=0
+	s.actions.clear()
+	controls.reset(true)
+	audio.sync()
+
+func _back() -> void:
+	# The tray has already been picked up. Do not put it back on the table
+	# when a second press arrives before the wipe has finished.
+	if s.book=="room" and s.wipe_table!=0:return
+	if s.book=="furniture" and s.confirm_buy:
+		s.confirm_buy=false
+		s.actions.clear()
+		return
+	if s.book=="cabinet":s.current.opened=""
+	controls.reset(true)
+	s.actions.clear()
+	s.focus=-1
+	s.ttl=0
+	s.wipe_table=0
+	if books_stack.is_empty():
+		s.book=""
+	else:
+		var previous: Dictionary=books_stack.pop_back()
+		s.book=previous.book
+		s.page=previous.page
+		s.detail=previous.detail
+	audio.sync()
+	_flush()
+
+func _toggle(key: String) -> void:
+	if key=="language":s.menu.language=1-s.menu.language
+	elif key in ["music","sound","quiet","first_help","southpaw","assist","low_power"]:
+		s.set(key,not s.get(key))
+	else:return
+	if key=="quiet":
+		s.show_notice=s.quiet
+		if s.quiet:
+			s.hop_begin=-10.0
+			s.sink_action=""
+			var trip:=s.motion.pending_navigation
+			s.motion.clear()
+			s.motion.pending_navigation=trip
+	if key=="low_power":Engine.max_fps=30 if s.low_power else 60
+	audio.sync()
+	_edited()
+	_flush()
+
+func _command(key: String,arg: Variant=null) -> void:
+	s.dirty=true
+	if s.finishing_sink and key in ["night_go","night_step","night_gesture","furniture"]:return
+	# The ticket is committed once; let its last contact finish before a
+	# detour. Ignore repeated gameplay keys but keep pause responsive.
+	if s.book=="" and s.motion.closing:
+		if key in ["notes","swap","room"]:
+			s.motion.pending_navigation=key
+			return
+		if key not in ["pause","help","diary","guide","settings","tips_off"]:return
+	match key:
+		"close","back":_back()
+		"pause","guide","staff","diary","help","settings","room","stockbook":
+			if key=="room" and (not s.entered or s.delivering or s.shift.room.closing==2):return
+			_open(key)
+		"start":
+			if s.entered or s.book!="":return
+			s.entered=true
+			s.age=0
+			controls.reset()
+			if s.current.seeking:
+				s.walk_to="screen"
+				s.auto_use=true
+			s.actions.clear()
+			audio.fx("bell")
+			if s.recovered:s.toast(s.menu.text("Đã khôi phục bản lưu dự phòng.","Recovered a backup save."))
+			_edited()
+			_flush()
+		"toggle":_toggle(arg)
+		"page":
+			if s.book=="":
+				s.office_page=posmod(s.office_page+int(arg),maxi(1,s.page_count))
+				s.office_anchor=""
+				s.office_first=""
+				if s.shift.stock.phase in ["computer","check"]:_edited()
+			else:s.page=posmod(s.page+int(arg),maxi(1,s.page_count))
+			s.focus=-1
+			s.actions.clear()
+		"office_tab":
+			if s.book!="" or s.shift.stock.phase!="computer" or arg not in [0,1,2]:return
+			s.office_tab=arg
+			s.office_page=0
+			s.office_anchor=""
+			s.office_first=""
+			_edited()
+			s.focus=-1
+			s.actions.clear()
+		"launches":
+			if s.shift.stock.phase=="computer" and s.shift.stock.tomorrow==arg:_open("launches")
+		"forecast":
+			var store:=s.shift.stock
+			if s.book!="" or s.shift.room.closing!=1 or store.phase not in ["computer","check"] or arg not in store.catalog():return
+			if store.phase=="check":
+				_attempt("revise")
+				s.office_tab=0 if store.target(arg)>0 else 1
+			_open("forecast")
+			s.detail=arg
+			s.office_anchor=arg
+			_edited()
+		"next_shortage":
+			if s.book!="forecast" or s.shift.stock.phase!="computer":return
+			var next:=s.shift.stock.next_shortage(s.detail)
+			if next=="":return
+			s.office_tab=0
+			s.office_anchor=next
+			s.detail=next
+			s.focus=-1
+			s.actions.clear()
+			_edited()
+		"less_pack","add_pack":
+			if s.entered and arg is String and s.shift.stock.phase=="computer" and (s.book=="" or s.book=="forecast" and arg==s.detail):
+				s.office_anchor=arg
+				_attempt(key,arg)
+		"take":
+			if s.book=="cabinet":_attempt(key,arg)
+		"detail":
+			_open("recipe")
+			s.detail=arg
+		"outfit":
+			s.clothing[s.card_name]=arg
+			_edited()
+			_flush()
+		"cat":s.card_name=arg
+		"tips_off":_toggle("first_help")
+		"slip":
+			s.slip=arg if s.shift.partner and s.shift.partner.has_cat() else 0
+		"clean":
+			if s.wipe_table==0 and s.shift.room.status(arg)=="dirty":
+				s.wipe_table=arg
+				s.wipe=0
+				audio.fx("page")
+		"hold":
+			if s.current.work:
+				s.current.work.begin_hold()
+				s.motion.begin_hold(s.current.work)
+		"release":
+			# A renewed press may still be waiting for the previous drops.
+			if s.motion.action!="release" and s.entered and s.book=="":_attempt("release")
+
+		"night_go":
+			if s.shift.room.closing==2 and s.book=="" and s.shift.night.can_move():
+				s.walk_to="" if s.walk_to=="night" else "night"
+		"night_step","night_gesture":
+			if s.shift.room.closing==2 and s.book=="" and s.shift.night.phase==arg:
+				if s.hopping:return
+				if arg=="bed":s.hop_from=s.shift.night.foot
+				_attempt(arg)
+		"furniture":
+			if s.book=="" and s.shift.night.at_home():
+				s.confirm_buy=false
+				_open("furniture")
+		"browse","preview","furnish","buy":
+			if s.book=="furniture" and s.shift.night.at_home():_decor_action(key,arg)
+		"desk":
+			if s.shift.stock.near_desk():_attempt("sit")
+			else:s.walk_to="desk"
+		"place":
+			if s.current.phase in FloorPlan.MOVING and arg is String:
+				_go(arg)
+			else:_attempt("place")
+		"use":
+			var target:=s.visible_target()
+			if arg==null and (s.current.phase in ["walk","review","carry"] or s.next_drawer() or (s.current.near()=="" and target!="")):_go(target)
+			else:_attempt("use",arg)
+		"notes":
+			if s.current.phase=="review" and not s.current.seeking:_go(s.current.recipe.zone)
+			elif s.current.can_read():_attempt("use","screen")
+			else:_attempt("notes")
+		"return_station":_go(s.current.recipe.zone)
+		_:
+			if s.entered and s.book=="":_attempt(key,arg)
+
+func _decor_action(key: String, arg: Variant) -> void:
+	if not arg is String:return
+	var n:=s.shift.night
+	if key=="browse" and arg in NightRoutine.SLOTS:
+		s.decor=n.equipped.get(arg,NightRoutine.variants(arg)[0])
+	elif key=="preview" and arg in NightRoutine.SHOP:
+		s.decor=arg
+	elif key=="furnish" and arg==s.decor:
+		if arg not in n.owned:
+			if s.shift.coins<NightRoutine.SHOP[arg][1]:return
+			s.confirm_buy=true
+			s.actions.clear()
+			s.focus=-1
+			return
+		_attempt("furnish",arg)
+	elif key=="buy" and s.confirm_buy and arg==s.decor and arg not in n.owned:
+		_attempt("furnish",arg)
+	s.focus=-1
+	s.confirm_buy=false
+	s.actions.clear()
+
+func _go(id: String) -> void:
+	var t:=s.current
+	if t.stop_at(id).is_empty():return
+	if t.near()==id and (t.phase!="stock" or t.foot.distance_to(t.stop_at(id).at)<12):_attempt("use",id)
+	else:
+		s.walk_to=id
+		s.auto_use=true
+
+func _attempt(key: String,arg: Variant=null) -> void:
+	var t:=s.current
+	var old:=t.work
+	var phase:=t.phase
+	var code:=s.shift.attempt(key,arg)
+	if code in ["invalid","stale"]:return
+	s.lessons.learn(code,old,t,s.shift.night)
+	s.last_event=code
+	s.signal_text(code)
+	s.focus=-1
+	if s.quiet or not old or code not in ["done","more","measure","less","pulse"] or old.method=="draw":
+		audio.note(code,old.job if old else "")
+	if s.current!=t or s.current.phase!=phase or code in ["dusk","closed","morning","warehouse","seated_desk","computer","check_order","ordered","delivering","sold_out","read"]:
+		controls.reset()
+		s.age=0
+		s.actions.clear()
+		if code!="plated":s.motion.clear()
+	if code=="done" and old:
+		# A swipe that finished a step must end here even if the finger is
+		# still touching the device when the next step appears.
+		controls.reset()
+		s.actions.clear()
+	if old and phase=="make" and not s.quiet:
+		s.motion.record(old,key,code)
+	match code:
+		"inside","brushed","rinsed","washed","dried","in_bed","asleep":
+			if not s.quiet and key in NightRoutine.FINISH_SECONDS and s.shift.night.phase!=key:
+				s.sink_action=key
+				s.sink_start=s.scene_clock
+			if code=="in_bed":
+				s.hop_begin=-10.0 if s.quiet else s.scene_clock
+			if code=="asleep":s.shift.night.quilt_start=s.quilt_drag
+			s.age=0
+			s.bounce=1
+			s.actions.clear()
+			if code!="brushed" and code!="washed" or s.shift.night.phase!=key:controls.reset()
+		"cabinet":_open("cabinet")
+		"pin":
+			if t.pin!="":_go(t.target())
+			else:s.walk_to=""
+		"read":_open("monitor")
+		"to_screen":
+			s.walk_to="screen"
+			s.auto_use=true
+		"to_ticket":
+			s.walk_to=""
+			if t.phase=="review":_go(t.recipe.zone)
+		"take":
+			if t.opened=="":_back()
+			s.bounce=1
+		"portion_error":
+			if t.needs_help():s.ttl=0
+		"next","second","morning":
+			_prime_visit()
+			# At the till Mochi can speak immediately, without a second click.
+			if code!="morning" and s.current.phase=="till" and s.current.near()=="till":
+				s.shift.attempt("use","till")
+			if code=="morning":
+				s.toast(s.menu.text("Đã nhận hàng. Chào ngày mới!","Delivery received. Good morning!") if s.shift.stock.last_spent>0 else s.menu.text("Hôm nay dùng hàng còn trong kho.","Using the remaining stock today."),true,2.5)
+		"dusk","computer","check_order":
+			if code=="check_order":s.editor_anchor=s.office_anchor if s.office_anchor!="" else s.office_first
+			s.office_anchor=s.editor_anchor if key=="revise" else ""
+			s.office_first=""
+			s.office_page=0
+			if code=="dusk":
+				s.editor_anchor=""
+				s.office_tab=0
+				_prime_home()
+		"substituted":_prime_visit()
+		"bought","equipped":
+			if NightRoutine.SHOP[arg][0]=="bed":_prime_home()
+	_flush()

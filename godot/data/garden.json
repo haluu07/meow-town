@@ -1,0 +1,700 @@
+{
+  "bins": {
+    "blueberry": ["Việt quất","Blueberries"],
+    "apple": ["Táo đỏ","Red apple"],
+    "pineapple": ["Dứa","Pineapple"],
+    "dragon": ["Thanh long","Dragon fruit"],
+    "watermelon": ["Dưa hấu","Watermelon"],
+    "plum": ["Mận tím","Plums"],
+    "kumquat": ["Tắc","Kumquats"],
+    "rose": ["Si rô hoa hồng","Rose syrup"],
+    "hibiscus": ["Atisô đỏ","Hibiscus"],
+    "oolong": ["Trà ô long","Oolong tea"],
+    "pandan": ["Si rô lá dứa","Pandan syrup"],
+    "caramel": ["Sốt caramel","Caramel sauce"],
+    "soda": ["Soda","Soda water"],
+    "caster": ["Đường cát","Caster sugar"],
+    "flakes": ["Dừa sợi","Coconut flakes"],
+    "cinnamon": ["Quế thanh","Cinnamon sticks"]
+  },
+  "goods": {
+    "blueberry": {
+      "unit": "g",
+      "pack": 180,
+      "price": 10,
+      "dose": 45,
+      "overnight": true
+    },
+    "apple": {
+      "unit": "g",
+      "pack": 340,
+      "price": 7,
+      "dose": 85,
+      "overnight": true
+    },
+    "pineapple": {
+      "unit": "g",
+      "pack": 400,
+      "price": 7,
+      "dose": 100,
+      "overnight": true
+    },
+    "dragon": {
+      "unit": "g",
+      "pack": 350,
+      "price": 6,
+      "dose": 85,
+      "overnight": true
+    },
+    "watermelon": {
+      "unit": "g",
+      "pack": 450,
+      "price": 6,
+      "dose": 125,
+      "overnight": true
+    },
+    "plum": {
+      "unit": "g",
+      "pack": 200,
+      "price": 7,
+      "dose": 55,
+      "overnight": true
+    },
+    "kumquat": {
+      "unit": "g",
+      "pack": 160,
+      "price": 4,
+      "dose": 35,
+      "overnight": true
+    },
+    "rose": {
+      "unit": "ml",
+      "pack": 90,
+      "price": 8,
+      "dose": 15,
+      "overnight": true
+    },
+    "hibiscus": {
+      "unit": "g",
+      "pack": 40,
+      "price": 7,
+      "dose": 5,
+      "overnight": true
+    },
+    "oolong": {
+      "unit": "g",
+      "pack": 40,
+      "price": 8,
+      "dose": 6,
+      "overnight": true
+    },
+    "pandan": {
+      "unit": "ml",
+      "pack": 120,
+      "price": 6,
+      "dose": 20,
+      "overnight": true
+    },
+    "caramel": {
+      "unit": "ml",
+      "pack": 150,
+      "price": 7,
+      "dose": 25,
+      "overnight": true
+    },
+    "soda": {
+      "unit": "ml",
+      "pack": 330,
+      "price": 4,
+      "dose": 150,
+      "overnight": false
+    },
+    "caster": {
+      "unit": "g",
+      "pack": 300,
+      "price": 4,
+      "dose": 35,
+      "overnight": true
+    },
+    "flakes": {
+      "unit": "g",
+      "pack": 120,
+      "price": 5,
+      "dose": 15,
+      "overnight": true
+    },
+    "cinnamon": {
+      "unit": "g",
+      "pack": 30,
+      "price": 4,
+      "dose": 3,
+      "overnight": true
+    }
+  },
+  "steps": {
+    "rose": ["Rót si rô hoa hồng","Pour rose syrup"],
+    "kumquat": ["Vắt tắc qua rây","Strain fresh kumquat juice"],
+    "pandan": ["Rót si rô lá dứa","Pour pandan syrup"],
+    "caramel": ["Thêm sốt caramel","Add caramel sauce"],
+    "sparkle": ["Rót soda dọc thành ly","Top gently with soda"],
+    "lift": ["Đảo nhẹ từ dưới lên","Lift gently from the bottom"],
+    "drizzle": ["Kẻ sợi caramel lên kem","Drizzle caramel on top"],
+    "spice": ["Thả quế vào ấm","Steep the cinnamon stick"],
+    "petal": ["Đặt một cánh hoa lên mặt","Finish with a rose petal"],
+    "flake": ["Rắc dừa sợi","Sprinkle coconut"],
+    "mint": ["Vỗ nhẹ lá bạc hà","Slap the mint leaves"],
+    "chillshot": ["Để espresso bớt nóng","Cool the espresso briefly"],
+    "hotcup": ["Làm ấm tách","Warm the cup"],
+    "wipe_rim": ["Lau sạch vành tay pha","Wipe the basket rim"],
+    "tea_filter": ["Nhấc túi lọc ra","Remove infuser"]
+  },
+  "extra": {
+    "kumquat-oolong": {
+      "zone": "tea",
+      "name": ["Ô long tắc mật ong","Honey kumquat oolong"],
+      "price": 42,
+      "color": "#d88521"
+    },
+    "apple-oolong": {
+      "zone": "tea",
+      "name": ["Ô long táo quế","Apple cinnamon oolong"],
+      "price": 46,
+      "color": "#c96726"
+    },
+    "plum-hibiscus": {
+      "zone": "tea",
+      "name": ["Atisô đỏ ngâm mận","Hibiscus plum cooler"],
+      "price": 47,
+      "color": "#ad2544"
+    },
+    "lychee-rose": {
+      "zone": "tea",
+      "name": ["Trà vải hoa hồng","Rose lychee tea"],
+      "price": 48,
+      "color": "#f3b2af"
+    },
+    "pineapple-jasmine": {
+      "zone": "tea",
+      "name": ["Trà nhài dứa","Pineapple jasmine"],
+      "price": 42,
+      "color": "#efa627"
+    },
+    "blueberry-soda": {
+      "zone": "tea",
+      "name": ["Soda việt quất","Blueberry soda"],
+      "price": 45,
+      "color": "#7362bf"
+    },
+    "melon-soda": {
+      "zone": "tea",
+      "name": ["Soda dưa bạc hà","Watermelon mint soda"],
+      "price": 43,
+      "color": "#fa796b"
+    },
+    "dragon-soda": {
+      "zone": "tea",
+      "name": ["Soda thanh long","Dragon fruit soda"],
+      "price": 46,
+      "color": "#e75a8d"
+    },
+    "pandan-coffee": {
+      "zone": "coffee",
+      "name": ["Cà phê lá dứa","Pandan coffee"],
+      "price": 49,
+      "color": "#99b94b"
+    },
+    "caramel-coffee": {
+      "zone": "coffee",
+      "name": ["Cà phê caramel quế","Cinnamon caramel coffee"],
+      "price": 54,
+      "color": "#b3753b"
+    },
+    "caramel-boba": {
+      "zone": "tea",
+      "name": ["Ô long sữa caramel","Caramel oolong boba"],
+      "price": 51,
+      "color": "#d89b4f"
+    },
+    "rose-matcha": {
+      "zone": "matcha",
+      "name": ["Matcha hoa hồng","Rose matcha"],
+      "price": 55,
+      "color": "#68973c"
+    },
+    "blueberry-ice": {
+      "zone": "ice",
+      "name": ["Việt quất sữa chua","Blueberry yogurt frost"],
+      "price": 54,
+      "color": "#9378bf"
+    },
+    "pineapple-ice": {
+      "zone": "ice",
+      "name": ["Dứa dừa đá xay","Pineapple coconut frost"],
+      "price": 47,
+      "color": "#fed388"
+    },
+    "dragon-ice": {
+      "zone": "ice",
+      "name": ["Thanh long sữa chua","Dragon fruit frost"],
+      "price": 49,
+      "color": "#f7ddee"
+    },
+    "melon-ice": {
+      "zone": "ice",
+      "name": ["Dưa hấu chanh xay","Watermelon lime slush"],
+      "price": 42,
+      "color": "#f4635e"
+    }
+  },
+  "recipes": {
+    "kumquat-oolong": [
+      {"job":"leaves","vessel":"pot","method":"place","goal":1,"bin":"oolong"},
+      {"job":"water","vessel":"pot","method":"pour","goal":145},
+      {"job":"steep","vessel":"pot","method":"steep","goal":7000,"prior_ms":3100},
+      {"job":"tea_filter","vessel":"pot","method":"place","goal":1},
+      {"job":"cool","vessel":"pot","method":"steep","goal":4550},
+      {"job":"tea","vessel":"shaker","method":"pour","goal":130,"bin":"oolong"},
+      {"job":"honey_mix","vessel":"shaker","method":"pour","goal":15,"bin":"honey"},
+      {"job":"kumquat","vessel":"shaker","method":"press","goal":1,"bin":"kumquat"},
+      {"job":"ice","vessel":"shaker","method":"scoop","goal":2,"bin":"ice"},
+      {"job":"cap","vessel":"shaker","method":"place","goal":1},
+      {"job":"shake","vessel":"shaker","method":"stroke","goal":5},
+      {"job":"open","vessel":"shaker","method":"place","goal":1},
+      {"job":"serve","vessel":"cup","method":"pour","goal":205},
+      {"job":"garnish","vessel":"cup","method":"place","goal":1,"bin":"kumquat"}
+    ],
+    "apple-oolong": [
+      {"job":"trim","vessel":"board","method":"stroke","goal":3,"bin":"apple"},
+      {"job":"leaves","vessel":"pot","method":"place","goal":1,"bin":"oolong"},
+      {"job":"spice","vessel":"pot","method":"place","goal":1,"bin":"cinnamon"},
+      {"job":"water","vessel":"pot","method":"pour","goal":145},
+      {"job":"steep","vessel":"pot","method":"steep","goal":7000,"prior_ms":3100},
+      {"job":"tea_filter","vessel":"pot","method":"place","goal":1},
+      {"job":"cool","vessel":"pot","method":"steep","goal":4550},
+      {"job":"tea","vessel":"shaker","method":"pour","goal":130,"bin":"oolong"},
+      {"job":"fruit","vessel":"shaker","method":"scoop","goal":1,"bin":"apple"},
+      {"job":"mash","vessel":"shaker","method":"circle","goal":3},
+      {"job":"ice","vessel":"shaker","method":"scoop","goal":2,"bin":"ice"},
+      {"job":"cap","vessel":"shaker","method":"place","goal":1},
+      {"job":"shake","vessel":"shaker","method":"stroke","goal":5},
+      {"job":"open","vessel":"shaker","method":"place","goal":1},
+      {"job":"serve","vessel":"cup","method":"pour","goal":205},
+      {"job":"garnish","vessel":"cup","method":"place","goal":1,"bin":"apple"},
+      {"job":"garnish","vessel":"cup","method":"place","goal":1,"bin":"cinnamon"}
+    ],
+    "plum-hibiscus": [
+      {"job":"trim","vessel":"board","method":"stroke","goal":2,"bin":"plum"},
+      {"job":"leaves","vessel":"pot","method":"place","goal":1,"bin":"hibiscus"},
+      {"job":"water","vessel":"pot","method":"pour","goal":145},
+      {"job":"steep","vessel":"pot","method":"steep","goal":7600,"prior_ms":3400},
+      {"job":"tea_filter","vessel":"pot","method":"place","goal":1},
+      {"job":"cool","vessel":"pot","method":"steep","goal":4550},
+      {"job":"tea","vessel":"shaker","method":"pour","goal":130,"bin":"hibiscus"},
+      {"job":"fruit","vessel":"shaker","method":"scoop","goal":1,"bin":"plum"},
+      {"job":"mash","vessel":"shaker","method":"circle","goal":3},
+      {"job":"syrup","vessel":"shaker","method":"scoop","goal":3,"bin":"sugar"},
+      {"job":"ice","vessel":"shaker","method":"scoop","goal":2,"bin":"ice"},
+      {"job":"cap","vessel":"shaker","method":"place","goal":1},
+      {"job":"shake","vessel":"shaker","method":"stroke","goal":5},
+      {"job":"open","vessel":"shaker","method":"place","goal":1},
+      {"job":"serve","vessel":"cup","method":"pour","goal":205},
+      {"job":"garnish","vessel":"cup","method":"place","goal":1,"bin":"plum"}
+    ],
+    "lychee-rose": [
+      {"job":"leaves","vessel":"pot","method":"place","goal":1,"bin":"jasmine"},
+      {"job":"water","vessel":"pot","method":"pour","goal":145},
+      {"job":"steep","vessel":"pot","method":"steep","goal":5600,"prior_ms":2350},
+      {"job":"tea_filter","vessel":"pot","method":"place","goal":1},
+      {"job":"cool","vessel":"pot","method":"steep","goal":4550},
+      {"job":"tea","vessel":"shaker","method":"pour","goal":130,"bin":"jasmine"},
+      {"job":"rose","vessel":"shaker","method":"pour","goal":15,"bin":"rose"},
+      {"job":"ice","vessel":"shaker","method":"scoop","goal":2,"bin":"ice"},
+      {"job":"cap","vessel":"shaker","method":"place","goal":1},
+      {"job":"shake","vessel":"shaker","method":"stroke","goal":5},
+      {"job":"open","vessel":"shaker","method":"place","goal":1},
+      {"job":"fruit","vessel":"cup","method":"scoop","goal":1,"bin":"lychee"},
+      {"job":"serve","vessel":"cup","method":"pour","goal":180},
+      {"job":"petal","vessel":"cup","method":"place","goal":1,"bin":"rose"}
+    ],
+    "pineapple-jasmine": [
+      {"job":"trim","vessel":"board","method":"stroke","goal":3,"bin":"pineapple"},
+      {"job":"leaves","vessel":"pot","method":"place","goal":1,"bin":"jasmine"},
+      {"job":"water","vessel":"pot","method":"pour","goal":145},
+      {"job":"steep","vessel":"pot","method":"steep","goal":5600,"prior_ms":2350},
+      {"job":"tea_filter","vessel":"pot","method":"place","goal":1},
+      {"job":"cool","vessel":"pot","method":"steep","goal":4550},
+      {"job":"tea","vessel":"shaker","method":"pour","goal":130,"bin":"jasmine"},
+      {"job":"fruit","vessel":"shaker","method":"scoop","goal":1,"bin":"pineapple"},
+      {"job":"mash","vessel":"shaker","method":"circle","goal":3},
+      {"job":"ice","vessel":"shaker","method":"scoop","goal":2,"bin":"ice"},
+      {"job":"cap","vessel":"shaker","method":"place","goal":1},
+      {"job":"shake","vessel":"shaker","method":"stroke","goal":5},
+      {"job":"open","vessel":"shaker","method":"place","goal":1},
+      {"job":"serve","vessel":"cup","method":"pour","goal":205},
+      {"job":"garnish","vessel":"cup","method":"place","goal":1,"bin":"pineapple"}
+    ],
+    "blueberry-soda": [
+      {"job":"fruit","vessel":"cup","method":"scoop","goal":1,"bin":"blueberry"},
+      {"job":"mash","vessel":"cup","method":"circle","goal":3},
+      {"job":"lime","vessel":"cup","method":"press","goal":1,"bin":"lime"},
+      {"job":"syrup","vessel":"cup","method":"scoop","goal":2,"bin":"sugar"},
+      {"job":"ice","vessel":"cup","method":"scoop","goal":2,"bin":"ice"},
+      {"job":"sparkle","vessel":"cup","method":"pour","goal":150,"bin":"soda"},
+      {"job":"lift","vessel":"cup","method":"stroke","goal":2},
+      {"job":"garnish","vessel":"cup","method":"place","goal":1,"bin":"lime"},
+      {"job":"garnish","vessel":"cup","method":"place","goal":1,"bin":"blueberry"}
+    ],
+    "melon-soda": [
+      {"job":"trim","vessel":"board","method":"stroke","goal":2,"bin":"watermelon"},
+      {"job":"fruit","vessel":"cup","method":"scoop","goal":1,"bin":"watermelon"},
+      {"job":"mash","vessel":"cup","method":"circle","goal":3},
+      {"job":"mint","vessel":"board","method":"place","goal":1,"bin":"mint"},
+      {"job":"fruit","vessel":"cup","method":"place","goal":1,"bin":"mint"},
+      {"job":"ice","vessel":"cup","method":"scoop","goal":2,"bin":"ice"},
+      {"job":"sparkle","vessel":"cup","method":"pour","goal":150,"bin":"soda"},
+      {"job":"lift","vessel":"cup","method":"stroke","goal":2},
+      {"job":"garnish","vessel":"cup","method":"place","goal":1,"bin":"watermelon"}
+    ],
+    "dragon-soda": [
+      {"job":"trim","vessel":"board","method":"stroke","goal":2,"bin":"dragon"},
+      {"job":"fruit","vessel":"cup","method":"scoop","goal":1,"bin":"dragon"},
+      {"job":"mash","vessel":"cup","method":"circle","goal":3},
+      {"job":"rose","vessel":"cup","method":"pour","goal":15,"bin":"rose"},
+      {"job":"ice","vessel":"cup","method":"scoop","goal":2,"bin":"ice"},
+      {"job":"sparkle","vessel":"cup","method":"pour","goal":150,"bin":"soda"},
+      {"job":"lift","vessel":"cup","method":"stroke","goal":2},
+      {"job":"garnish","vessel":"cup","method":"place","goal":1,"bin":"dragon"},
+      {"job":"petal","vessel":"cup","method":"place","goal":1,"bin":"rose"}
+    ],
+    "pandan-coffee": [
+      {"job":"beans","vessel":"mill","method":"place","goal":1,"bin":"beans"},
+      {"job":"grind","vessel":"mill","method":"circle","goal":3,"bin":"beans"},
+      {"job":"prepare_filter","method":"place","goal":1,"vessel":"coffee","since":2},
+      {"job":"filter","vessel":"coffee","method":"place","goal":1,"bin":"beans"},
+      {"job":"level","method":"stroke","goal":2,"vessel":"coffee","since":2},
+      {"job":"tamp","vessel":"coffee","method":"press","goal":1},
+      {"job":"wipe_rim","vessel":"coffee","method":"place","goal":1},
+      {"job":"mount","vessel":"coffee","method":"place","goal":1},
+      {"job":"extract","vessel":"coffee","method":"pour","goal":40,"bin":"beans"},
+      {"job":"knock","method":"place","goal":1,"vessel":"coffee","since":2},
+      {"job":"flush","method":"place","goal":1,"vessel":"coffee","since":2},
+      {"job":"chillshot","vessel":"coffee","method":"steep","goal":3200},
+      {"job":"milk","vessel":"cup","method":"pour","goal":110,"bin":"dairy"},
+      {"job":"pandan","vessel":"cup","method":"pour","goal":20,"bin":"pandan"},
+      {"job":"stir","vessel":"cup","method":"circle","goal":2},
+      {"job":"ice","vessel":"cup","method":"scoop","goal":2,"bin":"ice"},
+      {"job":"coffee","vessel":"cup","method":"pour","goal":40,"bin":"beans"}
+    ],
+    "caramel-coffee": [
+      {"job":"beans","vessel":"mill","method":"place","goal":1,"bin":"beans"},
+      {"job":"grind","vessel":"mill","method":"circle","goal":3,"bin":"beans"},
+      {"job":"prepare_filter","method":"place","goal":1,"vessel":"coffee","since":2},
+      {"job":"filter","vessel":"coffee","method":"place","goal":1,"bin":"beans"},
+      {"job":"level","method":"stroke","goal":2,"vessel":"coffee","since":2},
+      {"job":"tamp","vessel":"coffee","method":"press","goal":1},
+      {"job":"wipe_rim","vessel":"coffee","method":"place","goal":1},
+      {"job":"mount","vessel":"coffee","method":"place","goal":1},
+      {"job":"extract","vessel":"coffee","method":"pour","goal":40,"bin":"beans"},
+      {"job":"knock","method":"place","goal":1,"vessel":"coffee","since":2},
+      {"job":"flush","method":"place","goal":1,"vessel":"coffee","since":2},
+      {"job":"chillshot","vessel":"coffee","method":"steep","goal":3200},
+      {"job":"caramel","vessel":"cup","method":"pour","goal":15,"bin":"caramel"},
+      {"job":"coffee","vessel":"cup","method":"pour","goal":40,"bin":"beans"},
+      {"job":"stir","vessel":"cup","method":"circle","goal":2},
+      {"job":"milk","vessel":"cup","method":"pour","goal":80,"bin":"dairy"},
+      {"job":"ice","vessel":"cup","method":"scoop","goal":2,"bin":"ice"},
+      {"job":"creamcup","vessel":"bowl","method":"pour","goal":45,"bin":"cream"},
+      {"job":"froth","vessel":"bowl","method":"circle","goal":3,"bin":"cream"},
+      {"job":"cream","vessel":"cup","method":"pour","goal":30,"bin":"cream"},
+      {"job":"drizzle","vessel":"cup","method":"stroke","goal":3,"bin":"caramel","stock":10},
+      {"job":"garnish","vessel":"cup","method":"place","goal":1,"bin":"cinnamon"}
+    ],
+    "caramel-boba": [
+      {"job":"leaves","vessel":"pot","method":"place","goal":1,"bin":"oolong"},
+      {"job":"water","vessel":"pot","method":"pour","goal":145},
+      {"job":"steep","vessel":"pot","method":"steep","goal":7000,"prior_ms":3100},
+      {"job":"tea_filter","vessel":"pot","method":"place","goal":1},
+      {"job":"cool","vessel":"pot","method":"steep","goal":4550},
+      {"job":"tea","vessel":"shaker","method":"pour","goal":130,"bin":"oolong"},
+      {"job":"milk","vessel":"shaker","method":"pour","goal":75,"bin":"dairy"},
+      {"job":"ice","vessel":"shaker","method":"scoop","goal":2,"bin":"ice"},
+      {"job":"cap","vessel":"shaker","method":"place","goal":1},
+      {"job":"shake","vessel":"shaker","method":"stroke","goal":5},
+      {"job":"open","vessel":"shaker","method":"place","goal":1},
+      {"job":"drizzle","vessel":"cup","method":"stroke","goal":3,"bin":"caramel","stock":10,"coat":true},
+      {"job":"pearls","vessel":"cup","method":"scoop","goal":2,"bin":"pearls"},
+      {"job":"serve","vessel":"cup","method":"pour","goal":240}
+    ],
+    "rose-matcha": [
+      {"job":"strain","vessel":"tea","method":"stroke","goal":3,"bin":"powder"},
+      {"job":"warm","vessel":"tea","method":"pour","goal":60},
+      {"job":"whisk","vessel":"tea","method":"stroke","goal":6,"bin":"powder"},
+      {"job":"rose","vessel":"cup","method":"pour","goal":15,"bin":"rose"},
+      {"job":"milk","vessel":"cup","method":"pour","goal":100,"bin":"dairy"},
+      {"job":"stir","vessel":"cup","method":"circle","goal":2},
+      {"job":"ice","vessel":"cup","method":"scoop","goal":2,"bin":"ice"},
+      {"job":"matcha","vessel":"cup","method":"pour","goal":60,"bin":"powder"},
+      {"job":"petal","vessel":"cup","method":"place","goal":1,"bin":"rose"}
+    ],
+    "blueberry-ice": [
+      {"job":"milk","vessel":"blender","method":"pour","goal":65,"bin":"dairy"},
+      {"job":"yogurt","vessel":"blender","method":"scoop","goal":2,"bin":"yogurt"},
+      {"job":"fruit","vessel":"blender","method":"scoop","goal":1,"bin":"blueberry"},
+      {"job":"ice","vessel":"blender","method":"scoop","goal":2,"bin":"ice"},
+      {"job":"lid","vessel":"blender","method":"place","goal":1},
+      {"job":"blend","vessel":"blender","method":"pulse","goal":3},
+      {"job":"unlid","vessel":"blender","method":"place","goal":1},
+      {"job":"decant","vessel":"cup","method":"pour","goal":230},
+      {"job":"garnish","vessel":"cup","method":"place","goal":1,"bin":"blueberry"}
+    ],
+    "pineapple-ice": [
+      {"job":"trim","vessel":"board","method":"stroke","goal":3,"bin":"pineapple"},
+      {"job":"coconut","vessel":"blender","method":"pour","goal":80,"bin":"coco"},
+      {"job":"fruit","vessel":"blender","method":"scoop","goal":1,"bin":"pineapple"},
+      {"job":"ice","vessel":"blender","method":"scoop","goal":2,"bin":"ice"},
+      {"job":"lid","vessel":"blender","method":"place","goal":1},
+      {"job":"blend","vessel":"blender","method":"pulse","goal":3},
+      {"job":"unlid","vessel":"blender","method":"place","goal":1},
+      {"job":"decant","vessel":"cup","method":"pour","goal":220},
+      {"job":"flake","vessel":"cup","method":"scoop","goal":1,"bin":"flakes"},
+      {"job":"garnish","vessel":"cup","method":"place","goal":1,"bin":"pineapple"}
+    ],
+    "dragon-ice": [
+      {"job":"trim","vessel":"board","method":"stroke","goal":3,"bin":"dragon"},
+      {"job":"milk","vessel":"blender","method":"pour","goal":60,"bin":"dairy"},
+      {"job":"yogurt","vessel":"blender","method":"scoop","goal":2,"bin":"yogurt"},
+      {"job":"fruit","vessel":"blender","method":"scoop","goal":1,"bin":"dragon"},
+      {"job":"ice","vessel":"blender","method":"scoop","goal":2,"bin":"ice"},
+      {"job":"lid","vessel":"blender","method":"place","goal":1},
+      {"job":"blend","vessel":"blender","method":"pulse","goal":3},
+      {"job":"unlid","vessel":"blender","method":"place","goal":1},
+      {"job":"decant","vessel":"cup","method":"pour","goal":220},
+      {"job":"garnish","vessel":"cup","method":"place","goal":1,"bin":"dragon"}
+    ],
+    "melon-ice": [
+      {"job":"trim","vessel":"board","method":"stroke","goal":3,"bin":"watermelon"},
+      {"job":"lime","vessel":"blender","method":"press","goal":1,"bin":"lime"},
+      {"job":"coldwater","vessel":"blender","method":"pour","goal":40},
+      {"job":"fruit","vessel":"blender","method":"scoop","goal":1,"bin":"watermelon"},
+      {"job":"ice","vessel":"blender","method":"scoop","goal":2,"bin":"ice"},
+      {"job":"lid","vessel":"blender","method":"place","goal":1},
+      {"job":"blend","vessel":"blender","method":"pulse","goal":3},
+      {"job":"unlid","vessel":"blender","method":"place","goal":1},
+      {"job":"decant","vessel":"cup","method":"pour","goal":220},
+      {"job":"garnish","vessel":"cup","method":"place","goal":1,"bin":"lime"}
+    ]
+  },
+  "visits": [
+    {
+      "who": "fox",
+      "dish": "kumquat-oolong",
+      "others": ["lime-tea","peach"],
+      "request": ["Tớ khản giọng sau buổi dẫn tour. Có trà ô long nào chua dịu không?","My voice is tired after the tour. Any tangy oolong?"],
+      "question": ["Tắc hay chanh ạ?","Kumquat or lime?"],
+      "reply": ["Tắc tươi với mật ong. Chừa vài lát trên mặt nha.","Fresh kumquats and honey. Leave a few slices on top."],
+      "yes": ["Ô long tắc mật ong nhé. Cảm ơn Mochi!","Honey kumquat oolong, please. Thanks, Mochi!"],
+      "thanks": ["Uống hết rồi mà tớ vẫn ngửi thấy mùi vỏ tắc.","The cup’s empty and I can still smell the citrus."],
+      "wishes": {
+        "ice": 2
+      }
+    },
+    {
+      "who": "hedgehog",
+      "dish": "apple-oolong",
+      "others": ["orange-jasmine","kumquat-oolong"],
+      "request": ["Tớ đang đọc sách về mùa thu. Làm ly gì thơm như bánh táo được không?","I’m reading about autumn. Can my tea smell like apple pie?"],
+      "question": ["Mình thêm gia vị gì nhỉ?","Which spice?"],
+      "reply": ["Một thanh quế và vài lát táo giòn, uống lạnh.","A cinnamon stick and crisp apple slices, iced."],
+      "yes": ["Ô long táo quế nhé. Cảm ơn Mochi!","Apple cinnamon oolong, please. Thanks, Mochi!"],
+      "thanks": ["Cứ như lật sang trang là lá vàng rơi vậy.","It’s like autumn leaves falling from the pages."],
+      "wishes": {
+        "ice": 1
+      }
+    },
+    {
+      "who": "seal",
+      "dish": "plum-hibiscus",
+      "others": ["berry-tea","lychee-jasmine"],
+      "request": ["Tớ thích vị chua của đài hoa đỏ, hôm nay có trái tím nào hợp không?","I like tart red blossoms. Any purple fruit to go with them?"],
+      "question": ["Mận hay việt quất?","Plum or blueberry?"],
+      "reply": ["Mận chín nhé. Thêm chút đường nâu cho dịu.","Ripe plums. A little brown sugar to soften it."],
+      "yes": ["Atisô đỏ ngâm mận nhé. Cảm ơn Mochi!","Hibiscus plum cooler, please. Thanks, Mochi!"],
+      "thanks": ["Chua trước, ngọt sau. Giống mận trong vườn bà!","Tart first, sweet after. Just like Gran’s plums!"],
+      "wishes": {
+        "ice": 3,
+        "syrup": 10
+      }
+    },
+    {
+      "who": "deer",
+      "dish": "lychee-rose",
+      "others": ["pink-matcha","lychee-jasmine"],
+      "request": ["Bó hoa cưới giao xong rồi. Tớ vẫn muốn mang theo mùi hoa hồng.","All the wedding flowers are delivered. I miss the scent of roses."],
+      "question": ["Cậu muốn trà hay sữa?","Tea or milk?"],
+      "reply": ["Nền trà nhài trong, thêm vải ngọt, không sữa.","Clear jasmine tea and sweet lychees. No milk."],
+      "yes": ["Trà vải hoa hồng nhé. Cảm ơn Mochi!","Rose lychee tea, please. Thanks, Mochi!"],
+      "thanks": ["Có cả cánh hoa trên ly. Tớ chụp một tấm được không?","A petal on top! Mind if I take a photo?"],
+      "wishes": {
+        "ice": 1
+      }
+    },
+    {
+      "who": "duckling",
+      "dish": "pineapple-jasmine",
+      "others": ["mango-ice","orange-jasmine"],
+      "request": ["Cho tớ vị nhiệt đới với trà nhài. Vàng như lông tớ ấy!","Something tropical with jasmine. Yellow like my feathers!"],
+      "question": ["Cam hay dứa vậy?","Orange or pineapple?"],
+      "reply": ["Quả có cái vương miện nhọn ấy. Đừng xay nha.","The one with the spiky crown. No blender."],
+      "yes": ["Trà nhài dứa nhé. Cảm ơn Mochi!","Pineapple jasmine, please. Thanks, Mochi!"],
+      "thanks": ["Hôm nay hai đứa mình cùng đội vương miện!","We’re both wearing crowns today!"],
+      "wishes": {
+        "ice": 2
+      }
+    },
+    {
+      "who": "hamster",
+      "dish": "blueberry-soda",
+      "others": ["taro","berry-tea"],
+      "request": ["Đang làm thí nghiệm bong bóng. Tớ muốn một ly tím sủi bọt.","I’m doing bubble experiments. Something purple and fizzy?"],
+      "question": ["Nền sữa hay soda?","Milk or soda?"],
+      "reply": ["Soda, dầm việt quất và vắt chút chanh.","Soda with crushed blueberries and a squeeze of lime."],
+      "yes": ["Soda việt quất nhé. Cảm ơn Mochi!","Blueberry soda, please. Thanks, Mochi!"],
+      "thanks": ["Bong bóng nào cũng mang một chấm tím. Hay ghê!","Each bubble carries a little purple dot!"],
+      "wishes": {
+        "ice": 3,
+        "syrup": 10
+      }
+    },
+    {
+      "who": "corgi",
+      "dish": "melon-soda",
+      "others": ["lime-slush","blueberry-soda"],
+      "request": ["Chạy nốt vòng cuối rồi. Có nước dưa hấu mát lạnh mà vẫn nhai được miếng dưa không?","Last lap done. Any cold watermelon with pieces to bite?"],
+      "question": ["Thích đá xay hay có ga?","Blended or fizzy?"],
+      "reply": ["Sủi tăm với lá bạc hà, đừng xay hết nhé.","Fizzy with mint. Leave the fruit in pieces."],
+      "yes": ["Soda dưa bạc hà nhé. Cảm ơn Mochi!","Watermelon mint soda, please. Thanks, Mochi!"],
+      "thanks": ["Tớ giữ miếng dưa đến cuối, đáng công thật.","I saved the melon wedge for last. Worth it."],
+      "wishes": {
+        "ice": 2
+      }
+    },
+    {
+      "who": "alpaca",
+      "dish": "dragon-soda",
+      "others": ["lychee-rose","melon-soda"],
+      "request": ["Tớ muốn ly nước giống bầu trời hồng có chấm sao li ti.","I want a pink sky with tiny stars in a glass."],
+      "question": ["Sao đen của quả gì nhỉ?","Where should those stars come from?"],
+      "reply": ["Thanh long ruột trắng với soda và hương hồng.","White dragon fruit with soda and rose syrup."],
+      "yes": ["Soda thanh long nhé. Cảm ơn Mochi!","Dragon fruit soda, please. Thanks, Mochi!"],
+      "thanks": ["Nhìn qua ly, đèn phố thành cả dải ngân hà.","The streetlights look like a galaxy through it."],
+      "wishes": {
+        "ice": 2
+      }
+    },
+    {
+      "who": "penguin",
+      "dish": "pandan-coffee",
+      "others": ["matcha","coco-coffee"],
+      "request": ["Sáng nay ngang hàng xôi lá dứa, tự nhiên thèm ly cà phê có mùi ấy.","I passed the pandan rice stall. Can you put that scent into coffee?"],
+      "question": ["Cậu muốn lớp xanh là trà à?","Should the green layer be tea?"],
+      "reply": ["Là sữa lá dứa, trên cùng phải có espresso đậm.","Pandan milk with bold espresso floating on top."],
+      "yes": ["Cà phê lá dứa nhé. Cảm ơn Mochi!","Pandan coffee, please. Thanks, Mochi!"],
+      "thanks": ["Hai tầng màu rõ quá. Để tớ ngắm đã rồi khuấy.","Two perfect layers! Let me look before I stir."],
+      "wishes": {
+        "ice": 1
+      }
+    },
+    {
+      "who": "panda",
+      "dish": "caramel-coffee",
+      "others": ["salt-coffee","mocha"],
+      "request": ["Tớ thèm cà phê thơm đường thắng, với một đám mây trên mặt.","I want coffee with burnt sugar and a cloud on top."],
+      "question": ["Thêm muối hay quế?","Salt or cinnamon?"],
+      "reply": ["Kem đánh, quế và đường caramel vắt ngang ly.","Whipped cream, cinnamon and a caramel drizzle."],
+      "yes": ["Cà phê caramel quế nhé. Cảm ơn Mochi!","Cinnamon caramel coffee, please. Thanks, Mochi!"],
+      "thanks": ["Mây dính hết lên ria tớ rồi!","That cloud’s on my whiskers now!"],
+      "wishes": {
+        "ice": 3
+      }
+    },
+    {
+      "who": "soc",
+      "dish": "caramel-boba",
+      "others": ["boba","caramel-coffee"],
+      "request": ["Vẫn trân châu nhưng tớ muốn thử loại trà khác, có vệt nâu quanh ly.","Boba again, but with a different tea and brown streaks around the glass."],
+      "question": ["Vị ô long rang với sốt gì?","Which sauce for roasted oolong?"],
+      "reply": ["Caramel nhé, giữ lại mấy đường sốt cho đẹp.","Caramel! Leave the streaks on the glass."],
+      "yes": ["Ô long sữa caramel nhé. Cảm ơn Mochi!","Caramel oolong boba, please. Thanks, Mochi!"],
+      "thanks": ["Ria tớ thơm mùi kẹo luôn rồi.","Even my whiskers smell like toffee."],
+      "wishes": {
+        "ice": 2,
+        "pearls": 2
+      }
+    },
+    {
+      "who": "otter",
+      "dish": "rose-matcha",
+      "others": ["pink-matcha","lychee-rose"],
+      "request": ["Dì đem hoa tới quán. Cho dì ly xanh và hồng mà không có dâu nhé.","I brought flowers. Make it pink and green, no strawberry."],
+      "question": ["Dì dùng sữa hoa hồng nhé?","Rose milk, then?"],
+      "reply": ["Ừ, rót matcha lên trên, đừng khuấy lẫn hai màu.","Yes, float matcha on top. Keep the colours separate."],
+      "yes": ["Matcha hoa hồng nhé. Cảm ơn Mochi!","Rose matcha, please. Thanks, Mochi!"],
+      "thanks": ["Hai màu như búp sen lúc vừa hé nở.","Two colours like a lotus about to bloom."],
+      "wishes": {
+        "ice": 1
+      }
+    },
+    {
+      "who": "capy",
+      "dish": "blueberry-ice",
+      "others": ["blueberry-soda","yogurt-berry"],
+      "request": ["Vừa ăn trưa xong, tớ muốn thứ gì sánh chua, tím tím, không ga.","After lunch I’d love something thick, tangy and purple. No fizz."],
+      "question": ["Cậu có dùng sữa chua không?","Do you like yogurt?"],
+      "reply": ["Có, xay với việt quất và ít sữa tươi nữa.","Yes. Blend it with blueberries and milk."],
+      "yes": ["Việt quất sữa chua nhé. Cảm ơn Mochi!","Blueberry yogurt frost, please. Thanks, Mochi!"],
+      "thanks": ["Mịn quá, chẳng cần dùng thìa để vét đá.","So smooth I didn’t need a spoon for the ice."],
+      "wishes": {
+        "ice": 2
+      }
+    },
+    {
+      "who": "pig",
+      "dish": "pineapple-ice",
+      "others": ["mango-ice","pineapple-jasmine"],
+      "request": ["Nhớ chuyến đi biển quá! Xay dứa với gì béo mà không dùng sữa bò nhỉ?","I miss the seaside. What can make pineapple creamy without dairy?"],
+      "question": ["Cậu thích dừa chứ?","How about coconut?"],
+      "reply": ["Cốt dừa, rắc thêm dừa sợi ở trên nhé.","Coconut milk with a shower of coconut flakes."],
+      "yes": ["Dứa dừa đá xay nhé. Cảm ơn Mochi!","Pineapple coconut frost, please. Thanks, Mochi!"],
+      "thanks": ["Nghe cả tiếng sóng trong ống hút rồi này!","I can hear the waves through my straw!"],
+      "wishes": {
+        "ice": 2
+      }
+    },
+    {
+      "who": "ech",
+      "dish": "dragon-ice",
+      "others": ["dragon-soda","sesame-boba"],
+      "request": ["Tớ muốn sinh tố trắng, chấm đen, xay nhuyễn, không có hạt trân châu.","A smooth white drink with black dots, no boba."],
+      "question": ["Chấm đen từ mè hay từ quả?","Sesame or fruit?"],
+      "reply": ["Thanh long và sữa chua. Giữ một lát ở miệng ly.","Dragon fruit and yogurt. Save a slice for the rim."],
+      "yes": ["Thanh long sữa chua nhé. Cảm ơn Mochi!","Dragon fruit frost, please. Thanks, Mochi!"],
+      "thanks": ["Trông y hệt áo đốm của tớ!","It matches my spotty jacket!"],
+      "wishes": {
+        "ice": 1
+      }
+    },
+    {
+      "who": "vit",
+      "dish": "melon-ice",
+      "others": ["melon-soda","berry-ice"],
+      "request": ["Vừa đạp vịt về! Có món dưa đỏ xay như tuyết, không sữa không?","Just back from the lake. Can you blend red melon into snow, no milk?"],
+      "question": ["Thêm vị chua nào nhỉ?","What tart flavour would you like?"],
+      "reply": ["Chanh tươi, để thêm một khoanh xanh nữa.","Fresh lime and a green wheel on top."],
+      "yes": ["Dưa hấu chanh xay nhé. Cảm ơn Mochi!","Watermelon lime slush, please. Thanks, Mochi!"],
+      "thanks": ["Lạnh tới mỏ luôn. Mai tớ lại ghé!","Even my beak feels frosty. See you tomorrow!"],
+      "wishes": {
+        "ice": 3
+      }
+    }
+  ]
+}

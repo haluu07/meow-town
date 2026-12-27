@@ -1,0 +1,6807 @@
+{
+ "staff": {
+  "muc": {
+   "name": "Mực",
+   "at": 0,
+   "role": "bar"
+  },
+  "bo": {
+   "name": "Bơ",
+   "at": 3,
+   "role": "kitchen"
+  },
+  "sua": {
+   "name": "Sữa",
+   "at": 20,
+   "role": "any"
+  },
+  "cam": {
+   "name": "Cam",
+   "at": 40,
+   "role": "any"
+  },
+  "mochi": {
+   "name": "Mochi",
+   "at": 80,
+   "role": "idle_bonus"
+  }
+ },
+ "catQuotes": {
+  "muc": [
+   "Tớ chớp mắt rồi. Cậu không thấy à?",
+   "I blinked. Did you miss it?"
+  ],
+  "bo": [
+   "Bánh nở. Tớ cũng thế.",
+   "The dough rose. So did I."
+  ],
+  "sua": [
+   "Tưới cây xong, tớ còn tưới cả bóng nó.",
+   "I watered the plant. And its shadow."
+  ],
+  "cam": [
+   "Tớ chạy nhanh lắm. Trong mơ.",
+   "I run really fast. In my dreams."
+  ],
+  "mochi": [
+   "Tớ giữ két. Két giữ tớ.",
+   "I guard the safe. The safe guards me."
+  ]
+ },
+ "catIds": [
+  "muc",
+  "bo",
+  "sua",
+  "cam",
+  "mochi"
+ ],
+ "visits": [
+  {
+   "who": "tho",
+   "dish": "peach",
+   "others": [
+    "milk",
+    "warm-matcha"
+   ],
+   "request": [
+    "Nóng quá, Mochi ơi. Có trà gì mát mát, có miếng trái cây để nhai không?",
+    "It’s boiling out there, Mochi. Any cold tea with fruit I can bite into?"
+   ],
+   "question": [
+    "Bạn thích trái gì?",
+    "Which fruit do you like?"
+   ],
+   "reply": [
+    "Đào giòn ấy. Đừng cho sữa nha.",
+    "Crunchy peach! And no milk, please."
+   ],
+   "yes": [
+    "Chốt trà đào! Một muỗng đá thôi, để dành chỗ cho đào.",
+    "Peach tea! Just one scoop of ice. More room for peaches."
+   ],
+   "thanks": [
+    "Miếng đào cuối cùng lọt thỏm dưới đáy. Cho tớ mượn cái thìa nhé!",
+    "Last peach is hiding at the bottom. Can I borrow a spoon?"
+   ],
+   "wishes": {
+    "ice": 1
+   }
+  },
+  {
+   "who": "penguin",
+   "dish": "heart-latte",
+   "others": [
+    "matcha",
+    "black"
+   ],
+   "request": [
+    "Tớ vừa giao hàng dưới mưa. Cho tớ ôm một ly cà phê ấm, có bọt sữa nhé?",
+    "I just made a delivery in the rain. Can I warm my flippers on a foamy coffee?"
+   ],
+   "question": [
+    "Cậu thích mặt ly thế nào?",
+    "What shall I put on the foam?"
+   ],
+   "reply": [
+    "Sữa trắng trên nền cà phê nâu. Vẽ gì xinh xinh được không?",
+    "White milk on brown coffee. Could you draw something cute?"
+   ],
+   "yes": [
+    "Một latte nóng. Vẽ tặng tớ một hình trên bọt sữa nhé!",
+    "One hot latte. Draw me something in the foam!"
+   ],
+   "thanks": [
+    "Giao cả sáng, giờ mới có người giao cho tớ.",
+    "After a whole morning of deliveries, I finally got one!"
+   ],
+   "wishes": {
+    "motif": "heart"
+   }
+  },
+  {
+   "who": "pig",
+   "dish": "toast",
+   "others": [
+    "berry",
+    "butter"
+   ],
+   "request": [
+    "Tớ làm bánh từ tinh mơ mà quên ăn sáng. Còn lát bánh mì nào nướng giòn được không?",
+    "I’ve been baking since dawn and missed breakfast. Can you toast me a slice?"
+   ],
+   "question": [
+    "Trên bánh có gì thì ngon?",
+    "What goes on top?"
+   ],
+   "reply": [
+    "Bơ tan với mật ong. Để tớ liếm ngón tay một tí.",
+    "Melted butter and honey. The good sticky stuff."
+   ],
+   "yes": [
+    "Một lát vàng giòn, rưới mật sau khi nướng nha.",
+    "One golden slice, honey after toasting please."
+   ],
+   "thanks": [
+    "Nghe tiếng rộp không? Tớ tìm đúng cái tiếng này cả tuần rồi!",
+    "Hear that crunch? I’ve been chasing that sound all week!"
+   ],
+   "wishes": {}
+  },
+  {
+   "who": "otter",
+   "dish": "matcha",
+   "others": [
+    "boba",
+    "warm-matcha"
+   ],
+   "request": [
+    "Dì ngồi bán sen đến trưa. Thèm trà xanh mát, thơm sữa mà chẳng muốn nhai gì.",
+    "I’ve sold lotus flowers all morning. Something cold, green and milky, no chewy bits."
+   ],
+   "question": [
+    "Dì dùng trà lá hay bột ạ?",
+    "Loose leaves or powder?"
+   ],
+   "reply": [
+    "Bột xanh đánh chổi tre rồi rót lên sữa tươi, con ạ.",
+    "Whisk the green powder and pour it over fresh milk, dear."
+   ],
+   "yes": [
+    "Ừ, matcha latte. Hai muỗng đá cho dì nhé.",
+    "Yes, an iced matcha latte. Two scoops of ice."
+   ],
+   "thanks": [
+    "Hai lớp xanh trắng như búp sen non. Dì tặng con một bông!",
+    "Green and white, just like a lotus bud. Have a flower!"
+   ],
+   "wishes": {
+    "ice": 2
+   }
+  },
+  {
+   "who": "corgi",
+   "dish": "mango-ice",
+   "others": [
+    "banana-ice",
+    "peach"
+   ],
+   "request": [
+    "Chạy ba vòng hồ rồi! Có món đá xay vàng ươm, béo thơm mùi dừa không?",
+    "Three laps around the lake! Got a golden fruit slush with coconut?"
+   ],
+   "question": [
+    "Trái chín hay hơi xanh?",
+    "Ripe fruit or tart?"
+   ],
+   "reply": [
+    "Xoài chín ngọt, chừa mấy miếng trên mặt cho tớ nha.",
+    "Ripe mango. Save some pieces for the top."
+   ],
+   "yes": [
+    "Xay xoài với cốt dừa nhé. Tớ đợi ngay dưới quạt.",
+    "Mango and coconut it is. I’ll be under the fan."
+   ],
+   "thanks": [
+    "Mát tới tận đuôi luôn! Mai tớ chạy bốn vòng.",
+    "Cold all the way to my tail! Four laps tomorrow."
+   ],
+   "wishes": {}
+  },
+  {
+   "who": "soc",
+   "dish": "boba",
+   "others": [
+    "taro",
+    "milk"
+   ],
+   "request": [
+    "Tớ cần thức để gói hạt. Có trà sữa vị truyền thống với mấy viên đen dai dai không?",
+    "I’ve got nuts to pack. Can I get classic milk tea with those chewy black pearls?"
+   ],
+   "question": [
+    "Độ ngọt và topping thế nào?",
+    "How sweet? How much boba?"
+   ],
+   "reply": [
+    "Không khoai. Ít đường nâu, thật nhiều trân châu!",
+    "No taro. A little brown sugar and lots of pearls!"
+   ],
+   "yes": [
+    "Cho tớ 10 ml đường, ba muỗng trân châu, hai muỗng đá.",
+    "10 ml of syrup, three scoops of boba, two of ice."
+   ],
+   "thanks": [
+    "Tớ đếm cả trân châu trong ly đấy. Quen nghề rồi, hì.",
+    "I even counted the pearls. Force of habit!"
+   ],
+   "wishes": {
+    "syrup": 10,
+    "pearls": 3,
+    "ice": 2
+   }
+  },
+  {
+   "who": "panda",
+   "dish": "black",
+   "others": [
+    "mocha",
+    "milk"
+   ],
+   "request": [
+    "Trước giờ lên lớp, mình cần cà phê đậm, đắng nguyên vị, uống nóng.",
+    "I need a full, bitter coffee before class. Piping hot."
+   ],
+   "question": [
+    "Có thêm chút sữa không?",
+    "A little milk?"
+   ],
+   "reply": [
+    "Để nguyên vị hạt rang thôi. Kính mình đã đủ mờ rồi!",
+    "Just roasted beans. My glasses are cloudy enough!"
+   ],
+   "yes": [
+    "Một tách đen nóng. Tách nhỏ thôi nhé.",
+    "A small cup of black coffee, please."
+   ],
+   "thanks": [
+    "Tỉnh rồi. Khoan, kính mình đang ở trên mặt à?",
+    "Wide awake! Wait, have I been wearing my glasses this whole time?"
+   ],
+   "wishes": {}
+  },
+  {
+   "who": "hedgehog",
+   "dish": "pink-matcha",
+   "others": [
+    "berry-ice",
+    "matcha"
+   ],
+   "request": [
+    "Tớ đang vẽ tranh ba màu. Có ly nào dưới đỏ, giữa trắng, trên xanh lá không?",
+    "I’m painting in three colors. Got a drink that’s red, white, then green on top?"
+   ],
+   "question": [
+    "Màu đỏ lấy từ đâu nhỉ?",
+    "What makes the red layer?"
+   ],
+   "reply": [
+    "Dâu dầm ấy. Rót sữa rồi phủ trà xanh lên cho tớ ngắm.",
+    "Mashed berries! Milk next, then green tea so I can admire it."
+   ],
+   "yes": [
+    "Matcha dâu nhé. Một muỗng đá để nhìn rõ ba tầng!",
+    "Strawberry matcha. One scoop of ice to keep those colors clear!"
+   ],
+   "thanks": [
+    "Vẽ xong rồi! Ủa, tớ cầm ống hút thay cọ từ lúc nào vậy?",
+    "Finished! How long have I been painting with a straw?"
+   ],
+   "wishes": {
+    "ice": 1
+   }
+  },
+  {
+   "who": "gau",
+   "dish": "croissant",
+   "others": [
+    "choux",
+    "banana"
+   ],
+   "request": [
+    "Máy ảnh còn một kiểu phim. Tớ muốn chụp chiếc bánh cong như trăng non, vỏ ngàn lớp.",
+    "One photo left on this roll. I need a flaky pastry shaped like a crescent moon."
+   ],
+   "question": [
+    "Có nhân bên trong chứ?",
+    "Filled or plain?"
+   ],
+   "reply": [
+    "Không nhân. Cắt ra thấy từng lớp bơ mỏng là đẹp!",
+    "Plain, with all those delicate buttery layers inside."
+   ],
+   "yes": [
+    "Đúng bánh sừng bò rồi. Để nguyên chiếc giúp tớ.",
+    "A croissant, exactly. Leave it whole for me."
+   ],
+   "thanks": [
+    "Vừa giơ máy lên đã lỡ cắn một miếng… Đành chụp trăng khuyết.",
+    "I took a bite before the shot… Now it’s a waning moon."
+   ],
+   "wishes": {}
+  },
+  {
+   "who": "vit",
+   "dish": "lime-tea",
+   "others": [
+    "peach",
+    "coco-matcha"
+   ],
+   "request": [
+    "Đi thuyền về khát quá. Cho tớ trà lạnh thật chua, có hạt nhỏ lốm đốm.",
+    "Just off the boat. I’d love a tart iced tea with little speckled seeds."
+   ],
+   "question": [
+    "Vị chua nào hợp với cậu?",
+    "Which kind of tang?"
+   ],
+   "reply": [
+    "Chanh dây vàng với một lát chanh xanh, chua gấp đôi!",
+    "Golden passion fruit and a slice of lime. Double tang!"
+   ],
+   "yes": [
+    "Cho ba muỗng đá luôn, tớ mới lên bờ mà.",
+    "Three scoops of ice. I’ve been out in that sun!"
+   ],
+   "thanks": [
+    "Chua tới mức tớ kêu cạp thành chíp luôn rồi!",
+    "So tart I squeaked instead of quacking!"
+   ],
+   "wishes": {
+    "ice": 3
+   }
+  },
+  {
+   "who": "alpaca",
+   "dish": "cocoa-ice",
+   "others": [
+    "mocha",
+    "berry-ice"
+   ],
+   "request": [
+    "Quàng nhầm khăn len giữa trưa rồi… Có ly sô-cô-la đá xay nào không cà phê không?",
+    "Wore my wool scarf at noon… Is there a frozen chocolate drink without coffee?"
+   ],
+   "question": [
+    "Có thích kem không?",
+    "Whipped cream on top?"
+   ],
+   "reply": [
+    "Có chứ, cho thật mịn như mây. Ca cao đậm nhé.",
+    "Yes, as soft as a cloud. Plenty of cocoa."
+   ],
+   "yes": [
+    "Ca cao đá xay với một chóp kem cao nhé!",
+    "Cocoa frappé with a tall swirl of cream, please!"
+   ],
+   "thanks": [
+    "Có ai bảo kem trên ly trông giống tóc tớ chưa?",
+    "Has anyone said the cream looks like my hair?"
+   ],
+   "wishes": {}
+  },
+  {
+   "who": "ech",
+   "dish": "berry",
+   "others": [
+    "berry-tea",
+    "toast"
+   ],
+   "request": [
+    "Tớ mang bánh đi dã ngoại. Cần đế giòn, ở trên có kem và cả một vườn dâu.",
+    "For my picnic, I need a crisp pastry with cream and a garden of red berries on top."
+   ],
+   "question": [
+    "Trái cây tươi hay nướng cùng?",
+    "Fresh fruit or baked in?"
+   ],
+   "reply": [
+    "Dâu tươi đặt lên kem sau cùng nhé, để còn mọng nước.",
+    "Fresh berries on the cream at the end, so they stay juicy."
+   ],
+   "yes": [
+    "Tart dâu, đúng rồi. Chọn ba trái chín đều nha!",
+    "A strawberry tart. Three equally ripe berries!"
+   ],
+   "thanks": [
+    "Mỗi đứa một trái. Còn cái đế chia sao ta?",
+    "A berry each! Now how do we split the crust?"
+   ],
+   "wishes": {}
+  },
+  {
+   "who": "otter",
+   "dish": "coco-coffee",
+   "others": [
+    "coco-matcha",
+    "milk"
+   ],
+   "request": [
+    "Sáng dì mang cả gánh sen ra chợ. Giờ cần cà phê lạnh có mùi như kẹo dừa.",
+    "A full load of flowers to market this morning. Now I need iced coffee that smells of coconut candy."
+   ],
+   "question": [
+    "Dì thích ngọt kiểu nào?",
+    "What kind of sweetness?"
+   ],
+   "reply": [
+    "Cốt dừa béo với sữa đặc, rồi lắc lạnh giúp dì.",
+    "Coconut and condensed milk. Shake it up with ice."
+   ],
+   "yes": [
+    "Cà phê cốt dừa nhé con. Hai muỗng đá là vừa.",
+    "Coconut coffee, dear. Two scoops of ice."
+   ],
+   "thanks": [
+    "Mang ly này ra bến chắc mấy cô chèo đò cũng ghé con đấy.",
+    "The boat crews will see this and come straight over."
+   ],
+   "wishes": {
+    "ice": 2
+   }
+  },
+  {
+   "who": "penguin",
+   "dish": "taro",
+   "others": [
+    "boba",
+    "berry-ice"
+   ],
+   "request": [
+    "Có ly trà sữa màu tím nào nhai vui miệng không? Tớ sắp chạy chuyến cuối.",
+    "Anything purple and milky with a nice chew? One delivery left."
+   ],
+   "question": [
+    "Tím từ củ hay từ quả?",
+    "Purple from a root or a fruit?"
+   ],
+   "reply": [
+    "Từ củ khoai bùi bùi. Thêm viên đen cho tớ với.",
+    "A nutty root. Add some black pearls, please."
+   ],
+   "yes": [
+    "Trà sữa khoai môn. Hai muỗng trân châu, một muỗng đá nhé.",
+    "Taro milk tea. Two scoops of boba, one of ice."
+   ],
+   "thanks": [
+    "Giao xong đơn cuối tớ sẽ ghé trả cậu cái ly tím!",
+    "I’ll bring this purple cup back after my last delivery!"
+   ],
+   "wishes": {
+    "pearls": 2,
+    "ice": 1
+   }
+  },
+  {
+   "who": "tho",
+   "dish": "banana",
+   "others": [
+    "banana-ice",
+    "coconut"
+   ],
+   "request": [
+    "Hoa cài tóc sắp héo vì tớ đi bộ xa quá. Có miếng bánh mềm, trên mặt xếp khoanh quả vàng không?",
+    "My flower is wilting after that long walk. Any soft cake topped with yellow fruit slices?"
+   ],
+   "question": [
+    "Quả gì để tớ cắt nào?",
+    "What should I slice for you?"
+   ],
+   "reply": [
+    "Chuối chín nha, vừa dầm vào bột vừa cắt khoanh trang trí.",
+    "Ripe banana, mashed in the batter and sliced on top."
+   ],
+   "yes": [
+    "Một miếng bánh chuối thơm lừng nào!",
+    "One fragrant slice of banana cake!"
+   ],
+   "thanks": [
+    "Ăn xong có sức đi tiếp rồi. Tớ đi… lấy thêm khăn giấy.",
+    "Ready to walk again! All the way to… the napkins."
+   ],
+   "wishes": {}
+  },
+  {
+   "who": "pig",
+   "dish": "warm-matcha",
+   "others": [
+    "matcha",
+    "heart-latte"
+   ],
+   "request": [
+    "Tớ vừa ra khỏi kho lạnh. Có trà xanh ấm nào dịu ngọt với mật ong không?",
+    "I just stepped out of the cold room. Can I get warm green tea sweetened with honey?"
+   ],
+   "question": [
+    "Làm thêm lớp bọt nhé?",
+    "Shall I froth some milk?"
+   ],
+   "reply": [
+    "Được á! Chổi tre đánh trà, còn bọt thì vẽ hình giúp tớ.",
+    "Please! Whisk the tea and draw in the foam for me."
+   ],
+   "yes": [
+    "Matcha nóng nhé. Cho tớ xem tài vẽ của quán nào.",
+    "Hot matcha. Show me your milk art!"
+   ],
+   "thanks": [
+    "Râu sữa rồi! Tớ trông giống mèo chưa?",
+    "Milk whiskers! Do I look like a cat yet?"
+   ],
+   "wishes": {
+    "motif": "flower"
+   }
+  },
+  {
+   "who": "corgi",
+   "dish": "milk",
+   "others": [
+    "black",
+    "coco-coffee"
+   ],
+   "request": [
+    "Hôm nay tớ đi đạp xe. Cần cà phê đá theo kiểu quán vỉa hè, ngọt sữa đặc.",
+    "Cycling today! I need classic street-side iced coffee, sweet with condensed milk."
+   ],
+   "question": [
+    "Có lấy thêm dừa không?",
+    "With coconut?"
+   ],
+   "reply": [
+    "Không, chỉ cà phê với sữa đặc thôi. Khuấy đều giúp tớ.",
+    "No, just coffee and condensed milk. Give it a good stir."
+   ],
+   "yes": [
+    "Cà phê sữa đá, ba muỗng đá nha!",
+    "Iced milk coffee, three scoops of ice!"
+   ],
+   "thanks": [
+    "Đá kêu lách cách y như cái chuông xe của tớ.",
+    "That ice sounds just like my bicycle bell."
+   ],
+   "wishes": {
+    "ice": 3
+   }
+  },
+  {
+   "who": "alpaca",
+   "dish": "choux",
+   "others": [
+    "butter",
+    "croissant"
+   ],
+   "request": [
+    "Tớ đan xong một đôi găng. Muốn thưởng mình cái bánh tròn phồng, cắn vào có nhân lạnh.",
+    "I finished knitting a pair of gloves. Time for a round puff with a cool center!"
+   ],
+   "question": [
+    "Cậu thích nhân gì?",
+    "What filling?"
+   ],
+   "reply": [
+    "Kem tươi bơm vào giữa, đừng để chảy lên găng nha.",
+    "Cold cream piped inside. Keep my gloves clean!"
+   ],
+   "yes": [
+    "Su kem! Nướng cho phồng rồi mới bơm nhé.",
+    "Cream puff! Let it puff up before you fill it."
+   ],
+   "thanks": [
+    "Kem không dính găng. Dính hết lên mũi rồi.",
+    "None on my gloves. All of it on my nose."
+   ],
+   "wishes": {}
+  },
+  {
+   "who": "soc",
+   "dish": "berry-tea",
+   "others": [
+    "pink-matcha",
+    "berry-ice"
+   ],
+   "request": [
+    "Tớ ăn bánh ngấy quá. Muốn trà trong veo có dâu và lá thơm, đừng dùng sữa.",
+    "Too much cake! I’d love clear tea with berries and a fragrant leaf, no milk."
+   ],
+   "question": [
+    "Cậu thích lá nào?",
+    "What kind of leaf?"
+   ],
+   "reply": [
+    "Bạc hà mát lạnh, thêm dâu dầm đỏ au.",
+    "Cool mint, and bright red mashed strawberries."
+   ],
+   "yes": [
+    "Trà dâu bạc hà. Nhớ để lá lên trên cùng nha.",
+    "Strawberry mint tea. Put the mint on last."
+   ],
+   "thanks": [
+    "Thơm thế! Suýt nữa tớ giấu cả ly vào kho hạt.",
+    "Smells so good I nearly stashed the whole thing with my nuts."
+   ],
+   "wishes": {}
+  },
+  {
+   "who": "panda",
+   "dish": "banana-ice",
+   "others": [
+    "mango-ice",
+    "banana"
+   ],
+   "request": [
+    "Học trò sắp tới mà mình chưa ăn sáng. Có món xay uống được, thơm chuối không?",
+    "My class starts soon and I missed breakfast. Can you blend me a banana drink?"
+   ],
+   "question": [
+    "Thêm đường hay mật?",
+    "Sugar or honey?"
+   ],
+   "reply": [
+    "Mật ong, thêm sữa tươi rồi xay với đá.",
+    "Honey and fresh milk, blended with ice."
+   ],
+   "yes": [
+    "Chuối mật ong, một muỗng đá để mình uống nhanh.",
+    "Honey banana shake. Just one scoop of ice so I can drink it fast."
+   ],
+   "thanks": [
+    "Kịp giờ rồi! Hôm nay các bạn nhỏ sẽ học phân số bằng quả chuối.",
+    "Just in time! We’re learning fractions with bananas today."
+   ],
+   "wishes": {
+    "ice": 1
+   }
+  },
+  {
+   "who": "gau",
+   "dish": "coconut",
+   "others": [
+    "toast",
+    "berry"
+   ],
+   "request": [
+    "Tớ chụp bộ ảnh màu trắng. Tìm miếng bánh xốp trắng như tuyết, thơm mùi miền biển.",
+    "I’m photographing all things white. A snowy sponge cake that smells of the tropics?"
+   ],
+   "question": [
+    "Mùi dừa phải không?",
+    "Coconut, by any chance?"
+   ],
+   "reply": [
+    "Đúng rồi, cốt dừa trong bánh, phủ kem trắng nữa.",
+    "Right, coconut milk in the cake and white cream on top."
+   ],
+   "yes": [
+    "Bánh dừa nhé. Tớ đã chuẩn bị đĩa màu hồng.",
+    "Coconut cake please. I’ve brought a pink plate."
+   ],
+   "thanks": [
+    "Lần này tớ chụp trước rồi mới ăn, thề luôn.",
+    "This time I took a picture before eating, I swear."
+   ],
+   "wishes": {}
+  },
+  {
+   "who": "hedgehog",
+   "dish": "mocha",
+   "others": [
+    "cocoa-ice",
+    "heart-latte"
+   ],
+   "request": [
+    "Đang pha màu nâu sẫm. Cho tớ cà phê nóng có cả vị sô-cô-la lẫn kem trắng được không?",
+    "Mixing a deep brown. Can I have hot coffee with chocolate and white cream?"
+   ],
+   "question": [
+    "Thích sô-cô-la kiểu gì?",
+    "What sort of chocolate?"
+   ],
+   "reply": [
+    "Khuấy ca cao vào cà phê, thêm sữa rồi phủ kem.",
+    "Stir cocoa into the coffee, then milk and cream."
+   ],
+   "yes": [
+    "Mocha kem. Chừa lại chút màu nâu cho tớ nhìn với!",
+    "Mocha cream. Leave a little brown where I can see it!"
+   ],
+   "thanks": [
+    "Đúng màu tớ cần. Tớ sẽ đặt tên màu này là “quá giờ ngủ”.",
+    "That’s my color. I’ll call it “past bedtime”."
+   ],
+   "wishes": {}
+  },
+  {
+   "who": "vit",
+   "dish": "coco-matcha",
+   "others": [
+    "coco-coffee",
+    "warm-matcha"
+   ],
+   "request": [
+    "Đảo nhỏ đang mùa dừa. Muốn thử trà xanh lạnh với cốt dừa và kem.",
+    "It’s coconut season on the island. I’d love cold green tea with coconut and cream."
+   ],
+   "question": [
+    "Có muốn hạt cà phê không?",
+    "Any coffee in that?"
+   ],
+   "reply": [
+    "Không nha, bột trà xanh đánh cho mịn là tuyệt rồi.",
+    "No thanks. Smooth whisked matcha will be perfect."
+   ],
+   "yes": [
+    "Matcha cốt dừa, hai muỗng đá nhé.",
+    "Coconut matcha and two scoops of ice, please."
+   ],
+   "thanks": [
+    "Có cả đảo nhỏ trên mặt ly này!",
+    "There’s a little island right here on my drink!"
+   ],
+   "wishes": {
+    "ice": 2
+   }
+  },
+  {
+   "who": "ech",
+   "dish": "butter",
+   "others": [
+    "croissant",
+    "toast"
+   ],
+   "request": [
+    "Sinh nhật bạn tớ. Tớ cần bánh mềm hình vuông, ruột vàng, thơm bơ, không nhân.",
+    "A friend’s birthday! I need a buttery square of soft golden cake, no filling."
+   ],
+   "question": [
+    "Có trang trí gì không nhỉ?",
+    "Anything on top?"
+   ],
+   "reply": [
+    "Một miếng bơ nhỏ trên mặt thôi. Chừa chỗ cho cây nến.",
+    "Just a pat of butter. Leave room for a candle."
+   ],
+   "yes": [
+    "Bánh bơ nha, đừng nướng giòn quá!",
+    "Butter cake please. Keep it soft!"
+   ],
+   "thanks": [
+    "Cậu ấy ước gì nhỉ? Chắc cũng ước thêm một cái bánh.",
+    "What will they wish for? Probably another cake."
+   ],
+   "wishes": {}
+  },
+  {
+   "who": "otter",
+   "dish": "berry-ice",
+   "others": [
+    "berry-tea",
+    "pink-matcha"
+   ],
+   "request": [
+    "Hôm nay dì mang sen hồng. Có món hồng từ trên xuống dưới, xay mịn như mây không con?",
+    "Pink lotuses today! Can you blend me something pink all the way through, smooth as a cloud?"
+   ],
+   "question": [
+    "Dì thích trái nào ạ?",
+    "What fruit do you fancy?"
+   ],
+   "reply": [
+    "Dâu tây, sữa tươi với đá xay. Thêm chút kem nhé.",
+    "Strawberries, fresh milk and crushed ice. A little cream, please."
+   ],
+   "yes": [
+    "Ừ, dâu đá xay đấy. Đánh kem bông lên nha.",
+    "Strawberry freeze, that’s the one. Fluffy cream on top."
+   ],
+   "thanks": [
+    "Dì phải đặt ly cạnh bó sen cho hai màu hồng gặp nhau mới được.",
+    "Let me put this next to my flowers so the two pinks can meet."
+   ],
+   "wishes": {}
+  },
+  {
+   "who": "penguin",
+   "dish": "boba",
+   "others": [
+    "taro",
+    "peach"
+   ],
+   "request": [
+    "Hôm nay tớ đổi ca. Cho tớ trà sữa đường nâu, ít viên đen nhưng ngọt hơn mọi lần.",
+    "New route today. Brown sugar milk tea, sweeter than usual, just a little boba."
+   ],
+   "question": [
+    "Cậu thích vị gì nhất?",
+    "What’s your favorite flavor?"
+   ],
+   "reply": [
+    "Vị trà sữa truyền thống, ngọt đường nâu, ít trân châu thôi.",
+    "Classic milk tea with extra brown sugar and just a few pearls."
+   ],
+   "yes": [
+    "Nhớ giúp tớ 20 ml đường, một muỗng trân châu.",
+    "Remember, 20 ml syrup and one scoop of boba."
+   ],
+   "thanks": [
+    "Vừa khéo uống hết trước chuyến giao đầu tiên.",
+    "Just enough for the ride to my first stop."
+   ],
+   "wishes": {
+    "syrup": 20,
+    "pearls": 1
+   }
+  },
+  {
+   "who": "panda",
+   "dish": "heart-latte",
+   "others": [
+    "warm-matcha",
+    "mocha"
+   ],
+   "request": [
+    "Mình cần một ly cà phê sữa nóng có hình trên bọt. Tiết này dạy mỹ thuật.",
+    "I need a hot milk coffee with a picture in the foam. We have art class today."
+   ],
+   "question": [
+    "Có thêm ca cao không?",
+    "Add cocoa?"
+   ],
+   "reply": [
+    "Không, chỉ nền cà phê và sữa thôi. Để học trò xem đường nét.",
+    "No, just coffee and milk so the class can see the lines."
+   ],
+   "yes": [
+    "Latte nhé. Thử mẫu trong phiếu này nha.",
+    "Latte please. Try the design on this ticket."
+   ],
+   "thanks": [
+    "Mình chấm bài này mười điểm. Đừng bảo học trò nhé.",
+    "Ten out of ten. Don’t tell my students."
+   ],
+   "wishes": {
+    "motif": "paw"
+   }
+  },
+  {
+   "who": "alpaca",
+   "dish": "warm-matcha",
+   "others": [
+    "coco-matcha",
+    "heart-latte"
+   ],
+   "request": [
+    "Lạnh rồi. Cho tớ bát trà xanh nóng, bọt trắng như len nhé.",
+    "It’s chilly. I want a bowl of hot green tea, with foam as white as wool."
+   ],
+   "question": [
+    "Tớ thêm mật ong nhé?",
+    "A touch of honey?"
+   ],
+   "reply": [
+    "Ừ, ngọt dịu thôi. Tớ muốn chép hình trên bọt thành mẫu đan.",
+    "Yes, just a little. I want to knit the design you pour on top."
+   ],
+   "yes": [
+    "Matcha nóng. Tớ đã chọn mẫu rồi đấy!",
+    "Hot matcha. I’ve picked a pattern for you!"
+   ],
+   "thanks": [
+    "Tớ sẽ đan tặng quán một tấm lót ly y hệt.",
+    "I’ll knit the café a matching coaster."
+   ],
+   "wishes": {
+    "motif": "leaf"
+   }
+  },
+  {
+   "who": "corgi",
+   "dish": "heart-latte",
+   "others": [
+    "milk",
+    "mocha"
+   ],
+   "request": [
+    "Tớ muốn cà phê có hình vẽ. Nóng nhé, đừng cho sô-cô-la.",
+    "I’d like a coffee with a drawing on top. Hot, no chocolate."
+   ],
+   "question": [
+    "Vẽ trên lớp sữa chứ?",
+    "Draw it on milk foam?"
+   ],
+   "reply": [
+    "Ừ, đánh sữa thật bông. Tớ muốn chụp gửi bạn.",
+    "Yes, froth it well. I want to send a photo to a friend."
+   ],
+   "yes": [
+    "Latte nóng nha. Mẫu vẽ tớ kẹp cùng phiếu rồi.",
+    "A hot latte. I’ve attached the design to my ticket."
+   ],
+   "thanks": [
+    "Bạn tớ nhắn lại ngay. Nó hỏi có được liếm màn hình không.",
+    "My friend wrote back. Can they lick the screen?"
+   ],
+   "wishes": {
+    "motif": "cat"
+   }
+  },
+  {
+   "who": "hedgehog",
+   "dish": "warm-matcha",
+   "others": [
+    "matcha",
+    "pink-matcha"
+   ],
+   "request": [
+    "Tớ sắp vẽ bưu thiếp cho cả hẻm. Muốn ly trà xanh ấm có hình bọt sữa.",
+    "I’m painting postcards for the whole alley. A warm green tea with milk art, please."
+   ],
+   "question": [
+    "Thêm gì vào trà nhỉ?",
+    "What shall I add to the tea?"
+   ],
+   "reply": [
+    "Sữa, mật ong và chút khéo tay của cậu. Không đá.",
+    "Milk, honey and a little of your artistry. No ice."
+   ],
+   "yes": [
+    "Matcha nóng, vẽ theo mẫu này nhé.",
+    "Hot matcha. Follow this little sketch."
+   ],
+   "thanks": [
+    "Xem này, tớ vẽ cả quán mình lên tấm đầu tiên.",
+    "Look, I painted the whole café on the very first card."
+   ],
+   "wishes": {
+    "motif": "tulip"
+   }
+  }
+ ],
+ "locals": {
+  "tho": [
+   "Thỏ Bông",
+   "Cotton"
+  ],
+  "gau": [
+   "Gấu Nâu",
+   "Cocoa"
+  ],
+  "soc": [
+   "Sóc Hạt Dẻ",
+   "Hazel"
+  ],
+  "vit": [
+   "Vịt Cạp",
+   "Quackers"
+  ],
+  "corgi": [
+   "Cún Bắp",
+   "Cornbread"
+  ],
+  "ech": [
+   "Ếch Cốm",
+   "Mint"
+  ],
+  "panda": [
+   "Tía",
+   "Rusty"
+  ],
+  "otter": [
+   "Dì Sen",
+   "Aunt Lotus"
+  ],
+  "alpaca": [
+   "Mây",
+   "Cloud"
+  ],
+  "pig": [
+   "Ủn",
+   "Bun"
+  ],
+  "penguin": [
+   "Tí Tách",
+   "Pip"
+  ],
+  "hedgehog": [
+   "Nhím Nâu",
+   "Bristle"
+  ]
+ },
+ "shiftNames": [
+  [
+   "Mở cửa đón nắng",
+   "First light"
+  ],
+  [
+   "Chợ hoa đầu hẻm",
+   "Flower market"
+  ],
+  [
+   "Lớp học vẽ",
+   "Art class"
+  ],
+  [
+   "Dã ngoại bờ sông",
+   "Riverside picnic"
+  ],
+  [
+   "Chuyến xe chiều",
+   "Afternoon ride"
+  ],
+  [
+   "Gió về",
+   "A cool breeze"
+  ],
+  [
+   "Mùa trái chín",
+   "Fruit season"
+  ],
+  [
+   "Sinh nhật Cốm",
+   "Birthday treat"
+  ],
+  [
+   "Đổi ca",
+   "Changing shifts"
+  ],
+  [
+   "Bưu thiếp trong hẻm",
+   "Alley postcards"
+  ]
+ ],
+ "barMenu": {
+  "black": {
+   "zone": "coffee",
+   "name": [
+    "Cà phê đen",
+    "Black coffee"
+   ],
+   "needs": [
+    "beans"
+   ],
+   "actions": [
+    {
+     "job": "grind",
+     "method": "stroke",
+     "goal": 4,
+     "bin": "beans"
+    },
+    {
+     "job": "extract",
+     "method": "pour",
+     "goal": 60,
+     "bin": "beans"
+    }
+   ],
+   "price": 16,
+   "color": "#572818"
+  },
+  "milk": {
+   "zone": "coffee",
+   "name": [
+    "Cà phê sữa đá",
+    "Iced milk coffee"
+   ],
+   "needs": [
+    "beans",
+    "condensed",
+    "ice"
+   ],
+   "actions": [
+    {
+     "job": "grind",
+     "method": "stroke",
+     "goal": 4,
+     "bin": "beans"
+    },
+    {
+     "job": "condense",
+     "method": "pour",
+     "goal": 25,
+     "bin": "condensed"
+    },
+    {
+     "job": "extract",
+     "method": "pour",
+     "goal": 40,
+     "bin": "beans"
+    },
+    {
+     "job": "stir",
+     "method": "stroke",
+     "goal": 4
+    },
+    {
+     "job": "ice",
+     "method": "scoop",
+     "goal": 2,
+     "bin": "ice"
+    }
+   ],
+   "price": 28,
+   "color": "#ad5b23"
+  },
+  "heart-latte": {
+   "zone": "coffee",
+   "name": [
+    "Latte nóng",
+    "Hot latte"
+   ],
+   "needs": [
+    "beans",
+    "dairy"
+   ],
+   "actions": [
+    {
+     "job": "grind",
+     "method": "stroke",
+     "goal": 4,
+     "bin": "beans"
+    },
+    {
+     "job": "extract",
+     "method": "pour",
+     "goal": 40,
+     "bin": "beans"
+    },
+    {
+     "job": "foam",
+     "method": "stroke",
+     "goal": 4,
+     "bin": "dairy"
+    },
+    {
+     "job": "milk",
+     "method": "pour",
+     "goal": 100,
+     "bin": "dairy"
+    },
+    {
+     "job": "art",
+     "method": "draw",
+     "goal": 1,
+     "motif": "heart"
+    }
+   ],
+   "price": 35,
+   "color": "#b7692b"
+  },
+  "coco-coffee": {
+   "zone": "coffee",
+   "name": [
+    "Cà phê cốt dừa",
+    "Coconut coffee"
+   ],
+   "needs": [
+    "beans",
+    "coco",
+    "condensed",
+    "ice"
+   ],
+   "actions": [
+    {
+     "job": "grind",
+     "method": "stroke",
+     "goal": 4,
+     "bin": "beans"
+    },
+    {
+     "job": "extract",
+     "method": "pour",
+     "goal": 40,
+     "bin": "beans"
+    },
+    {
+     "job": "coconut",
+     "method": "pour",
+     "goal": 60,
+     "bin": "coco"
+    },
+    {
+     "job": "condense",
+     "method": "pour",
+     "goal": 20,
+     "bin": "condensed"
+    },
+    {
+     "job": "ice",
+     "method": "scoop",
+     "goal": 2,
+     "bin": "ice"
+    },
+    {
+     "job": "shake",
+     "method": "stroke",
+     "goal": 6
+    }
+   ],
+   "price": 41,
+   "color": "#875126"
+  },
+  "mocha": {
+   "zone": "coffee",
+   "name": [
+    "Mocha kem",
+    "Mocha cream"
+   ],
+   "needs": [
+    "beans",
+    "cocoa",
+    "dairy",
+    "cream"
+   ],
+   "actions": [
+    {
+     "job": "grind",
+     "method": "stroke",
+     "goal": 4,
+     "bin": "beans"
+    },
+    {
+     "job": "chocolate",
+     "method": "scoop",
+     "goal": 1,
+     "bin": "cocoa"
+    },
+    {
+     "job": "extract",
+     "method": "pour",
+     "goal": 40,
+     "bin": "beans"
+    },
+    {
+     "job": "stir",
+     "method": "stroke",
+     "goal": 4
+    },
+    {
+     "job": "milk",
+     "method": "pour",
+     "goal": 85,
+     "bin": "dairy"
+    },
+    {
+     "job": "cream",
+     "method": "pour",
+     "goal": 35,
+     "bin": "cream"
+    }
+   ],
+   "price": 40,
+   "color": "#6c311e"
+  },
+  "peach": {
+   "zone": "tea",
+   "name": [
+    "Trà đào",
+    "Peach tea"
+   ],
+   "needs": [
+    "leaves",
+    "peach",
+    "ice"
+   ],
+   "actions": [
+    {
+     "job": "fruit",
+     "method": "scoop",
+     "goal": 1,
+     "bin": "peach"
+    },
+    {
+     "job": "tea",
+     "method": "pour",
+     "goal": 120,
+     "bin": "leaves"
+    },
+    {
+     "job": "ice",
+     "method": "scoop",
+     "goal": 1,
+     "bin": "ice"
+    },
+    {
+     "job": "shake",
+     "method": "stroke",
+     "goal": 6
+    }
+   ],
+   "price": 24,
+   "color": "#f79827"
+  },
+  "lime-tea": {
+   "zone": "tea",
+   "name": [
+    "Trà chanh dây",
+    "Passion fruit tea"
+   ],
+   "needs": [
+    "leaves",
+    "passion",
+    "lime",
+    "ice"
+   ],
+   "actions": [
+    {
+     "job": "fruit",
+     "method": "scoop",
+     "goal": 1,
+     "bin": "passion"
+    },
+    {
+     "job": "fruit",
+     "method": "scoop",
+     "goal": 1,
+     "bin": "lime"
+    },
+    {
+     "job": "tea",
+     "method": "pour",
+     "goal": 100,
+     "bin": "leaves"
+    },
+    {
+     "job": "ice",
+     "method": "scoop",
+     "goal": 2,
+     "bin": "ice"
+    },
+    {
+     "job": "shake",
+     "method": "stroke",
+     "goal": 6
+    }
+   ],
+   "price": 31,
+   "color": "#eda624"
+  },
+  "berry-tea": {
+   "zone": "tea",
+   "name": [
+    "Trà dâu bạc hà",
+    "Strawberry mint tea"
+   ],
+   "needs": [
+    "leaves",
+    "berry",
+    "mint",
+    "ice"
+   ],
+   "actions": [
+    {
+     "job": "fruit",
+     "method": "scoop",
+     "goal": 1,
+     "bin": "berry"
+    },
+    {
+     "job": "mash",
+     "method": "stroke",
+     "goal": 4
+    },
+    {
+     "job": "tea",
+     "method": "pour",
+     "goal": 120,
+     "bin": "leaves"
+    },
+    {
+     "job": "ice",
+     "method": "scoop",
+     "goal": 2,
+     "bin": "ice"
+    },
+    {
+     "job": "shake",
+     "method": "stroke",
+     "goal": 6
+    },
+    {
+     "job": "garnish",
+     "method": "scoop",
+     "goal": 1,
+     "bin": "mint"
+    }
+   ],
+   "price": 33,
+   "color": "#d74739"
+  },
+  "boba": {
+   "zone": "tea",
+   "name": [
+    "Trà sữa trân châu",
+    "Boba milk tea"
+   ],
+   "needs": [
+    "leaves",
+    "dairy",
+    "sugar",
+    "ice",
+    "pearls"
+   ],
+   "actions": [
+    {
+     "job": "tea",
+     "method": "pour",
+     "goal": 90,
+     "bin": "leaves"
+    },
+    {
+     "job": "milk",
+     "method": "pour",
+     "goal": 75,
+     "bin": "dairy"
+    },
+    {
+     "job": "syrup",
+     "method": "pour",
+     "goal": 15,
+     "bin": "sugar"
+    },
+    {
+     "job": "ice",
+     "method": "scoop",
+     "goal": 2,
+     "bin": "ice"
+    },
+    {
+     "job": "shake",
+     "method": "stroke",
+     "goal": 6
+    },
+    {
+     "job": "pearls",
+     "method": "scoop",
+     "goal": 2,
+     "bin": "pearls"
+    }
+   ],
+   "price": 38,
+   "color": "#c18143"
+  },
+  "taro": {
+   "zone": "tea",
+   "name": [
+    "Trà sữa khoai môn",
+    "Taro milk tea"
+   ],
+   "needs": [
+    "leaves",
+    "taro",
+    "dairy",
+    "ice",
+    "pearls"
+   ],
+   "actions": [
+    {
+     "job": "fruit",
+     "method": "scoop",
+     "goal": 1,
+     "bin": "taro"
+    },
+    {
+     "job": "mash",
+     "method": "stroke",
+     "goal": 4
+    },
+    {
+     "job": "tea",
+     "method": "pour",
+     "goal": 80,
+     "bin": "leaves"
+    },
+    {
+     "job": "milk",
+     "method": "pour",
+     "goal": 90,
+     "bin": "dairy"
+    },
+    {
+     "job": "ice",
+     "method": "scoop",
+     "goal": 2,
+     "bin": "ice"
+    },
+    {
+     "job": "shake",
+     "method": "stroke",
+     "goal": 6
+    },
+    {
+     "job": "pearls",
+     "method": "scoop",
+     "goal": 2,
+     "bin": "pearls"
+    }
+   ],
+   "price": 42,
+   "color": "#b68bce"
+  },
+  "matcha": {
+   "zone": "matcha",
+   "name": [
+    "Matcha latte",
+    "Iced matcha latte"
+   ],
+   "needs": [
+    "powder",
+    "dairy",
+    "ice"
+   ],
+   "actions": [
+    {
+     "job": "whisk",
+     "method": "stroke",
+     "goal": 6,
+     "bin": "powder"
+    },
+    {
+     "job": "ice",
+     "method": "scoop",
+     "goal": 2,
+     "bin": "ice"
+    },
+    {
+     "job": "milk",
+     "method": "pour",
+     "goal": 110,
+     "bin": "dairy"
+    },
+    {
+     "job": "matcha",
+     "method": "pour",
+     "goal": 60,
+     "bin": "powder"
+    }
+   ],
+   "price": 34,
+   "color": "#72a435"
+  },
+  "pink-matcha": {
+   "zone": "matcha",
+   "name": [
+    "Matcha dâu",
+    "Strawberry matcha"
+   ],
+   "needs": [
+    "powder",
+    "berry",
+    "dairy",
+    "ice"
+   ],
+   "actions": [
+    {
+     "job": "fruit",
+     "method": "scoop",
+     "goal": 1,
+     "bin": "berry"
+    },
+    {
+     "job": "mash",
+     "method": "stroke",
+     "goal": 4
+    },
+    {
+     "job": "ice",
+     "method": "scoop",
+     "goal": 2,
+     "bin": "ice"
+    },
+    {
+     "job": "milk",
+     "method": "pour",
+     "goal": 85,
+     "bin": "dairy"
+    },
+    {
+     "job": "whisk",
+     "method": "stroke",
+     "goal": 6,
+     "bin": "powder"
+    },
+    {
+     "job": "matcha",
+     "method": "pour",
+     "goal": 60,
+     "bin": "powder"
+    }
+   ],
+   "price": 42,
+   "color": "#94ac46"
+  },
+  "coco-matcha": {
+   "zone": "matcha",
+   "name": [
+    "Matcha cốt dừa",
+    "Coconut matcha"
+   ],
+   "needs": [
+    "powder",
+    "coco",
+    "ice",
+    "cream"
+   ],
+   "actions": [
+    {
+     "job": "whisk",
+     "method": "stroke",
+     "goal": 6,
+     "bin": "powder"
+    },
+    {
+     "job": "coconut",
+     "method": "pour",
+     "goal": 60,
+     "bin": "coco"
+    },
+    {
+     "job": "ice",
+     "method": "scoop",
+     "goal": 2,
+     "bin": "ice"
+    },
+    {
+     "job": "matcha",
+     "method": "pour",
+     "goal": 60,
+     "bin": "powder"
+    },
+    {
+     "job": "cream",
+     "method": "pour",
+     "goal": 35,
+     "bin": "cream"
+    }
+   ],
+   "price": 41,
+   "color": "#678f35"
+  },
+  "warm-matcha": {
+   "zone": "matcha",
+   "name": [
+    "Matcha nóng",
+    "Hot matcha"
+   ],
+   "needs": [
+    "powder",
+    "dairy",
+    "honey"
+   ],
+   "actions": [
+    {
+     "job": "whisk",
+     "method": "stroke",
+     "goal": 6,
+     "bin": "powder"
+    },
+    {
+     "job": "honey",
+     "method": "pour",
+     "goal": 15,
+     "bin": "honey"
+    },
+    {
+     "job": "foam",
+     "method": "stroke",
+     "goal": 4,
+     "bin": "dairy"
+    },
+    {
+     "job": "milk",
+     "method": "pour",
+     "goal": 90,
+     "bin": "dairy"
+    },
+    {
+     "job": "art",
+     "method": "draw",
+     "goal": 1,
+     "motif": "flower"
+    }
+   ],
+   "price": 37,
+   "color": "#80a13b"
+  },
+  "mango-ice": {
+   "zone": "ice",
+   "name": [
+    "Xoài đá xay",
+    "Mango freeze"
+   ],
+   "needs": [
+    "mango",
+    "coco",
+    "ice"
+   ],
+   "actions": [
+    {
+     "job": "fruit",
+     "method": "scoop",
+     "goal": 1,
+     "bin": "mango"
+    },
+    {
+     "job": "coconut",
+     "method": "pour",
+     "goal": 60,
+     "bin": "coco"
+    },
+    {
+     "job": "ice",
+     "method": "scoop",
+     "goal": 2,
+     "bin": "ice"
+    },
+    {
+     "job": "blend",
+     "method": "pulse",
+     "goal": 2
+    },
+    {
+     "job": "garnish",
+     "method": "scoop",
+     "goal": 1,
+     "bin": "mango"
+    }
+   ],
+   "price": 34,
+   "color": "#ffb322"
+  },
+  "berry-ice": {
+   "zone": "ice",
+   "name": [
+    "Dâu đá xay",
+    "Strawberry freeze"
+   ],
+   "needs": [
+    "berry",
+    "dairy",
+    "ice",
+    "cream"
+   ],
+   "actions": [
+    {
+     "job": "fruit",
+     "method": "scoop",
+     "goal": 1,
+     "bin": "berry"
+    },
+    {
+     "job": "milk",
+     "method": "pour",
+     "goal": 85,
+     "bin": "dairy"
+    },
+    {
+     "job": "ice",
+     "method": "scoop",
+     "goal": 2,
+     "bin": "ice"
+    },
+    {
+     "job": "blend",
+     "method": "pulse",
+     "goal": 3
+    },
+    {
+     "job": "cream",
+     "method": "pour",
+     "goal": 35,
+     "bin": "cream"
+    }
+   ],
+   "price": 36,
+   "color": "#ea6d83"
+  },
+  "cocoa-ice": {
+   "zone": "ice",
+   "name": [
+    "Ca cao đá xay",
+    "Cocoa frappé"
+   ],
+   "needs": [
+    "cocoa",
+    "dairy",
+    "ice",
+    "cream"
+   ],
+   "actions": [
+    {
+     "job": "chocolate",
+     "method": "scoop",
+     "goal": 1,
+     "bin": "cocoa"
+    },
+    {
+     "job": "milk",
+     "method": "pour",
+     "goal": 90,
+     "bin": "dairy"
+    },
+    {
+     "job": "ice",
+     "method": "scoop",
+     "goal": 2,
+     "bin": "ice"
+    },
+    {
+     "job": "blend",
+     "method": "pulse",
+     "goal": 3
+    },
+    {
+     "job": "cream",
+     "method": "pour",
+     "goal": 35,
+     "bin": "cream"
+    }
+   ],
+   "price": 38,
+   "color": "#914326"
+  },
+  "banana-ice": {
+   "zone": "ice",
+   "name": [
+    "Chuối mật ong",
+    "Honey banana shake"
+   ],
+   "needs": [
+    "banana",
+    "honey",
+    "dairy",
+    "ice"
+   ],
+   "actions": [
+    {
+     "job": "fruit",
+     "method": "scoop",
+     "goal": 1,
+     "bin": "banana"
+    },
+    {
+     "job": "milk",
+     "method": "pour",
+     "goal": 90,
+     "bin": "dairy"
+    },
+    {
+     "job": "ice",
+     "method": "scoop",
+     "goal": 2,
+     "bin": "ice"
+    },
+    {
+     "job": "blend",
+     "method": "pulse",
+     "goal": 2
+    },
+    {
+     "job": "honey",
+     "method": "pour",
+     "goal": 15,
+     "bin": "honey"
+    }
+   ],
+   "price": 35,
+   "color": "#edc066"
+  },
+  "toast": {
+   "zone": "oven",
+   "name": [
+    "Bánh mì mật ong",
+    "Honey toast"
+   ],
+   "needs": [
+    "bread",
+    "butter",
+    "honey"
+   ],
+   "actions": [
+    {
+     "job": "butter",
+     "method": "stroke",
+     "goal": 3,
+     "bin": "butter"
+    },
+    {
+     "job": "bake",
+     "method": "oven",
+     "goal": 4000
+    },
+    {
+     "job": "honey",
+     "method": "pour",
+     "goal": 15,
+     "bin": "honey"
+    }
+   ],
+   "price": 23,
+   "color": "#eda33f"
+  },
+  "butter": {
+   "zone": "oven",
+   "name": [
+    "Bánh bơ",
+    "Butter cake"
+   ],
+   "needs": [
+    "flour",
+    "butter",
+    "egg",
+    "sugar"
+   ],
+   "actions": [
+    {
+     "job": "mix",
+     "method": "stroke",
+     "goal": 5,
+     "bin": "flour"
+    },
+    {
+     "job": "bake",
+     "method": "oven",
+     "goal": 5000
+    },
+    {
+     "job": "garnish",
+     "method": "scoop",
+     "goal": 1,
+     "bin": "butter"
+    }
+   ],
+   "price": 28,
+   "color": "#ffbd58"
+  },
+  "croissant": {
+   "zone": "oven",
+   "name": [
+    "Bánh sừng bò",
+    "Croissant"
+   ],
+   "needs": [
+    "flour",
+    "butter",
+    "dairy",
+    "egg"
+   ],
+   "actions": [
+    {
+     "job": "roll",
+     "method": "stroke",
+     "goal": 6,
+     "bin": "butter"
+    },
+    {
+     "job": "fold",
+     "method": "stroke",
+     "goal": 3
+    },
+    {
+     "job": "bake",
+     "method": "oven",
+     "goal": 7000
+    }
+   ],
+   "price": 36,
+   "color": "#bd662a"
+  },
+  "banana": {
+   "zone": "oven",
+   "name": [
+    "Bánh chuối",
+    "Banana cake"
+   ],
+   "needs": [
+    "flour",
+    "egg",
+    "banana",
+    "butter"
+   ],
+   "actions": [
+    {
+     "job": "fruit",
+     "method": "scoop",
+     "goal": 1,
+     "bin": "banana"
+    },
+    {
+     "job": "mash",
+     "method": "stroke",
+     "goal": 4
+    },
+    {
+     "job": "mix",
+     "method": "stroke",
+     "goal": 5,
+     "bin": "flour"
+    },
+    {
+     "job": "bake",
+     "method": "oven",
+     "goal": 6000
+    },
+    {
+     "job": "garnish",
+     "method": "scoop",
+     "goal": 1,
+     "bin": "banana"
+    }
+   ],
+   "price": 30,
+   "color": "#dda849"
+  },
+  "coconut": {
+   "zone": "oven",
+   "name": [
+    "Bánh dừa",
+    "Coconut cake"
+   ],
+   "needs": [
+    "flour",
+    "coco",
+    "egg",
+    "cream"
+   ],
+   "actions": [
+    {
+     "job": "coconut",
+     "method": "pour",
+     "goal": 60,
+     "bin": "coco"
+    },
+    {
+     "job": "mix",
+     "method": "stroke",
+     "goal": 5,
+     "bin": "flour"
+    },
+    {
+     "job": "bake",
+     "method": "oven",
+     "goal": 5000
+    },
+    {
+     "job": "cream",
+     "method": "pour",
+     "goal": 35,
+     "bin": "cream"
+    }
+   ],
+   "price": 33,
+   "color": "#fff2cb"
+  },
+  "berry": {
+   "zone": "oven",
+   "name": [
+    "Tart dâu",
+    "Strawberry tart"
+   ],
+   "needs": [
+    "flour",
+    "butter",
+    "cream",
+    "berry"
+   ],
+   "actions": [
+    {
+     "job": "roll",
+     "method": "stroke",
+     "goal": 4
+    },
+    {
+     "job": "bake",
+     "method": "oven",
+     "goal": 4000
+    },
+    {
+     "job": "cream",
+     "method": "pour",
+     "goal": 35,
+     "bin": "cream"
+    },
+    {
+     "job": "garnish",
+     "method": "scoop",
+     "goal": 3,
+     "bin": "berry"
+    }
+   ],
+   "price": 36,
+   "color": "#df4135"
+  },
+  "choux": {
+   "zone": "oven",
+   "name": [
+    "Su kem",
+    "Cream puff"
+   ],
+   "needs": [
+    "flour",
+    "egg",
+    "butter",
+    "dairy",
+    "cream"
+   ],
+   "actions": [
+    {
+     "job": "milk",
+     "method": "pour",
+     "goal": 65,
+     "bin": "dairy"
+    },
+    {
+     "job": "mix",
+     "method": "stroke",
+     "goal": 5,
+     "bin": "flour"
+    },
+    {
+     "job": "bake",
+     "method": "oven",
+     "goal": 6000
+    },
+    {
+     "job": "cream",
+     "method": "pour",
+     "goal": 35,
+     "bin": "cream"
+    }
+   ],
+   "price": 38,
+   "color": "#e4a955"
+  }
+ },
+ "bins": {
+  "beans": [
+   "Hạt cà phê",
+   "Beans"
+  ],
+  "dairy": [
+   "Sữa tươi",
+   "Milk"
+  ],
+  "condensed": [
+   "Sữa đặc",
+   "Condensed milk"
+  ],
+  "leaves": [
+   "Trà đen",
+   "Black tea"
+  ],
+  "powder": [
+   "Bột matcha",
+   "Matcha"
+  ],
+  "sugar": [
+   "Đường nâu",
+   "Brown sugar"
+  ],
+  "pearls": [
+   "Trân châu",
+   "Boba"
+  ],
+  "ice": [
+   "Đá viên",
+   "Ice"
+  ],
+  "honey": [
+   "Mật ong",
+   "Honey"
+  ],
+  "coco": [
+   "Cốt dừa",
+   "Coconut milk"
+  ],
+  "cocoa": [
+   "Ca cao",
+   "Cocoa"
+  ],
+  "cream": [
+   "Kem tươi",
+   "Cream"
+  ],
+  "peach": [
+   "Đào",
+   "Peach"
+  ],
+  "berry": [
+   "Dâu tây",
+   "Strawberries"
+  ],
+  "mango": [
+   "Xoài",
+   "Mango"
+  ],
+  "banana": [
+   "Chuối",
+   "Bananas"
+  ],
+  "passion": [
+   "Chanh dây",
+   "Passion fruit"
+  ],
+  "mint": [
+   "Bạc hà",
+   "Mint"
+  ],
+  "lime": [
+   "Chanh",
+   "Lime"
+  ],
+  "taro": [
+   "Khoai môn",
+   "Taro"
+  ],
+  "flour": [
+   "Bột mì",
+   "Flour"
+  ],
+  "butter": [
+   "Bơ lạt",
+   "Butter"
+  ],
+  "egg": [
+   "Trứng",
+   "Eggs"
+  ],
+  "bread": [
+   "Bánh mì",
+   "Bread"
+  ]
+ },
+ "steps": {
+  "grind": [
+   "Xay hạt",
+   "Grind beans"
+  ],
+  "extract": [
+   "Chiết cà phê",
+   "Pull espresso"
+  ],
+  "tea": [
+   "Rót trà",
+   "Pour tea"
+  ],
+  "milk": [
+   "Rót sữa",
+   "Pour milk"
+  ],
+  "condense": [
+   "Thêm sữa đặc",
+   "Add condensed milk"
+  ],
+  "coconut": [
+   "Rót cốt dừa",
+   "Pour coconut milk"
+  ],
+  "matcha": [
+   "Rót matcha",
+   "Pour matcha"
+  ],
+  "honey": [
+   "Rưới mật ong",
+   "Drizzle honey"
+  ],
+  "syrup": [
+   "Thêm đường",
+   "Add syrup"
+  ],
+  "fruit": [
+   "Cho trái cây vào",
+   "Add fruit"
+  ],
+  "pearls": [
+   "Múc trân châu",
+   "Scoop boba"
+  ],
+  "ice": [
+   "Thêm đá",
+   "Add ice"
+  ],
+  "chocolate": [
+   "Thêm ca cao",
+   "Add cocoa"
+  ],
+  "shake": [
+   "Lắc bình",
+   "Shake"
+  ],
+  "whisk": [
+   "Đánh matcha",
+   "Whisk matcha"
+  ],
+  "mix": [
+   "Trộn bột",
+   "Mix batter"
+  ],
+  "roll": [
+   "Cán bột",
+   "Roll dough"
+  ],
+  "blend": [
+   "Xay nhuyễn",
+   "Blend smooth"
+  ],
+  "bake": [
+   "Canh lò",
+   "Time the bake"
+  ],
+  "art": [
+   "Vẽ bọt sữa",
+   "Latte art"
+  ],
+  "cream": [
+   "Bơm kem",
+   "Pipe cream"
+  ],
+  "mash": [
+   "Dầm nhuyễn",
+   "Mash"
+  ],
+  "foam": [
+   "Đánh sữa",
+   "Froth milk"
+  ],
+  "garnish": [
+   "Trang trí",
+   "Garnish"
+  ],
+  "butter": [
+   "Phết bơ",
+   "Spread butter"
+  ],
+  "fold": [
+   "Cuộn bánh",
+   "Shape pastry"
+  ],
+  "stir": [
+   "Khuấy đều",
+   "Stir"
+  ]
+ },
+ "zones": [
+  "coffee",
+  "tea",
+  "matcha",
+  "ice",
+  "oven"
+ ],
+ "zoneNames": {
+  "coffee": [
+   "Cà phê",
+   "Coffee"
+  ],
+  "tea": [
+   "Trà",
+   "Tea"
+  ],
+  "matcha": [
+   "Matcha",
+   "Matcha"
+  ],
+  "ice": [
+   "Đá xay",
+   "Blends"
+  ],
+  "oven": [
+   "Lò bánh",
+   "Bakery"
+  ]
+ },
+ "workers": [
+  "muc",
+  "sua",
+  "cam",
+  "bo"
+ ],
+ "specialty": {
+  "coffee": "muc",
+  "tea": "sua",
+  "matcha": "sua",
+  "ice": "cam",
+  "oven": "bo"
+ },
+ "shelves": {
+  "coffee": [
+   "beans",
+   "cocoa",
+   "powder",
+   "dairy",
+   "condensed",
+   "coco",
+   "honey",
+   "sugar",
+   "cream",
+   "pearls",
+   "ice",
+   "mint"
+  ],
+  "tea": [
+   "powder",
+   "leaves",
+   "peach",
+   "berry",
+   "passion",
+   "lime",
+   "dairy",
+   "taro",
+   "pearls",
+   "ice",
+   "sugar",
+   "mint"
+  ],
+  "matcha": [
+   "leaves",
+   "powder",
+   "cocoa",
+   "berry",
+   "mango",
+   "banana",
+   "cream",
+   "dairy",
+   "coco",
+   "ice",
+   "honey",
+   "sugar"
+  ],
+  "ice": [
+   "cocoa",
+   "mango",
+   "berry",
+   "peach",
+   "banana",
+   "taro",
+   "ice",
+   "cream",
+   "dairy",
+   "coco",
+   "honey",
+   "sugar"
+  ],
+  "oven": [
+   "flour",
+   "butter",
+   "bread",
+   "cocoa",
+   "sugar",
+   "egg",
+   "cream",
+   "coco",
+   "banana",
+   "berry",
+   "honey",
+   "dairy"
+  ]
+ },
+ "dishes": [
+  "black",
+  "milk",
+  "heart-latte",
+  "coco-coffee",
+  "mocha",
+  "peach",
+  "lime-tea",
+  "berry-tea",
+  "boba",
+  "taro",
+  "matcha",
+  "pink-matcha",
+  "coco-matcha",
+  "warm-matcha",
+  "mango-ice",
+  "berry-ice",
+  "cocoa-ice",
+  "banana-ice",
+  "toast",
+  "butter",
+  "croissant",
+  "banana",
+  "coconut",
+  "berry",
+  "choux"
+ ],
+ "talents": {
+  "muc": [
+   "Cà phê",
+   "Coffee"
+  ],
+  "sua": [
+   "Trà & matcha",
+   "Tea & matcha"
+  ],
+  "cam": [
+   "Đá xay",
+   "Blends"
+  ],
+  "bo": [
+   "Lò bánh",
+   "Bakery"
+  ]
+ },
+ "patterns": [
+  "heart",
+  "leaf",
+  "paw",
+  "tulip",
+  "flower",
+  "cat"
+ ],
+ "guides": {
+  "heart": [
+   [
+    [
+     0,
+     -29
+    ],
+    [
+     0,
+     -29
+    ],
+    [
+     0,
+     -30
+    ],
+    [
+     0,
+     -32
+    ],
+    [
+     1,
+     -34
+    ],
+    [
+     2,
+     -37
+    ],
+    [
+     3,
+     -40
+    ],
+    [
+     5,
+     -43
+    ],
+    [
+     8,
+     -46
+    ],
+    [
+     11,
+     -49
+    ],
+    [
+     14,
+     -52
+    ],
+    [
+     18,
+     -54
+    ],
+    [
+     22,
+     -56
+    ],
+    [
+     27,
+     -58
+    ],
+    [
+     32,
+     -58
+    ],
+    [
+     37,
+     -58
+    ],
+    [
+     42,
+     -58
+    ],
+    [
+     47,
+     -56
+    ],
+    [
+     51,
+     -54
+    ],
+    [
+     56,
+     -51
+    ],
+    [
+     59,
+     -47
+    ],
+    [
+     63,
+     -43
+    ],
+    [
+     66,
+     -39
+    ],
+    [
+     67,
+     -34
+    ],
+    [
+     69,
+     -29
+    ],
+    [
+     69,
+     -24
+    ],
+    [
+     69,
+     -19
+    ],
+    [
+     67,
+     -14
+    ],
+    [
+     66,
+     -9
+    ],
+    [
+     63,
+     -4
+    ],
+    [
+     59,
+     1
+    ],
+    [
+     56,
+     6
+    ],
+    [
+     51,
+     11
+    ],
+    [
+     47,
+     15
+    ],
+    [
+     42,
+     20
+    ],
+    [
+     37,
+     24
+    ],
+    [
+     32,
+     28
+    ],
+    [
+     27,
+     32
+    ],
+    [
+     22,
+     37
+    ],
+    [
+     18,
+     40
+    ],
+    [
+     14,
+     44
+    ],
+    [
+     11,
+     48
+    ],
+    [
+     8,
+     51
+    ],
+    [
+     5,
+     55
+    ],
+    [
+     3,
+     58
+    ],
+    [
+     2,
+     60
+    ],
+    [
+     1,
+     62
+    ],
+    [
+     0,
+     64
+    ],
+    [
+     0,
+     65
+    ],
+    [
+     0,
+     66
+    ],
+    [
+     0,
+     66
+    ],
+    [
+     0,
+     66
+    ],
+    [
+     0,
+     65
+    ],
+    [
+     0,
+     64
+    ],
+    [
+     -1,
+     62
+    ],
+    [
+     -2,
+     60
+    ],
+    [
+     -3,
+     58
+    ],
+    [
+     -5,
+     55
+    ],
+    [
+     -8,
+     51
+    ],
+    [
+     -11,
+     48
+    ],
+    [
+     -14,
+     44
+    ],
+    [
+     -18,
+     40
+    ],
+    [
+     -22,
+     37
+    ],
+    [
+     -27,
+     32
+    ],
+    [
+     -32,
+     28
+    ],
+    [
+     -37,
+     24
+    ],
+    [
+     -42,
+     20
+    ],
+    [
+     -47,
+     15
+    ],
+    [
+     -51,
+     11
+    ],
+    [
+     -56,
+     6
+    ],
+    [
+     -59,
+     1
+    ],
+    [
+     -63,
+     -4
+    ],
+    [
+     -66,
+     -9
+    ],
+    [
+     -67,
+     -14
+    ],
+    [
+     -69,
+     -19
+    ],
+    [
+     -69,
+     -24
+    ],
+    [
+     -69,
+     -29
+    ],
+    [
+     -67,
+     -34
+    ],
+    [
+     -66,
+     -39
+    ],
+    [
+     -63,
+     -43
+    ],
+    [
+     -59,
+     -47
+    ],
+    [
+     -56,
+     -51
+    ],
+    [
+     -51,
+     -54
+    ],
+    [
+     -47,
+     -56
+    ],
+    [
+     -42,
+     -58
+    ],
+    [
+     -37,
+     -58
+    ],
+    [
+     -32,
+     -58
+    ],
+    [
+     -27,
+     -58
+    ],
+    [
+     -22,
+     -56
+    ],
+    [
+     -18,
+     -54
+    ],
+    [
+     -14,
+     -52
+    ],
+    [
+     -11,
+     -49
+    ],
+    [
+     -8,
+     -46
+    ],
+    [
+     -5,
+     -43
+    ],
+    [
+     -3,
+     -40
+    ],
+    [
+     -2,
+     -37
+    ],
+    [
+     -1,
+     -34
+    ],
+    [
+     0,
+     -32
+    ],
+    [
+     0,
+     -30
+    ],
+    [
+     0,
+     -29
+    ],
+    [
+     0,
+     -29
+    ]
+   ]
+  ],
+  "leaf": [
+   [
+    [
+     0,
+     58
+    ],
+    [
+     14,
+     55
+    ],
+    [
+     28,
+     52
+    ],
+    [
+     39,
+     50
+    ],
+    [
+     49,
+     47
+    ],
+    [
+     55,
+     46
+    ],
+    [
+     59,
+     44
+    ],
+    [
+     59,
+     43
+    ],
+    [
+     56,
+     43
+    ],
+    [
+     50,
+     43
+    ],
+    [
+     42,
+     43
+    ],
+    [
+     31,
+     44
+    ],
+    [
+     19,
+     45
+    ],
+    [
+     5,
+     46
+    ],
+    [
+     -8,
+     45
+    ],
+    [
+     -21,
+     42
+    ],
+    [
+     -32,
+     39
+    ],
+    [
+     -42,
+     37
+    ],
+    [
+     -49,
+     35
+    ],
+    [
+     -53,
+     33
+    ],
+    [
+     -55,
+     32
+    ],
+    [
+     -53,
+     32
+    ],
+    [
+     -49,
+     31
+    ],
+    [
+     -42,
+     32
+    ],
+    [
+     -33,
+     32
+    ],
+    [
+     -22,
+     33
+    ],
+    [
+     -10,
+     35
+    ],
+    [
+     2,
+     35
+    ],
+    [
+     14,
+     32
+    ],
+    [
+     25,
+     29
+    ],
+    [
+     35,
+     27
+    ],
+    [
+     42,
+     25
+    ],
+    [
+     47,
+     23
+    ],
+    [
+     50,
+     21
+    ],
+    [
+     49,
+     21
+    ],
+    [
+     46,
+     20
+    ],
+    [
+     41,
+     20
+    ],
+    [
+     33,
+     21
+    ],
+    [
+     24,
+     22
+    ],
+    [
+     13,
+     23
+    ],
+    [
+     2,
+     24
+    ],
+    [
+     -9,
+     22
+    ],
+    [
+     -19,
+     19
+    ],
+    [
+     -28,
+     17
+    ],
+    [
+     -36,
+     14
+    ],
+    [
+     -41,
+     12
+    ],
+    [
+     -45,
+     11
+    ],
+    [
+     -45,
+     10
+    ],
+    [
+     -43,
+     9
+    ],
+    [
+     -39,
+     9
+    ],
+    [
+     -33,
+     9
+    ],
+    [
+     -25,
+     10
+    ],
+    [
+     -16,
+     11
+    ],
+    [
+     -6,
+     12
+    ],
+    [
+     4,
+     12
+    ],
+    [
+     14,
+     9
+    ],
+    [
+     22,
+     6
+    ],
+    [
+     30,
+     4
+    ],
+    [
+     35,
+     2
+    ],
+    [
+     39,
+     0
+    ],
+    [
+     40,
+     -1
+    ],
+    [
+     40,
+     -2
+    ],
+    [
+     37,
+     -2
+    ],
+    [
+     32,
+     -2
+    ],
+    [
+     25,
+     -1
+    ],
+    [
+     17,
+     0
+    ],
+    [
+     9,
+     1
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     -9,
+     -1
+    ],
+    [
+     -17,
+     -4
+    ],
+    [
+     -24,
+     -6
+    ],
+    [
+     -29,
+     -9
+    ],
+    [
+     -33,
+     -10
+    ],
+    [
+     -35,
+     -12
+    ],
+    [
+     -35,
+     -13
+    ],
+    [
+     -34,
+     -13
+    ],
+    [
+     -30,
+     -13
+    ],
+    [
+     -25,
+     -13
+    ],
+    [
+     -18,
+     -12
+    ],
+    [
+     -11,
+     -11
+    ],
+    [
+     -3,
+     -10
+    ],
+    [
+     5,
+     -11
+    ],
+    [
+     12,
+     -14
+    ],
+    [
+     18,
+     -17
+    ],
+    [
+     24,
+     -19
+    ],
+    [
+     28,
+     -21
+    ],
+    [
+     30,
+     -23
+    ],
+    [
+     31,
+     -24
+    ],
+    [
+     30,
+     -24
+    ],
+    [
+     27,
+     -25
+    ],
+    [
+     23,
+     -24
+    ],
+    [
+     18,
+     -24
+    ],
+    [
+     12,
+     -23
+    ],
+    [
+     5,
+     -21
+    ],
+    [
+     -1,
+     -21
+    ],
+    [
+     -8,
+     -24
+    ],
+    [
+     -14,
+     -27
+    ],
+    [
+     -19,
+     -29
+    ],
+    [
+     -22,
+     -31
+    ],
+    [
+     -25,
+     -33
+    ],
+    [
+     -26,
+     -35
+    ],
+    [
+     -26,
+     -35
+    ],
+    [
+     -24,
+     -36
+    ],
+    [
+     -21,
+     -36
+    ],
+    [
+     -17,
+     -35
+    ],
+    [
+     -12,
+     -34
+    ],
+    [
+     -7,
+     -33
+    ],
+    [
+     -1,
+     -32
+    ],
+    [
+     4,
+     -34
+    ],
+    [
+     9,
+     -37
+    ],
+    [
+     14,
+     -39
+    ],
+    [
+     17,
+     -42
+    ],
+    [
+     20,
+     -44
+    ],
+    [
+     21,
+     -45
+    ],
+    [
+     21,
+     -46
+    ],
+    [
+     20,
+     -47
+    ],
+    [
+     18,
+     -47
+    ],
+    [
+     15,
+     -47
+    ],
+    [
+     11,
+     -46
+    ],
+    [
+     7,
+     -45
+    ],
+    [
+     3,
+     -44
+    ],
+    [
+     -2,
+     -44
+    ],
+    [
+     -6,
+     -47
+    ],
+    [
+     -10,
+     -50
+    ],
+    [
+     -13,
+     -52
+    ],
+    [
+     -15,
+     -54
+    ],
+    [
+     -16,
+     -56
+    ],
+    [
+     -16,
+     -57
+    ],
+    [
+     -16,
+     -58
+    ],
+    [
+     -15,
+     -58
+    ],
+    [
+     -12,
+     -58
+    ],
+    [
+     -10,
+     -57
+    ],
+    [
+     -7,
+     -56
+    ],
+    [
+     -3,
+     -55
+    ],
+    [
+     0,
+     -54
+    ]
+   ],
+   [
+    [
+     0,
+     -60
+    ],
+    [
+     0,
+     -56
+    ],
+    [
+     0,
+     -52
+    ],
+    [
+     0,
+     -48
+    ],
+    [
+     0,
+     -44
+    ],
+    [
+     0,
+     -39
+    ],
+    [
+     0,
+     -35
+    ],
+    [
+     0,
+     -31
+    ],
+    [
+     0,
+     -27
+    ],
+    [
+     0,
+     -23
+    ],
+    [
+     0,
+     -19
+    ],
+    [
+     0,
+     -15
+    ],
+    [
+     0,
+     -11
+    ],
+    [
+     0,
+     -6
+    ],
+    [
+     0,
+     -2
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     6
+    ],
+    [
+     0,
+     10
+    ],
+    [
+     0,
+     14
+    ],
+    [
+     0,
+     18
+    ],
+    [
+     0,
+     22
+    ],
+    [
+     0,
+     27
+    ],
+    [
+     0,
+     31
+    ],
+    [
+     0,
+     35
+    ],
+    [
+     0,
+     39
+    ],
+    [
+     0,
+     43
+    ],
+    [
+     0,
+     47
+    ],
+    [
+     0,
+     51
+    ],
+    [
+     0,
+     55
+    ],
+    [
+     0,
+     60
+    ],
+    [
+     0,
+     64
+    ],
+    [
+     0,
+     68
+    ],
+    [
+     0,
+     72
+    ],
+    [
+     0,
+     76
+    ]
+   ]
+  ],
+  "paw": [
+   [
+    [
+     0,
+     17
+    ],
+    [
+     0,
+     17
+    ],
+    [
+     0,
+     17
+    ],
+    [
+     0,
+     16
+    ],
+    [
+     1,
+     14
+    ],
+    [
+     1,
+     13
+    ],
+    [
+     2,
+     11
+    ],
+    [
+     3,
+     10
+    ],
+    [
+     4,
+     8
+    ],
+    [
+     6,
+     6
+    ],
+    [
+     8,
+     5
+    ],
+    [
+     10,
+     3
+    ],
+    [
+     12,
+     2
+    ],
+    [
+     15,
+     1
+    ],
+    [
+     17,
+     1
+    ],
+    [
+     20,
+     1
+    ],
+    [
+     23,
+     1
+    ],
+    [
+     25,
+     2
+    ],
+    [
+     28,
+     4
+    ],
+    [
+     30,
+     5
+    ],
+    [
+     32,
+     7
+    ],
+    [
+     34,
+     9
+    ],
+    [
+     36,
+     12
+    ],
+    [
+     37,
+     14
+    ],
+    [
+     37,
+     17
+    ],
+    [
+     38,
+     20
+    ],
+    [
+     37,
+     22
+    ],
+    [
+     37,
+     25
+    ],
+    [
+     36,
+     28
+    ],
+    [
+     34,
+     31
+    ],
+    [
+     32,
+     33
+    ],
+    [
+     30,
+     36
+    ],
+    [
+     28,
+     39
+    ],
+    [
+     25,
+     41
+    ],
+    [
+     23,
+     44
+    ],
+    [
+     20,
+     46
+    ],
+    [
+     17,
+     48
+    ],
+    [
+     15,
+     50
+    ],
+    [
+     12,
+     53
+    ],
+    [
+     10,
+     55
+    ],
+    [
+     8,
+     57
+    ],
+    [
+     6,
+     59
+    ],
+    [
+     4,
+     61
+    ],
+    [
+     3,
+     63
+    ],
+    [
+     2,
+     64
+    ],
+    [
+     1,
+     66
+    ],
+    [
+     1,
+     67
+    ],
+    [
+     0,
+     68
+    ],
+    [
+     0,
+     68
+    ],
+    [
+     0,
+     69
+    ],
+    [
+     0,
+     69
+    ],
+    [
+     0,
+     69
+    ],
+    [
+     0,
+     68
+    ],
+    [
+     0,
+     68
+    ],
+    [
+     -1,
+     67
+    ],
+    [
+     -1,
+     66
+    ],
+    [
+     -2,
+     64
+    ],
+    [
+     -3,
+     63
+    ],
+    [
+     -4,
+     61
+    ],
+    [
+     -6,
+     59
+    ],
+    [
+     -8,
+     57
+    ],
+    [
+     -10,
+     55
+    ],
+    [
+     -12,
+     53
+    ],
+    [
+     -15,
+     50
+    ],
+    [
+     -17,
+     48
+    ],
+    [
+     -20,
+     46
+    ],
+    [
+     -23,
+     44
+    ],
+    [
+     -25,
+     41
+    ],
+    [
+     -28,
+     39
+    ],
+    [
+     -30,
+     36
+    ],
+    [
+     -32,
+     33
+    ],
+    [
+     -34,
+     31
+    ],
+    [
+     -36,
+     28
+    ],
+    [
+     -37,
+     25
+    ],
+    [
+     -37,
+     22
+    ],
+    [
+     -38,
+     20
+    ],
+    [
+     -37,
+     17
+    ],
+    [
+     -37,
+     14
+    ],
+    [
+     -36,
+     12
+    ],
+    [
+     -34,
+     9
+    ],
+    [
+     -32,
+     7
+    ],
+    [
+     -30,
+     5
+    ],
+    [
+     -28,
+     4
+    ],
+    [
+     -25,
+     2
+    ],
+    [
+     -23,
+     1
+    ],
+    [
+     -20,
+     1
+    ],
+    [
+     -17,
+     1
+    ],
+    [
+     -15,
+     1
+    ],
+    [
+     -12,
+     2
+    ],
+    [
+     -10,
+     3
+    ],
+    [
+     -8,
+     5
+    ],
+    [
+     -6,
+     6
+    ],
+    [
+     -4,
+     8
+    ],
+    [
+     -3,
+     10
+    ],
+    [
+     -2,
+     11
+    ],
+    [
+     -1,
+     13
+    ],
+    [
+     -1,
+     14
+    ],
+    [
+     0,
+     16
+    ],
+    [
+     0,
+     17
+    ],
+    [
+     0,
+     17
+    ],
+    [
+     0,
+     17
+    ]
+   ],
+   [
+    [
+     -45,
+     -13
+    ],
+    [
+     -45,
+     -11
+    ],
+    [
+     -46,
+     -9
+    ],
+    [
+     -46,
+     -8
+    ],
+    [
+     -47,
+     -6
+    ],
+    [
+     -49,
+     -5
+    ],
+    [
+     -50,
+     -4
+    ],
+    [
+     -52,
+     -3
+    ],
+    [
+     -53,
+     -2
+    ],
+    [
+     -55,
+     -2
+    ],
+    [
+     -57,
+     -2
+    ],
+    [
+     -59,
+     -2
+    ],
+    [
+     -60,
+     -3
+    ],
+    [
+     -62,
+     -4
+    ],
+    [
+     -63,
+     -5
+    ],
+    [
+     -65,
+     -6
+    ],
+    [
+     -66,
+     -8
+    ],
+    [
+     -66,
+     -9
+    ],
+    [
+     -67,
+     -11
+    ],
+    [
+     -67,
+     -13
+    ],
+    [
+     -67,
+     -15
+    ],
+    [
+     -66,
+     -17
+    ],
+    [
+     -66,
+     -18
+    ],
+    [
+     -65,
+     -20
+    ],
+    [
+     -63,
+     -21
+    ],
+    [
+     -62,
+     -22
+    ],
+    [
+     -60,
+     -23
+    ],
+    [
+     -59,
+     -24
+    ],
+    [
+     -57,
+     -24
+    ],
+    [
+     -55,
+     -24
+    ],
+    [
+     -53,
+     -24
+    ],
+    [
+     -52,
+     -23
+    ],
+    [
+     -50,
+     -22
+    ],
+    [
+     -49,
+     -21
+    ],
+    [
+     -47,
+     -20
+    ],
+    [
+     -46,
+     -18
+    ],
+    [
+     -46,
+     -17
+    ],
+    [
+     -45,
+     -15
+    ],
+    [
+     -45,
+     -13
+    ]
+   ],
+   [
+    [
+     -9,
+     -46
+    ],
+    [
+     -9,
+     -44
+    ],
+    [
+     -10,
+     -42
+    ],
+    [
+     -11,
+     -40
+    ],
+    [
+     -12,
+     -38
+    ],
+    [
+     -13,
+     -36
+    ],
+    [
+     -15,
+     -35
+    ],
+    [
+     -17,
+     -34
+    ],
+    [
+     -19,
+     -33
+    ],
+    [
+     -21,
+     -33
+    ],
+    [
+     -23,
+     -33
+    ],
+    [
+     -25,
+     -33
+    ],
+    [
+     -27,
+     -34
+    ],
+    [
+     -29,
+     -35
+    ],
+    [
+     -31,
+     -36
+    ],
+    [
+     -32,
+     -38
+    ],
+    [
+     -33,
+     -40
+    ],
+    [
+     -34,
+     -42
+    ],
+    [
+     -35,
+     -44
+    ],
+    [
+     -35,
+     -46
+    ],
+    [
+     -35,
+     -48
+    ],
+    [
+     -34,
+     -50
+    ],
+    [
+     -33,
+     -52
+    ],
+    [
+     -32,
+     -54
+    ],
+    [
+     -31,
+     -56
+    ],
+    [
+     -29,
+     -57
+    ],
+    [
+     -27,
+     -58
+    ],
+    [
+     -25,
+     -59
+    ],
+    [
+     -23,
+     -59
+    ],
+    [
+     -21,
+     -59
+    ],
+    [
+     -19,
+     -59
+    ],
+    [
+     -17,
+     -58
+    ],
+    [
+     -15,
+     -57
+    ],
+    [
+     -13,
+     -56
+    ],
+    [
+     -12,
+     -54
+    ],
+    [
+     -11,
+     -52
+    ],
+    [
+     -10,
+     -50
+    ],
+    [
+     -9,
+     -48
+    ],
+    [
+     -9,
+     -46
+    ]
+   ],
+   [
+    [
+     35,
+     -46
+    ],
+    [
+     35,
+     -44
+    ],
+    [
+     34,
+     -42
+    ],
+    [
+     33,
+     -40
+    ],
+    [
+     32,
+     -38
+    ],
+    [
+     31,
+     -36
+    ],
+    [
+     29,
+     -35
+    ],
+    [
+     27,
+     -34
+    ],
+    [
+     25,
+     -33
+    ],
+    [
+     23,
+     -33
+    ],
+    [
+     21,
+     -33
+    ],
+    [
+     19,
+     -33
+    ],
+    [
+     17,
+     -34
+    ],
+    [
+     15,
+     -35
+    ],
+    [
+     13,
+     -36
+    ],
+    [
+     12,
+     -38
+    ],
+    [
+     11,
+     -40
+    ],
+    [
+     10,
+     -42
+    ],
+    [
+     9,
+     -44
+    ],
+    [
+     9,
+     -46
+    ],
+    [
+     9,
+     -48
+    ],
+    [
+     10,
+     -50
+    ],
+    [
+     11,
+     -52
+    ],
+    [
+     12,
+     -54
+    ],
+    [
+     13,
+     -56
+    ],
+    [
+     15,
+     -57
+    ],
+    [
+     17,
+     -58
+    ],
+    [
+     19,
+     -59
+    ],
+    [
+     21,
+     -59
+    ],
+    [
+     23,
+     -59
+    ],
+    [
+     25,
+     -59
+    ],
+    [
+     27,
+     -58
+    ],
+    [
+     29,
+     -57
+    ],
+    [
+     31,
+     -56
+    ],
+    [
+     32,
+     -54
+    ],
+    [
+     33,
+     -52
+    ],
+    [
+     34,
+     -50
+    ],
+    [
+     35,
+     -48
+    ],
+    [
+     35,
+     -46
+    ]
+   ],
+   [
+    [
+     67,
+     -13
+    ],
+    [
+     67,
+     -11
+    ],
+    [
+     66,
+     -9
+    ],
+    [
+     66,
+     -8
+    ],
+    [
+     65,
+     -6
+    ],
+    [
+     63,
+     -5
+    ],
+    [
+     62,
+     -4
+    ],
+    [
+     60,
+     -3
+    ],
+    [
+     59,
+     -2
+    ],
+    [
+     57,
+     -2
+    ],
+    [
+     55,
+     -2
+    ],
+    [
+     53,
+     -2
+    ],
+    [
+     52,
+     -3
+    ],
+    [
+     50,
+     -4
+    ],
+    [
+     49,
+     -5
+    ],
+    [
+     47,
+     -6
+    ],
+    [
+     46,
+     -8
+    ],
+    [
+     46,
+     -9
+    ],
+    [
+     45,
+     -11
+    ],
+    [
+     45,
+     -13
+    ],
+    [
+     45,
+     -15
+    ],
+    [
+     46,
+     -17
+    ],
+    [
+     46,
+     -18
+    ],
+    [
+     47,
+     -20
+    ],
+    [
+     49,
+     -21
+    ],
+    [
+     50,
+     -22
+    ],
+    [
+     52,
+     -23
+    ],
+    [
+     53,
+     -24
+    ],
+    [
+     55,
+     -24
+    ],
+    [
+     57,
+     -24
+    ],
+    [
+     59,
+     -24
+    ],
+    [
+     60,
+     -23
+    ],
+    [
+     62,
+     -22
+    ],
+    [
+     63,
+     -21
+    ],
+    [
+     65,
+     -20
+    ],
+    [
+     66,
+     -18
+    ],
+    [
+     66,
+     -17
+    ],
+    [
+     67,
+     -15
+    ],
+    [
+     67,
+     -13
+    ]
+   ]
+  ],
+  "tulip": [
+   [
+    [
+     0,
+     -42
+    ],
+    [
+     0,
+     -42
+    ],
+    [
+     0,
+     -43
+    ],
+    [
+     0,
+     -44
+    ],
+    [
+     0,
+     -45
+    ],
+    [
+     1,
+     -46
+    ],
+    [
+     1,
+     -47
+    ],
+    [
+     2,
+     -48
+    ],
+    [
+     3,
+     -50
+    ],
+    [
+     5,
+     -51
+    ],
+    [
+     6,
+     -52
+    ],
+    [
+     8,
+     -53
+    ],
+    [
+     9,
+     -54
+    ],
+    [
+     11,
+     -55
+    ],
+    [
+     14,
+     -55
+    ],
+    [
+     16,
+     -55
+    ],
+    [
+     18,
+     -55
+    ],
+    [
+     20,
+     -54
+    ],
+    [
+     22,
+     -53
+    ],
+    [
+     24,
+     -52
+    ],
+    [
+     25,
+     -50
+    ],
+    [
+     27,
+     -49
+    ],
+    [
+     28,
+     -47
+    ],
+    [
+     29,
+     -45
+    ],
+    [
+     29,
+     -43
+    ],
+    [
+     30,
+     -40
+    ],
+    [
+     29,
+     -38
+    ],
+    [
+     29,
+     -36
+    ],
+    [
+     28,
+     -34
+    ],
+    [
+     27,
+     -32
+    ],
+    [
+     25,
+     -29
+    ],
+    [
+     24,
+     -27
+    ],
+    [
+     22,
+     -25
+    ],
+    [
+     20,
+     -23
+    ],
+    [
+     18,
+     -22
+    ],
+    [
+     16,
+     -20
+    ],
+    [
+     14,
+     -18
+    ],
+    [
+     11,
+     -16
+    ],
+    [
+     9,
+     -14
+    ],
+    [
+     8,
+     -13
+    ],
+    [
+     6,
+     -11
+    ],
+    [
+     5,
+     -9
+    ],
+    [
+     3,
+     -8
+    ],
+    [
+     2,
+     -7
+    ],
+    [
+     1,
+     -5
+    ],
+    [
+     1,
+     -4
+    ],
+    [
+     0,
+     -3
+    ],
+    [
+     0,
+     -3
+    ],
+    [
+     0,
+     -2
+    ],
+    [
+     0,
+     -2
+    ],
+    [
+     0,
+     -2
+    ],
+    [
+     0,
+     -2
+    ],
+    [
+     0,
+     -2
+    ],
+    [
+     0,
+     -3
+    ],
+    [
+     0,
+     -3
+    ],
+    [
+     -1,
+     -4
+    ],
+    [
+     -1,
+     -5
+    ],
+    [
+     -2,
+     -7
+    ],
+    [
+     -3,
+     -8
+    ],
+    [
+     -5,
+     -9
+    ],
+    [
+     -6,
+     -11
+    ],
+    [
+     -8,
+     -13
+    ],
+    [
+     -9,
+     -14
+    ],
+    [
+     -11,
+     -16
+    ],
+    [
+     -14,
+     -18
+    ],
+    [
+     -16,
+     -20
+    ],
+    [
+     -18,
+     -22
+    ],
+    [
+     -20,
+     -23
+    ],
+    [
+     -22,
+     -25
+    ],
+    [
+     -24,
+     -27
+    ],
+    [
+     -25,
+     -29
+    ],
+    [
+     -27,
+     -32
+    ],
+    [
+     -28,
+     -34
+    ],
+    [
+     -29,
+     -36
+    ],
+    [
+     -29,
+     -38
+    ],
+    [
+     -30,
+     -40
+    ],
+    [
+     -29,
+     -43
+    ],
+    [
+     -29,
+     -45
+    ],
+    [
+     -28,
+     -47
+    ],
+    [
+     -27,
+     -49
+    ],
+    [
+     -25,
+     -50
+    ],
+    [
+     -24,
+     -52
+    ],
+    [
+     -22,
+     -53
+    ],
+    [
+     -20,
+     -54
+    ],
+    [
+     -18,
+     -55
+    ],
+    [
+     -16,
+     -55
+    ],
+    [
+     -14,
+     -55
+    ],
+    [
+     -11,
+     -55
+    ],
+    [
+     -9,
+     -54
+    ],
+    [
+     -8,
+     -53
+    ],
+    [
+     -6,
+     -52
+    ],
+    [
+     -5,
+     -51
+    ],
+    [
+     -3,
+     -50
+    ],
+    [
+     -2,
+     -48
+    ],
+    [
+     -1,
+     -47
+    ],
+    [
+     -1,
+     -46
+    ],
+    [
+     0,
+     -45
+    ],
+    [
+     0,
+     -44
+    ],
+    [
+     0,
+     -43
+    ],
+    [
+     0,
+     -42
+    ],
+    [
+     0,
+     -42
+    ]
+   ],
+   [
+    [
+     -47,
+     -15
+    ],
+    [
+     -45,
+     -11
+    ],
+    [
+     -42,
+     -7
+    ],
+    [
+     -40,
+     -3
+    ],
+    [
+     -38,
+     1
+    ],
+    [
+     -35,
+     4
+    ],
+    [
+     -33,
+     7
+    ],
+    [
+     -31,
+     10
+    ],
+    [
+     -28,
+     13
+    ],
+    [
+     -26,
+     16
+    ],
+    [
+     -23,
+     18
+    ],
+    [
+     -21,
+     20
+    ],
+    [
+     -19,
+     22
+    ],
+    [
+     -16,
+     24
+    ],
+    [
+     -14,
+     25
+    ],
+    [
+     -12,
+     26
+    ],
+    [
+     -9,
+     27
+    ],
+    [
+     -7,
+     28
+    ],
+    [
+     -5,
+     29
+    ],
+    [
+     -2,
+     29
+    ],
+    [
+     0,
+     29
+    ],
+    [
+     2,
+     29
+    ],
+    [
+     5,
+     29
+    ],
+    [
+     7,
+     28
+    ],
+    [
+     9,
+     27
+    ],
+    [
+     12,
+     26
+    ],
+    [
+     14,
+     25
+    ],
+    [
+     16,
+     24
+    ],
+    [
+     19,
+     22
+    ],
+    [
+     21,
+     20
+    ],
+    [
+     24,
+     18
+    ],
+    [
+     26,
+     16
+    ],
+    [
+     28,
+     13
+    ],
+    [
+     31,
+     10
+    ],
+    [
+     33,
+     7
+    ],
+    [
+     35,
+     4
+    ],
+    [
+     38,
+     1
+    ],
+    [
+     40,
+     -3
+    ],
+    [
+     42,
+     -7
+    ],
+    [
+     45,
+     -11
+    ],
+    [
+     47,
+     -15
+    ]
+   ],
+   [
+    [
+     -64,
+     15
+    ],
+    [
+     -61,
+     19
+    ],
+    [
+     -58,
+     23
+    ],
+    [
+     -54,
+     26
+    ],
+    [
+     -51,
+     30
+    ],
+    [
+     -48,
+     33
+    ],
+    [
+     -45,
+     36
+    ],
+    [
+     -42,
+     39
+    ],
+    [
+     -38,
+     41
+    ],
+    [
+     -35,
+     44
+    ],
+    [
+     -32,
+     46
+    ],
+    [
+     -29,
+     48
+    ],
+    [
+     -26,
+     49
+    ],
+    [
+     -22,
+     51
+    ],
+    [
+     -19,
+     52
+    ],
+    [
+     -16,
+     53
+    ],
+    [
+     -13,
+     54
+    ],
+    [
+     -10,
+     55
+    ],
+    [
+     -6,
+     56
+    ],
+    [
+     -3,
+     56
+    ],
+    [
+     0,
+     56
+    ],
+    [
+     3,
+     56
+    ],
+    [
+     6,
+     56
+    ],
+    [
+     10,
+     55
+    ],
+    [
+     13,
+     54
+    ],
+    [
+     16,
+     53
+    ],
+    [
+     19,
+     52
+    ],
+    [
+     22,
+     51
+    ],
+    [
+     26,
+     49
+    ],
+    [
+     29,
+     48
+    ],
+    [
+     32,
+     46
+    ],
+    [
+     35,
+     44
+    ],
+    [
+     38,
+     41
+    ],
+    [
+     42,
+     39
+    ],
+    [
+     45,
+     36
+    ],
+    [
+     48,
+     33
+    ],
+    [
+     51,
+     30
+    ],
+    [
+     54,
+     26
+    ],
+    [
+     58,
+     23
+    ],
+    [
+     61,
+     19
+    ],
+    [
+     64,
+     15
+    ]
+   ],
+   [
+    [
+     0,
+     -4
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     5
+    ],
+    [
+     0,
+     9
+    ],
+    [
+     0,
+     14
+    ],
+    [
+     0,
+     18
+    ],
+    [
+     0,
+     22
+    ],
+    [
+     0,
+     27
+    ],
+    [
+     0,
+     31
+    ],
+    [
+     0,
+     36
+    ],
+    [
+     0,
+     40
+    ],
+    [
+     0,
+     44
+    ],
+    [
+     0,
+     49
+    ],
+    [
+     0,
+     53
+    ],
+    [
+     0,
+     57
+    ],
+    [
+     0,
+     62
+    ],
+    [
+     0,
+     66
+    ],
+    [
+     0,
+     71
+    ],
+    [
+     0,
+     75
+    ]
+   ]
+  ],
+  "flower": [
+   [
+    [
+     0,
+     -69
+    ],
+    [
+     3,
+     -69
+    ],
+    [
+     5,
+     -67
+    ],
+    [
+     8,
+     -65
+    ],
+    [
+     10,
+     -61
+    ],
+    [
+     11,
+     -58
+    ],
+    [
+     13,
+     -53
+    ],
+    [
+     14,
+     -49
+    ],
+    [
+     14,
+     -44
+    ],
+    [
+     14,
+     -39
+    ],
+    [
+     14,
+     -34
+    ],
+    [
+     14,
+     -30
+    ],
+    [
+     14,
+     -26
+    ],
+    [
+     13,
+     -23
+    ],
+    [
+     13,
+     -21
+    ],
+    [
+     13,
+     -19
+    ],
+    [
+     14,
+     -19
+    ],
+    [
+     15,
+     -18
+    ],
+    [
+     16,
+     -19
+    ],
+    [
+     18,
+     -20
+    ],
+    [
+     21,
+     -21
+    ],
+    [
+     24,
+     -23
+    ],
+    [
+     28,
+     -24
+    ],
+    [
+     33,
+     -26
+    ],
+    [
+     37,
+     -27
+    ],
+    [
+     42,
+     -28
+    ],
+    [
+     47,
+     -29
+    ],
+    [
+     51,
+     -29
+    ],
+    [
+     55,
+     -28
+    ],
+    [
+     59,
+     -27
+    ],
+    [
+     62,
+     -26
+    ],
+    [
+     64,
+     -24
+    ],
+    [
+     66,
+     -21
+    ],
+    [
+     66,
+     -19
+    ],
+    [
+     65,
+     -16
+    ],
+    [
+     64,
+     -13
+    ],
+    [
+     61,
+     -10
+    ],
+    [
+     58,
+     -7
+    ],
+    [
+     55,
+     -4
+    ],
+    [
+     50,
+     -2
+    ],
+    [
+     46,
+     0
+    ],
+    [
+     41,
+     2
+    ],
+    [
+     37,
+     3
+    ],
+    [
+     33,
+     4
+    ],
+    [
+     29,
+     5
+    ],
+    [
+     26,
+     5
+    ],
+    [
+     24,
+     6
+    ],
+    [
+     23,
+     6
+    ],
+    [
+     22,
+     7
+    ],
+    [
+     22,
+     8
+    ],
+    [
+     23,
+     9
+    ],
+    [
+     24,
+     11
+    ],
+    [
+     26,
+     14
+    ],
+    [
+     29,
+     16
+    ],
+    [
+     32,
+     19
+    ],
+    [
+     35,
+     23
+    ],
+    [
+     37,
+     27
+    ],
+    [
+     40,
+     31
+    ],
+    [
+     42,
+     36
+    ],
+    [
+     43,
+     40
+    ],
+    [
+     44,
+     44
+    ],
+    [
+     44,
+     48
+    ],
+    [
+     44,
+     51
+    ],
+    [
+     42,
+     54
+    ],
+    [
+     41,
+     56
+    ],
+    [
+     38,
+     57
+    ],
+    [
+     35,
+     57
+    ],
+    [
+     32,
+     57
+    ],
+    [
+     28,
+     55
+    ],
+    [
+     25,
+     53
+    ],
+    [
+     21,
+     51
+    ],
+    [
+     17,
+     47
+    ],
+    [
+     14,
+     44
+    ],
+    [
+     11,
+     40
+    ],
+    [
+     9,
+     36
+    ],
+    [
+     6,
+     33
+    ],
+    [
+     5,
+     29
+    ],
+    [
+     3,
+     27
+    ],
+    [
+     2,
+     25
+    ],
+    [
+     1,
+     23
+    ],
+    [
+     0,
+     23
+    ],
+    [
+     -1,
+     23
+    ],
+    [
+     -2,
+     25
+    ],
+    [
+     -3,
+     27
+    ],
+    [
+     -5,
+     29
+    ],
+    [
+     -6,
+     33
+    ],
+    [
+     -9,
+     36
+    ],
+    [
+     -11,
+     40
+    ],
+    [
+     -14,
+     44
+    ],
+    [
+     -17,
+     47
+    ],
+    [
+     -21,
+     51
+    ],
+    [
+     -25,
+     53
+    ],
+    [
+     -28,
+     55
+    ],
+    [
+     -32,
+     57
+    ],
+    [
+     -35,
+     57
+    ],
+    [
+     -38,
+     57
+    ],
+    [
+     -41,
+     56
+    ],
+    [
+     -42,
+     54
+    ],
+    [
+     -44,
+     51
+    ],
+    [
+     -44,
+     48
+    ],
+    [
+     -44,
+     44
+    ],
+    [
+     -43,
+     40
+    ],
+    [
+     -42,
+     36
+    ],
+    [
+     -40,
+     31
+    ],
+    [
+     -37,
+     27
+    ],
+    [
+     -35,
+     23
+    ],
+    [
+     -32,
+     19
+    ],
+    [
+     -29,
+     16
+    ],
+    [
+     -26,
+     14
+    ],
+    [
+     -24,
+     11
+    ],
+    [
+     -23,
+     9
+    ],
+    [
+     -22,
+     8
+    ],
+    [
+     -22,
+     7
+    ],
+    [
+     -23,
+     6
+    ],
+    [
+     -24,
+     6
+    ],
+    [
+     -26,
+     5
+    ],
+    [
+     -29,
+     5
+    ],
+    [
+     -33,
+     4
+    ],
+    [
+     -37,
+     3
+    ],
+    [
+     -41,
+     2
+    ],
+    [
+     -46,
+     0
+    ],
+    [
+     -50,
+     -2
+    ],
+    [
+     -55,
+     -4
+    ],
+    [
+     -58,
+     -7
+    ],
+    [
+     -61,
+     -10
+    ],
+    [
+     -64,
+     -13
+    ],
+    [
+     -65,
+     -16
+    ],
+    [
+     -66,
+     -19
+    ],
+    [
+     -66,
+     -21
+    ],
+    [
+     -64,
+     -24
+    ],
+    [
+     -62,
+     -26
+    ],
+    [
+     -59,
+     -27
+    ],
+    [
+     -55,
+     -28
+    ],
+    [
+     -51,
+     -29
+    ],
+    [
+     -47,
+     -29
+    ],
+    [
+     -42,
+     -28
+    ],
+    [
+     -37,
+     -27
+    ],
+    [
+     -33,
+     -26
+    ],
+    [
+     -28,
+     -24
+    ],
+    [
+     -24,
+     -23
+    ],
+    [
+     -21,
+     -21
+    ],
+    [
+     -18,
+     -20
+    ],
+    [
+     -16,
+     -19
+    ],
+    [
+     -15,
+     -18
+    ],
+    [
+     -14,
+     -19
+    ],
+    [
+     -13,
+     -19
+    ],
+    [
+     -13,
+     -21
+    ],
+    [
+     -13,
+     -23
+    ],
+    [
+     -14,
+     -26
+    ],
+    [
+     -14,
+     -30
+    ],
+    [
+     -14,
+     -34
+    ],
+    [
+     -14,
+     -39
+    ],
+    [
+     -14,
+     -44
+    ],
+    [
+     -14,
+     -49
+    ],
+    [
+     -13,
+     -53
+    ],
+    [
+     -11,
+     -58
+    ],
+    [
+     -10,
+     -61
+    ],
+    [
+     -8,
+     -65
+    ],
+    [
+     -5,
+     -67
+    ],
+    [
+     -3,
+     -69
+    ],
+    [
+     0,
+     -69
+    ]
+   ],
+   [
+    [
+     8,
+     0
+    ],
+    [
+     8,
+     1
+    ],
+    [
+     8,
+     3
+    ],
+    [
+     7,
+     4
+    ],
+    [
+     6,
+     5
+    ],
+    [
+     5,
+     6
+    ],
+    [
+     4,
+     7
+    ],
+    [
+     3,
+     7
+    ],
+    [
+     2,
+     8
+    ],
+    [
+     1,
+     8
+    ],
+    [
+     -1,
+     8
+    ],
+    [
+     -2,
+     8
+    ],
+    [
+     -3,
+     7
+    ],
+    [
+     -4,
+     7
+    ],
+    [
+     -5,
+     6
+    ],
+    [
+     -6,
+     5
+    ],
+    [
+     -7,
+     4
+    ],
+    [
+     -8,
+     3
+    ],
+    [
+     -8,
+     1
+    ],
+    [
+     -8,
+     0
+    ],
+    [
+     -8,
+     -1
+    ],
+    [
+     -8,
+     -3
+    ],
+    [
+     -7,
+     -4
+    ],
+    [
+     -6,
+     -5
+    ],
+    [
+     -5,
+     -6
+    ],
+    [
+     -4,
+     -7
+    ],
+    [
+     -3,
+     -7
+    ],
+    [
+     -2,
+     -8
+    ],
+    [
+     -1,
+     -8
+    ],
+    [
+     1,
+     -8
+    ],
+    [
+     2,
+     -8
+    ],
+    [
+     3,
+     -7
+    ],
+    [
+     4,
+     -7
+    ],
+    [
+     5,
+     -6
+    ],
+    [
+     6,
+     -5
+    ],
+    [
+     7,
+     -4
+    ],
+    [
+     8,
+     -3
+    ],
+    [
+     8,
+     -1
+    ],
+    [
+     8,
+     0
+    ]
+   ]
+  ],
+  "cat": [
+   [
+    [
+     -60,
+     1
+    ],
+    [
+     -58,
+     -30
+    ],
+    [
+     -61,
+     -62
+    ],
+    [
+     -25,
+     -39
+    ],
+    [
+     0,
+     -42
+    ],
+    [
+     25,
+     -39
+    ],
+    [
+     61,
+     -62
+    ],
+    [
+     58,
+     -30
+    ],
+    [
+     60,
+     1
+    ]
+   ],
+   [
+    [
+     60,
+     1
+    ],
+    [
+     60,
+     5
+    ],
+    [
+     59,
+     9
+    ],
+    [
+     58,
+     13
+    ],
+    [
+     57,
+     16
+    ],
+    [
+     55,
+     20
+    ],
+    [
+     53,
+     23
+    ],
+    [
+     50,
+     27
+    ],
+    [
+     47,
+     30
+    ],
+    [
+     44,
+     33
+    ],
+    [
+     41,
+     36
+    ],
+    [
+     37,
+     38
+    ],
+    [
+     33,
+     40
+    ],
+    [
+     29,
+     42
+    ],
+    [
+     24,
+     44
+    ],
+    [
+     19,
+     45
+    ],
+    [
+     15,
+     47
+    ],
+    [
+     10,
+     47
+    ],
+    [
+     5,
+     48
+    ],
+    [
+     0,
+     48
+    ],
+    [
+     -5,
+     48
+    ],
+    [
+     -10,
+     47
+    ],
+    [
+     -15,
+     47
+    ],
+    [
+     -19,
+     45
+    ],
+    [
+     -24,
+     44
+    ],
+    [
+     -29,
+     42
+    ],
+    [
+     -33,
+     40
+    ],
+    [
+     -37,
+     38
+    ],
+    [
+     -41,
+     36
+    ],
+    [
+     -44,
+     33
+    ],
+    [
+     -47,
+     30
+    ],
+    [
+     -50,
+     27
+    ],
+    [
+     -53,
+     23
+    ],
+    [
+     -55,
+     20
+    ],
+    [
+     -57,
+     16
+    ],
+    [
+     -58,
+     13
+    ],
+    [
+     -59,
+     9
+    ],
+    [
+     -60,
+     5
+    ],
+    [
+     -60,
+     1
+    ]
+   ],
+   [
+    [
+     -23,
+     1
+    ]
+   ],
+   [
+    [
+     23,
+     1
+    ]
+   ],
+   [
+    [
+     -12,
+     14
+    ],
+    [
+     -11,
+     15
+    ],
+    [
+     -11,
+     15
+    ],
+    [
+     -10,
+     16
+    ],
+    [
+     -10,
+     16
+    ],
+    [
+     -9,
+     17
+    ],
+    [
+     -8,
+     17
+    ],
+    [
+     -8,
+     17
+    ],
+    [
+     -7,
+     18
+    ],
+    [
+     -7,
+     18
+    ],
+    [
+     -6,
+     19
+    ],
+    [
+     -5,
+     19
+    ],
+    [
+     -5,
+     19
+    ],
+    [
+     -4,
+     19
+    ],
+    [
+     -4,
+     19
+    ],
+    [
+     -3,
+     20
+    ],
+    [
+     -2,
+     20
+    ],
+    [
+     -2,
+     20
+    ],
+    [
+     -1,
+     20
+    ],
+    [
+     -1,
+     20
+    ],
+    [
+     0,
+     20
+    ],
+    [
+     1,
+     20
+    ],
+    [
+     1,
+     20
+    ],
+    [
+     2,
+     20
+    ],
+    [
+     2,
+     20
+    ],
+    [
+     3,
+     20
+    ],
+    [
+     4,
+     19
+    ],
+    [
+     4,
+     19
+    ],
+    [
+     5,
+     19
+    ],
+    [
+     5,
+     19
+    ],
+    [
+     6,
+     19
+    ],
+    [
+     7,
+     18
+    ],
+    [
+     7,
+     18
+    ],
+    [
+     8,
+     17
+    ],
+    [
+     8,
+     17
+    ],
+    [
+     9,
+     17
+    ],
+    [
+     10,
+     16
+    ],
+    [
+     10,
+     16
+    ],
+    [
+     11,
+     15
+    ],
+    [
+     11,
+     15
+    ],
+    [
+     12,
+     14
+    ]
+   ]
+  ]
+ },
+ "artNames": {
+  "heart": [
+   "Tim",
+   "Heart"
+  ],
+  "leaf": [
+   "Lá dương xỉ",
+   "Rosetta"
+  ],
+  "paw": [
+   "Dấu chân",
+   "Paw"
+  ],
+  "tulip": [
+   "Tulip",
+   "Tulip"
+  ],
+  "flower": [
+   "Hoa mai",
+   "Blossom"
+  ],
+  "cat": [
+   "Mặt mèo",
+   "Kitty"
+  ]
+ },
+ "portraits": {
+  "muc": {
+   "mid": 201,
+   "chin": 196,
+   "eyes": [
+    149,
+    252,
+    133
+   ],
+   "shoulder": [
+    79,
+    323,
+    230
+   ],
+   "jaw": "M-173 -10 Q-159 8 -118 4 C-77 0 -41 14 0 13 C45 13 81 -1 116 3 Q154 8 173 -10",
+   "fur": "#503634",
+   "pupil": "#f9c25b",
+   "edge": "#321b15",
+   "shade": "#432d2b",
+   "base": "#5a403c",
+   "sun": "#78554a",
+   "highlight": "#ce8866"
+  },
+  "bo": {
+   "mid": 201,
+   "chin": 213,
+   "eyes": [
+    144,
+    246,
+    155
+   ],
+   "shoulder": [
+    81,
+    321,
+    248
+   ],
+   "jaw": "M-173 -8 Q-157 9 -120 10 Q-42 16 0 15 Q54 16 120 10 Q157 8 170 -10",
+   "fur": "#ffda97",
+   "pupil": "#351c14",
+   "edge": "#673519",
+   "shade": "#dd8f44",
+   "base": "#ffcf87",
+   "sun": "#ffdfa0",
+   "highlight": "#fff4d1"
+  },
+  "sua": {
+   "mid": 187,
+   "chin": 205,
+   "eyes": [
+    137,
+    237,
+    134
+   ],
+   "shoulder": [
+    71,
+    303,
+    237
+   ],
+   "jaw": "M-165 -11 Q-142 10 -94 3 Q-35 2 0 5 Q57 2 100 4 Q144 8 168 -11",
+   "fur": "#ffebcf",
+   "pupil": "#3e2219",
+   "edge": "#743e24",
+   "shade": "#dfac8f",
+   "base": "#f9e2d0",
+   "sun": "#fff0dc",
+   "highlight": "#fff9ed"
+  },
+  "cam": {
+   "mid": 202,
+   "chin": 216,
+   "eyes": [
+    152,
+    253,
+    155
+   ],
+   "shoulder": [
+    78,
+    323,
+    253
+   ],
+   "jaw": "M-175 -6 Q-147 16 -114 13 Q-65 7 0 14 Q56 8 111 14 Q148 16 171 -7",
+   "fur": "#ffdba1",
+   "pupil": "#3e2317",
+   "edge": "#6e321b",
+   "shade": "#d87c39",
+   "base": "#f9b367",
+   "sun": "#ffd084",
+   "highlight": "#ffe9ba"
+  },
+  "mochi": {
+   "mid": 192,
+   "chin": 190,
+   "eyes": [
+    143,
+    241,
+    118
+   ],
+   "shoulder": [
+    73,
+    309,
+    223
+   ],
+   "jaw": "M-170 -9 Q-145 7 -105 3 Q-64 1 0 13 Q66 1 104 3 Q142 8 169 -9",
+   "fur": "#ffefdb",
+   "pupil": "#3d241d",
+   "edge": "#6e3826",
+   "shade": "#d7a188",
+   "base": "#f8dfce",
+   "sun": "#fff0dc",
+   "highlight": "#fffaf2"
+  }
+ }
+}

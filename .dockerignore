@@ -1,0 +1,10 @@
+**
+!Dockerfile
+!deploy/
+!deploy/prepare.mjs
+!deploy/nginx.conf
+!deploy/snapshot.json
+!deploy/build/
+!deploy/build/**
+!public/
+!public/**

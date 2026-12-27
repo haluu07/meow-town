@@ -1,0 +1,131 @@
+import {test,expect,portable,type Café} from './cafe'
+import {guests,type Guest} from '../../src/core/catalog'
+import {initialPose,nextTaps,par,seats,sittings} from '../../src/core/booth'
+import {scenario} from '../fixtures/cafe'
+import sharp from 'sharp'
+
+async function pose(g:Café,guest:Guest,frame:number){
+  const route=nextTaps(initialPose(guest,frame),sittings[guest].goals[frame])
+  for(const i of route)await g.tap('pose-'+i)
+  await expect(g.at('pose-shoot')).toBeEnabled()
+  await expect(g.at('moves')).toHaveText(String(route.length))
+  await g.tap('pose-shoot')
+}
+test('Booth · prop changes, accessible labels, hint, undo, clear, reload and repeat',async({cafe:g,page})=>{
+  await g.open('postcard',{large:true})
+  const before=await g.state()
+  await g.tap('mail','mail-tho','booth')
+  await expect(g.at('pose-0')).toHaveAccessibleName(/Mực, Tự nhiên/)
+  await expect(g.at('pose-1')).toHaveAccessibleName(/Thỏ Bông, Tự nhiên/)
+  await expect(g.at('pose-2')).toHaveAccessibleName(/Bơ, Tự nhiên/)
+  await expect(g.at('pose-shoot')).toBeDisabled()
+  await g.tap('pose-hint')
+  await expect(g.at('pose-message')).toContainText('Thỏ Bông')
+  await g.tap('match-0')
+  await expect(g.at('pose-0')).toHaveAccessibleName(/Mực, Cá bông/)
+  await expect(g.at('pose-1')).toHaveAccessibleName(/Thỏ Bông, Cá bông/)
+  await expect(g.at('pose-2')).toHaveAccessibleName(/Bơ, Tự nhiên/)
+  await g.tap('pose-undo','pose-0','pose-2','pose-clear')
+  await expect(g.at('moves')).toHaveText('0')
+  await g.at('pose-1').focus()
+  await page.keyboard.press('Enter')
+  await expect(g.at('pose-shoot')).toBeEnabled()
+  await g.tap('pose-shoot')
+  await expect(g.at('pose-message')).toContainText('Đã lưu kiểu 1')
+  await g.reload()
+  await g.tap('mail','rolls','roll-tho')
+  await expect(g.at('pose-shoot')).toContainText('2/3')
+  await pose(g,'tho',1);await pose(g,'tho',2)
+  await expect(g.at('strip')).toBeVisible()
+  const earned=await g.state()
+  expect(earned).toMatchObject({strips:{tho:[1,2,2]},coins:before.coins,served:before.served,photos:before.photos,postcards:before.postcards})
+  const {bytes,file}=await g.download('save-strip')
+  expect(file.suggestedFilename()).toBe('Meow-Town-tho-strip.png')
+  expect(await sharp(bytes).metadata()).toMatchObject({width:1200,height:2100,format:'png'})
+  for(const i of seats){
+    const bands=await sharp(bytes).extract({top:170+i*559,left:80,width:1040,height:505}).resize(200).png().toBuffer()
+    expect((await sharp(bands).stats()).entropy).toBeGreaterThan(5)
+  }
+  await g.tap('pose-restart','pose-0','pose-0','pose-0','pose-1','pose-shoot')
+  expect((await g.state()).strips).toEqual(earned.strips)
+  await g.tap('pose-return')
+  expect((await g.download('save-strip')).bytes.equals(bytes)).toBe(true)
+  await g.tap('all-strips')
+  await g.back()
+  await expect(g.at('mail-tho')).toBeVisible()
+})
+
+test('Booth · all 18 shots with frozen staff and sky, offline and in English',async({cafe:g,page,context})=>{
+  test.setTimeout(120000)
+  const s=scenario('album')
+  s.opts.locale='en'
+  await g.open(undefined,{save:s})
+  await g.cached()
+  await context.setOffline(true)
+  await g.reload()
+  await g.tap('mail','rolls','roll-tho')
+  for(const [index,guest] of guests.entries()){
+    const card=s.postcards[index]
+    await expect(g.panel.locator('.booth-stage .backdrop')).toHaveAttribute('src','./art/booth-'+card.scene+'.webp')
+    if(guest==='soc'){
+      await expect(g.at('pose-0')).toHaveAccessibleName(/Bơ, Natural/)
+      await expect(g.at('pose-2')).toHaveAccessibleName(/Mực, Natural/)
+    }
+    for(const frame of seats)await pose(g,guest,frame)
+    await expect(g.at('strip')).toBeVisible()
+    expect((await g.state()).strips[guest]).toEqual(seats.map(i=>par(guest,i)))
+    if(index<5)await g.tap('pose-next')
+  }
+  await expect(g.panel).toContainText('6/6 strips')
+  await g.reload()
+  await g.tap('mail','rolls')
+  await expect(page.locator('.film-ticket.full')).toHaveCount(6)
+  await g.tap('roll-ech')
+  expect((await g.download('save-strip')).bytes.length).toBeGreaterThan(450000)
+  await context.setOffline(false)
+})
+
+test('Booth · exported portable strip keeps its art with no network',async({cafe:g,context})=>{
+  await context.setOffline(true)
+  await g.open('rolls',{url:portable})
+  await g.tap('mail','rolls','roll-gau')
+  await expect(g.at('strip')).toHaveAccessibleName(/Mochi, Gấu Nâu, Cam/)
+  const {bytes}=await g.download('save-strip')
+  expect((await sharp(bytes).metadata()).height).toBe(2100)
+  await g.reload()
+  await g.tap('mail','mail-gau','booth')
+  expect((await g.download('save-strip')).bytes.equals(bytes)).toBe(true)
+})
+test.describe('without service worker',()=>{
+test.use({serviceWorkers:'block'})
+test('Booth · locked guests lead to a letter. A failed decode can be retried',async({cafe:g,page})=>{
+  await g.open('postcard')
+  await g.tap('mail','rolls','roll-ech')
+  await expect(g.panel).toContainText('Thư chưa đến')
+  await g.back()
+  // A successful HTTP response with an invalid image body simulates decode failure.
+  await g.close()
+  await page.route('**/art/flowers-tho.webp',route=>route.fulfill({status:200,contentType:'image/webp',body:'broken'}),{times:1})
+  await g.reload()
+  await g.tap('mail','mail-tho','booth')
+  await expect(g.at('retry-booth')).toBeVisible()
+  await g.tap('retry-booth')
+  await expect(g.at('pose-1')).toBeVisible()
+})
+})
+test('Booth · short landscape keeps the stage and targets above the shutter',async({cafe:g,page})=>{
+  await page.setViewportSize({width:640,height:360})
+  await g.open('album')
+  await g.go('mail','rolls','roll-ech')
+  await expect(g.at('pose-targets')).toBeInViewport({ratio:1})
+  const above=await g.at('pose-targets').evaluate(el=>el.getBoundingClientRect().bottom<=document.querySelector('.panel-actions')!.getBoundingClientRect().top+1)
+  expect(above).toBeTruthy()
+  await g.tap('pose-hint')
+  await expect(g.at('pose-message')).toContainText('Cam')
+  await pose(g,'ech',0)
+  await page.setViewportSize({width:320,height:568})
+  await pose(g,'ech',1)
+  await page.setViewportSize({width:1366,height:768})
+  await pose(g,'ech',2)
+  await expect(g.at('strip')).toBeInViewport({ratio:1})
+})
