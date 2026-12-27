@@ -4,10 +4,10 @@ Game quản lý quán cà phê mèo. Bản chính dùng Godot 4.7.2 và có đư
 
 ## Chạy trên VPS
 
-Dùng Git, Docker Engine và Docker Compose v2. Máy chủ cần có quyền đọc repo riêng tư, ví dụ bằng SSH deploy key chỉ đọc của GitHub. Bản xuất web đã có trong repo nên VPS không cần cài Godot, Node hay npm.
+Dùng Git, Docker Engine và Docker Compose v2. Repo công khai cho phép tải qua HTTPS. Bản xuất web đã có trong repo nên VPS không cần cài Godot, Node hay npm.
 
 ```sh
-git clone --depth 1 git@github.com:haluu07/meow-town.git
+git clone --depth 1 https://github.com/haluu07/meow-town.git
 cd meow-town
 docker compose up -d --build --wait
 docker compose ps
