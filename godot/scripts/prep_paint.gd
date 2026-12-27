@@ -143,7 +143,7 @@ static func piece(c: CafePaint, id: String, p: Vector2, k: float=1, angle: float
 ## Time of flight matters. Begin a narrow stream at the lip, then grow it
 ## downward. On release the tail travels down to the liquid instead of
 ## shrinking back up into the can.
-static func pour(c: CatRig, start: Vector2, end: Vector2, drop: Color, width: float, strength: float, first: float=0.0, last: float=1.0, ripple: bool=true) -> void:
+static func pour(c: CatRig, start: Vector2, end: Vector2, drop: Color, width: float, strength: float, first: float=0.0, last: float=1.0, ripple: bool=true, speck: Color=Color.TRANSPARENT) -> void:
 	if strength<=.012 or first>=last-.003 or start.y>end.y:return
 	var pts:=PackedVector2Array()
 	var v0:=clampf(16.0/maxf(25.0,end.y-start.y),.12,.8)
@@ -154,6 +154,17 @@ static func pour(c: CatRig, start: Vector2, end: Vector2, drop: Color, width: fl
 	c.draw_polyline(pts,Color("#663515aa"),size+2.6,true)
 	c.draw_polyline(pts,drop,size,true)
 	c.draw_polyline(pts,Color("#fffcdd87"),size*.24,true)
+	if speck.a>0 and size>4.0:
+		# Interpolate on the very same arc as the stream, including the
+		# last falling drops when the player releases the grip early.
+		for i in range(4):
+			var u:=fposmod(i*.257+.06+(0.0 if c.s.quiet else c.s.timer*2.4),1.0)
+			if u<=first+.015 or u>=last-.015:continue
+			var along:=(u-first)*8.0/(last-first)
+			var segment:=mini(7,floori(along))
+			var spot:=pts[segment].lerp(pts[segment+1],along-segment)
+			spot.x+=size*(.14 if i%2 else -.14)
+			c.ellipse(spot,1.24,1.65,speck)
 	if last<.99:
 		c.draw_circle(pts[-1],size*.58,drop,true,-1,true)
 	elif ripple:

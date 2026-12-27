@@ -52,6 +52,10 @@ function verify(source,route,bath,shakes){
   assert.equal(proof('CLOUD_JOURNEY_OK')[1],'phone')
   assert.equal(proof('CLOUD_CLEANUP_OK')[1],'phone')
   assert.equal(proof('WEB_READOUT_OK')[1],id)
+  const arrows=route.events.filter(e=>e.edge)
+  assert.deepEqual(log.filter(row=>row[0]==='WEB_ARROW_OK').map(row=>row.slice(1)),
+    arrows.map(e=>[e.phase,e.arg,...e.points[0]]),'actual taps on the edge markers')
+  for(const e of arrows)assert.ok(record.includes('arrow-'+e.arg))
   if(!route.events.some(e=>e.job==='oven_in')){
     assert.equal(proof('WEB_PRESENT_OK')[1],id)
     assert.ok(record.includes('ready-'+id))

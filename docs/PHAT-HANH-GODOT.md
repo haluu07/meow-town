@@ -9,7 +9,7 @@ Trước khi đổi thiết bị, mở **Tạm dừng → Tài khoản** và ch�
 ## Chơi ngày đầu
 
 - Hỏi khách, xác nhận món và chọn dùng tại quán hoặc mang về. Đọc lời dặn khi chốt đơn.
-- Chạm nguyên liệu trên phiếu để đi tới tủ, tự chọn nguyên liệu trong ngăn rồi về bàn pha. Bàn pha hiện lượng đã đong. Nếu quên, chạm **Xem đơn** hoặc nhấn **N** để đến bảng cạnh lò bánh. Đọc xong chọn **Đã nhớ rồi** và quay lại làm tiếp.
+- Chạm nguyên liệu trên phiếu để đi tới tủ, tự chọn nguyên liệu trong ngăn rồi về bàn pha. Khi điểm cần đến ở ngoài màn hình, chạm mũi tên vàng bên mép để mèo đi tới đó. Bàn pha hiện lượng đã đong. Nếu quên, chạm **Xem đơn** hoặc nhấn **N** để đến bảng cạnh lò bánh. Đọc xong chọn **Đã nhớ rồi** và quay lại làm tiếp.
 - Thao tác trực tiếp trên dụng cụ bằng ngón tay hoặc chuột. Dòng dưới bàn pha chỉ hiện hướng dẫn, tiến độ và đồng hồ. Chạm ấm để ủ trà hoặc chạm lò để nướng, chạm lại khi vạch vào vùng xanh. Giữ bình để rót, giữ tay nén để nén cà phê hoặc giữ máy để chiết xuất. Thả tay ở vùng xanh.
 - Chạm muỗng hoặc kéo nguyên liệu vào ca để thêm một phần. Khi kéo, đợi vòng ở miệng ca hiện dấu tích rồi thả. Thả bên ngoài vòng hoặc đưa muỗng về khay để huỷ. Vuốt ca xuống để bớt, vuốt lên để chốt. Nếu đổi ý, đưa tay về điểm bắt đầu trước khi thả. Với bánh dâu, kéo dâu lên bánh rồi vuốt đĩa. Hai lần chốt sai sẽ có gợi ý đến bảng.
 - Kéo muỗng trà vào ấm, kéo rây sang đĩa khi ủ xong. Làm nguội bằng cách kéo ấm hoặc ca espresso vào thau đá. Đợi chuông rồi mới chạm lại hoặc vuốt lên để nhấc ra. Nếu đã đặt tay lên ấm trước khi chuông reo, hãy nhấc tay và chạm lại.
@@ -23,6 +23,12 @@ Trước khi đổi thiết bị, mở **Tạm dừng → Tài khoản** và ch�
 - Đóng cửa, đi về cuối ngõ, vào nhà, đánh răng, súc miệng, rửa mặt và lau khô. Có thể mở **Nội thất** để xem thử trước khi mua. Lên giường, đắp chăn và đợi Mochi ngủ mới xem tổng kết.
 
 ## Xem lại đơn và luyện tay
+
+Mở **Sổ món** để chọn việc muốn làm. **Tất cả** có cả món sắp mở kèm ngày bán. **Chưa bán** liệt kê những món đã mở nhưng chưa giao lần nào. **Cần luyện** xếp món có thành tích tốt nhất là 1 sao lên trước món 2 sao. **3 sao** giữ thành tích tốt nhất của mỗi món, kể cả khi hóa đơn cũ đã rời Sổ ca.
+
+Trong **Cần luyện**, chọn một món rồi chạm **Tập bước** để tập riêng kỹ thuật được gợi ý. Nếu còn đơn phù hợp trong 30 hóa đơn gần nhất, Mochi sẽ dùng lại lời dặn của khách và nhân viên đã pha. Khi không còn đơn phù hợp, bạn tập theo công thức mẫu. Chọn **Tập lại bước** hoặc nhấn **R** để thử đạt 3 lần liền không cần sửa. Muốn làm tiếp đến hết món, chọn **Tập** ở dòng công đoạn trong công thức.
+
+Khi bán được 3, 10, 20, 35 rồi 57 món khác nhau đạt 3 sao, bạn sẽ thắp lần lượt 5 đèn sao ở nhà Mochi. Mỗi món chỉ tính một lần. Lượt tập không thay đổi thành tích, kho, tiền hay đồng hồ của ca đang chơi.
 
 Sau khi giao món, chạm vào món trên khay hoặc biểu tượng máy ảnh ở hàng tên món. Chọn **Lưu ảnh** để tải tệp PNG 900 × 1080 về máy. Ảnh có tên món, ngày, số đơn, khách trong game, mèo phụ trách và số sao. Tên đăng nhập và số dư của bạn được giữ riêng. Trên bàn phím, dùng **Z** để xem ảnh, **S** để lưu, **Esc** hoặc **Enter** để quay lại.
 
@@ -99,7 +105,7 @@ Dựng gói, chụp lại danh sách tệp và khởi động Docker theo [hư�
 $env:MEOW_MENU_RUN = 'wm'
 $env:QA_TAG = 'menuWebM'
 $env:MEOW_PORT = '1007'
-& $godot --fixed-fps 12 --audio-driver Dummy --path godot res://tests/verify_menu.tscn -- portrait drag snap cards poses "run-$env:MEOW_MENU_RUN"
+& $godot --fixed-fps 12 --audio-driver Dummy --path godot res://tests/verify_menu.tscn -- portrait drag snap cards poses edges "run-$env:MEOW_MENU_RUN"
 & $godot --fixed-fps 24 --audio-driver Dummy --path godot res://tests/verify_menu.tscn -- portrait drag masks "run-$env:MEOW_MENU_RUN"
 node qa/godot-menu.mjs
 node qa/godot-menu.mjs --check
@@ -133,6 +139,34 @@ node qa/godot-service-pixels.mjs portrait landscape desktop phonepic
 & $godot --fixed-fps 12 --audio-driver Dummy --path godot res://tests/verify_peak.tscn -- portrait drag snap
 $env:CAFE_URL = 'http://127.0.0.1:1007/godot/'
 node qa/godot-web.mjs phone --cloud --peak=3-vi
+```
+
+## Kiểm tra Sổ món, bình pha và cảnh buổi tối
+
+Chạy từ gốc dự án với Godot có đồ họa để ghi lại tọa độ và ảnh cho trình duyệt. Đặt cổng Docker thử nghiệm ở máy cục bộ. Mỗi lượt thử Sổ món dùng một tài khoản tạm.
+
+```powershell
+$env:MEOW_PORT = '1007'
+$env:CAFE_URL = "http://127.0.0.1:$env:MEOW_PORT/godot/"
+foreach ($lang in 'vi','en') {
+  & $godot --fixed-fps 24 --audio-driver Dummy --path godot res://tests/verify_collection.tscn -- portrait snap drag $lang
+  node qa/godot-web.mjs phone --cloud "--collection=$lang"
+}
+& $godot --headless --fixed-fps 24 --audio-driver Dummy --path godot res://tests/verify_collection.tscn -- portrait drag drills
+foreach ($fps in 12,24,30,60) {
+  & $godot --headless --fixed-fps $fps --audio-driver Dummy --path godot res://tests/verify_touch.tscn -- portrait drag
+}
+& $godot --fixed-fps 12 --audio-driver Dummy --path godot res://tests/verify_prep.tscn -- phonepic drag snap pitchers late dragon-ice blueberry-ice cocoa-ice yogurt-berry mango-ice mango-yogurt lime-slush berry-ice run-pitch1
+node qa/godot-pitcher-pixels.mjs pitch1
+```
+
+Để kiểm tra tải trước cảnh tối, dùng bản tĩnh tại máy và dữ liệu trò chơi dọc đã ghi bằng `verify_menu` với cùng `MEOW_MENU_RUN`. Lệnh dưới đây giả định bản tĩnh đang chạy trên cổng 5296. Bài thử đối chiếu màu ảnh tải lên GPU, kiểm tra xoay màn hình, hủy ảnh trễ và đường tải dự phòng khi trình duyệt không giải mã được.
+
+```powershell
+$env:CAFE_URL = 'http://127.0.0.1:5296/godot/'
+foreach ($case in 'normal','legacy','denied','readback','rotate','timeout') {
+  node qa/godot-rooms.mjs phone $case
+}
 ```
 
 Khi cập nhật, đưa đủ tệp lên cùng lúc, thử bản mới và giữ bản cũ để có thể chuyển lại nếu cần. Kiểm tra cả trang công khai và việc tiếp tục một đơn sau khi tải lại.

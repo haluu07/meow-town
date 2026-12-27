@@ -31,6 +31,11 @@ func _fresh(id: String,quiet: bool=false) -> void:
 	_check(disk.save(),"fixture saved")
 	await _load_game()
 	_check(game.loaded and not s.recovered and s.quiet==quiet,"open fixture")
+	_check(s.textures.has("art/mochi-lane") and game.evening_assets==["mochi-home"],"return to the street, defer only home")
+	var title:="art/night-tall" if s.portrait else "art/night"
+	var opposite:="art/night" if s.portrait else "art/night-tall"
+	_check(s.textures.has(title) and not s.textures.has(opposite),"one night view for the title")
+	_check(not s.textures.has("art/storeroom") and not s.textures.has("art/mochi-home"),"street resume skips the stockroom and defers the bedroom")
 	await _tap("start")
 
 func _press(code: int) -> void:
@@ -101,6 +106,7 @@ func _shop(id: String) -> void:
 func _bedroom(id: String) -> void:
 	await _walk_to("street")
 	await _tap("night_step","street")
+	_check(s.shift.lights()==4 and s.shift.mastered==s.shift.records.values().count(3),"earned window lights on returning home")
 	await _shop(id)
 	await _walk_to("brush")
 	for step: String in ["brush","rinse","wash","dry"]:
@@ -211,6 +217,7 @@ func _interrupt() -> void:
 	await _frame(2)
 	await _load_game()
 	_check(game.loaded and not s.recovered and s.shift.night.phase=="covers","cancel partial drag on reload")
+	_check(s.textures.has("art/mochi-home") and not s.textures.has("art/mochi-lane") and game.evening_assets.is_empty(),"resume in bed without decoding the street")
 	await _tap("start")
 	await _pose("sit")
 
@@ -258,6 +265,7 @@ func _finish_night(id: String,how: String) -> void:
 		await _frame()
 	await _frame(3)
 	_check(s.shift.night.phase=="recap" and s.shift.stock.remaining==stock and coins==s.shift.coins,"one recap, delivery not yet received")
+	await _snap(label+"-recap")
 	await _tap("next_day")
 	await _load_game()
 	_check(game.loaded and not s.recovered and s.shift.room.day==fixture.room.day+1 and s.shift.night.phase=="day","morning persisted")

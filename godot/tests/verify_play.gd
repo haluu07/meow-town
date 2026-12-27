@@ -48,6 +48,22 @@ func _frame(n: int=1) -> void:
 func _budget(seconds: float) -> int:
 	return ceili(seconds/maxf(.001,get_process_delta_time()))+4
 
+# Watch the actual handoff and scene transition. A fixed number of frames
+# makes the driver try to serve twice on faster displays.
+func _wait_for_cleaning() -> void:
+	for i in range(_budget(CafeDining.CLEAN_TIME+.35)):
+		if not s.wipe_table:break
+		await _frame()
+	_check(s.wipe_table==0,"tray collected and surface clean")
+	await _frame(2)
+
+func _wait_for_phase(phase: String) -> void:
+	for i in range(_budget(3.2)):
+		if s.shift.night.phase==phase:break
+		await _frame()
+	_check(s.shift.night.phase==phase,"night reaches "+phase)
+	await _frame(2)
+
 func _check(value: bool,why: String) -> bool:
 	if value:
 		passed+=1
@@ -310,6 +326,9 @@ func _overview() -> void:
 	await _tap("back")
 	await _tap("guide")
 	await _snap("guide")
+	for page in range(s.page_count):
+		if not _find("detail","peach").is_empty():break
+		await _tap("page",1)
 	await _tap("detail","peach")
 	await _snap("recipe")
 	await _tap("back")
@@ -375,7 +394,7 @@ func _office() -> void:
 	await _snap("cleaning")
 	while room.dirty()>0 and not stopped:
 		await _tap("clean",room.find_status("dirty"))
-		await _frame(23)
+		await _wait_for_cleaning()
 	await _tap("back")
 	await _snap("dusk")
 	_check(_find("close_day").is_empty(),"cannot close before order")
@@ -460,7 +479,7 @@ func _travel_night(stage: String) -> void:
 	_check(n.phase==stage and n.can_move() and not n.close_enough(),"start away from "+stage)
 	if not _check(_find("night_step").is_empty(),"no action from afar"):return
 	await _tap("night_go")
-	for i in range(82):
+	for i in range(_budget(6.8)):
 		if s.walk_to=="":break
 		if i==13:await _snap("walk-"+stage)
 		await _frame()
@@ -503,7 +522,7 @@ func _furniture() -> void:
 
 func _night_trip() -> void:
 	var before:=s.shift.stock.remaining.duplicate()
-	await _frame(16)
+	await _wait_for_phase("street")
 	_check(s.shift.night.phase=="street" and _find("next_day").is_empty(),"walk home after shutter")
 	await _snap("lane")
 	if touch:
@@ -572,7 +591,7 @@ func _night_trip() -> void:
 	await _frame(24)
 	_check(s.book=="pause" and is_equal_approx(s.shift.night.elapsed,frozen),"sleep timer paused")
 	await _tap("back")
-	await _frame(27)
+	await _wait_for_phase("recap")
 	_check(s.shift.night.phase=="recap" and s.shift.stock.remaining==before,"recap before delivery")
 
 func _pose(id: String) -> void:
@@ -649,7 +668,7 @@ func _run() -> void:
 					if s.menu.eats_here(n) and s.shift.room.available()==0:
 						await _tap("room")
 						await _tap("clean",s.shift.room.find_status("dirty"))
-						await _frame(23)
+						await _wait_for_cleaning()
 						await _tap("back")
 					await _tap("service")
 				await _snap("assign-"+str(n))
@@ -706,7 +725,11 @@ func _run() -> void:
 					_check(t.serving() and s.shift.served==n,"wait for arrival")
 					await _frame(6)
 					await _snap("delivery")
-					await _frame(26)
+					for frame in range(_budget(t.travel_time()*.001+.25)):
+						if not t.serving():break
+						await _frame()
+					if not _check(not t.serving() and s.shift.served==n+1,"one payment on arrival"):return
+					await _frame(2)
 				else:
 					await _snap("takeaway")
 					await _tap("hand",n)

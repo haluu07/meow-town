@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1248" height="864" viewBox="0 0 624 432">
+  <!-- Each cell is 208 by 216. In the first row the lip is at (104,24)
+       and the centre of the foot is at (104,188). Leave gutters for mips. -->
+  <defs>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#568480" stop-opacity=".68"/>
+      <stop offset=".13" stop-color="#bfe4d7" stop-opacity=".72"/>
+      <stop offset=".32" stop-color="#fff9de" stop-opacity=".58"/>
+      <stop offset=".58" stop-color="#d7f9ec" stop-opacity=".47"/>
+      <stop offset=".84" stop-color="#98ccbd" stop-opacity=".66"/>
+      <stop offset="1" stop-color="#557d78" stop-opacity=".84"/>
+    </linearGradient>
+    <linearGradient id="sheen">
+      <stop stop-color="#7c4225" stop-opacity=".40"/>
+      <stop offset=".08" stop-color="#ffe7aa" stop-opacity=".28"/>
+      <stop offset=".28" stop-color="#fff6cd" stop-opacity="0"/>
+      <stop offset=".68" stop-color="#fff4df" stop-opacity="0"/>
+      <stop offset=".88" stop-color="#90452d" stop-opacity=".24"/>
+      <stop offset=".97" stop-color="#fff6e7" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#552310" stop-opacity=".50"/>
+    </linearGradient>
+    <linearGradient id="metal">
+      <stop stop-color="#837767"/>
+      <stop offset=".06" stop-color="#dca975"/>
+      <stop offset=".15" stop-color="#fae8bf"/>
+      <stop offset=".29" stop-color="#fffcdf"/>
+      <stop offset=".44" stop-color="#ebd8ad"/>
+      <stop offset=".63" stop-color="#f2e8cc"/>
+      <stop offset=".82" stop-color="#c09265"/>
+      <stop offset=".93" stop-color="#fadb9d"/>
+      <stop offset="1" stop-color="#916944"/>
+    </linearGradient>
+    <linearGradient id="jade">
+      <stop stop-color="#204b43"/>
+      <stop offset=".13" stop-color="#397465"/>
+      <stop offset=".30" stop-color="#79ad89"/>
+      <stop offset=".49" stop-color="#498c74"/>
+      <stop offset=".77" stop-color="#236553"/>
+      <stop offset="1" stop-color="#184034"/>
+    </linearGradient>
+    <linearGradient id="copper">
+      <stop stop-color="#9f5026"/>
+      <stop offset=".23" stop-color="#ef9742"/>
+      <stop offset=".38" stop-color="#ffe59e"/>
+      <stop offset=".63" stop-color="#ffb345"/>
+      <stop offset="1" stop-color="#a24e20"/>
+    </linearGradient>
+    <linearGradient id="foot" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#e5ead3"/>
+      <stop offset="1" stop-color="#709485"/>
+    </linearGradient>
+  </defs>
+  <!-- Glass behind the liquid -->
+  <g stroke-linejoin="round" stroke="#74442c">
+    <path d="M28 24 Q104 0 180 24 L162 188 C161 204 47 204 46 188 Z" fill="url(#glass)" stroke-width="4.5"/>
+    <ellipse cx="104" cy="188" rx="58" ry="12" fill="url(#foot)" stroke-width="4"/>
+    <ellipse cx="104" cy="186" rx="51" ry="7.5" fill="#ffecca" stroke="#568376" stroke-width="2"/>
+    <ellipse cx="104" cy="24" rx="76" ry="14" fill="#e9ecd3" fill-opacity=".86" stroke-width="4.5"/>
+    <ellipse cx="104" cy="24" rx="70" ry="10.5" fill="url(#glass)" stroke="#8d7354" stroke-width="2.4"/>
+    <path d="M39 20 Q51 13 97 13" fill="none" stroke="#ffffe5" stroke-width="3.7" stroke-linecap="round"/>
+  </g>
+  <!-- Translucent face, refracted light and unbroken near edge -->
+  <g transform="translate(208 0)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M28 24 C31 43 177 43 180 24 L162 188 C161 204 47 204 46 188 Z" fill="url(#sheen)"/>
+    <path d="M28 24 L46 188 C48 205 160 205 162 188 L180 24" fill="none" stroke="#71412e" stroke-width="4.7"/>
+    <path d="M48 187 C54 201 155 201 160 187 Q104 199 48 187" fill="#fae9bc"/>
+    <path d="M56 191 Q68 196 92 196" fill="none" stroke="#fff8d8" stroke-width="3.6"/>
+    <path d="M41 42 Q43 38 51 43 L57 111 Q55 116 51 111 Z" fill="#fffce9" opacity=".68"/>
+    <path d="M54 124 L57 155 M164 59 L160 93 M158 114 L151 171" fill="none" stroke="#fffde1" stroke-width="3.5" opacity=".64"/>
+    <path d="M43 49 L47 79 M165 45 L164 52 M60 168 L61 176" fill="none" stroke="#fffcec" stroke-width="4.4" opacity=".91"/>
+    <path d="M28 24 C28 43 180 43 180 24" fill="none" stroke="#75452f" stroke-width="5.1"/>
+    <path d="M31 23 C33 40 175 40 177 23" fill="none" stroke="#fff6cb" stroke-width="3.7"/>
+    <path d="M45 29 Q51 32 76 32" stroke="#fffdf3" stroke-width="4" fill="none"/>
+    <ellipse cx="60" cy="118" rx="2.1" ry="3.4" fill="#fffdeb" opacity=".81"/>
+    <ellipse cx="152" cy="147" rx="2" ry="2.6" fill="#fffce2" opacity=".78"/>
+  </g>
+  <!-- Shaker collar and the non-slip foot. The opening stays transparent. -->
+  <g transform="translate(416 0)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M25 24 C26 43 182 43 183 24 L182 34 C181 55 27 55 26 34 Z" fill="url(#metal)" stroke="#66432c" stroke-width="3.8"/>
+    <path d="M28 34 C33 53 177 52 180 34" stroke="#936036" stroke-width="2.2" fill="none"/>
+    <path d="M35 32 Q51 40 95 40" fill="none" stroke="#fffdec" stroke-width="3.1"/>
+    <path d="M44 179 C48 194 160 194 164 179 L163 191 C158 207 50 207 45 191 Z" fill="url(#jade)" stroke="#673c28" stroke-width="4"/>
+    <path d="M47 182 C55 196 153 196 161 182" fill="none" stroke="#f7d793" stroke-width="3"/>
+    <path d="M58 193 Q67 196 86 197" fill="none" stroke="#e8ffcc" stroke-width="2" opacity=".64"/>
+  </g>
+  <!-- Removable shaker cap -->
+  <g transform="translate(0 216)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M22 105 Q24 91 77 87 L131 87 Q183 91 186 105 L185 117 C180 138 28 138 23 117 Z" fill="url(#metal)" stroke="#633924" stroke-width="4"/>
+    <path d="M23 106 C27 126 181 126 185 106 L185 114 C181 134 28 134 23 114 Z" fill="url(#jade)"/>
+    <ellipse cx="104" cy="104" rx="81" ry="14" fill="url(#jade)" stroke="#6a4228" stroke-width="3"/>
+    <path d="M31 103 Q48 93 86 94 M49 115 Q76 119 99 118" fill="none" stroke="#d7f2b2" stroke-width="3.3" opacity=".8"/>
+    <path d="M64 101 Q68 92 75 89 L77 77 H131 L133 89 Q142 92 144 101 C138 111 70 112 64 101 Z" fill="url(#metal)" stroke="#663724" stroke-width="3.4"/>
+    <rect x="72" y="69" width="64" height="20" rx="8" fill="url(#copper)" stroke="#653c27" stroke-width="3.6"/>
+    <path d="M80 76 L103 75 M75 99 Q81 97 84 93" fill="none" stroke="#fff6c8" stroke-width="4"/>
+  </g>
+  <!-- Handle of the measuring jug -->
+  <g transform="translate(208 216)" stroke-linecap="round">
+    <path d="M44 37 C70 34 151 9 156 55 L145 146 Q140 171 110 172 L46 164" fill="none" stroke="#784531" stroke-width="20"/>
+    <path d="M44 37 C70 34 151 9 156 55 L145 146 Q140 171 110 172 L46 164" fill="none" stroke="url(#foot)" stroke-width="11.5"/>
+    <path d="M94 26 Q152 14 158 51 L155 80 M147 142 Q143 166 115 168" stroke="#fff8de" stroke-width="4.4" fill="none"/>
+  </g>
+  <!-- Blender lid -->
+  <g transform="translate(416 216)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M23 104 Q27 89 75 85 H133 Q182 89 185 104 L185 117 C180 140 28 140 23 117 Z" fill="url(#jade)" stroke="#603824" stroke-width="4.6"/>
+    <path d="M25 110 C29 130 179 130 183 110" fill="none" stroke="#f5d28a" stroke-width="4"/>
+    <ellipse cx="104" cy="103" rx="80" ry="15" fill="url(#jade)" stroke="#563825" stroke-width="3.1"/>
+    <path d="M38 100 Q54 93 80 94 M48 112 Q63 115 99 116" fill="none" stroke="#d7f2b2" stroke-width="3.3" opacity=".83"/>
+    <path d="M73 77 L135 77 L140 99 C131 108 77 108 68 99 Z" fill="url(#metal)" stroke="#5b3924" stroke-width="3.5"/>
+    <ellipse cx="104" cy="77" rx="32" ry="8" fill="url(#copper)" stroke="#643823" stroke-width="3.5"/>
+    <path d="M82 76 Q91 73 100 74" stroke="#fffbe0" stroke-width="3.5" fill="none"/>
+  </g>
+</svg>

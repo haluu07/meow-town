@@ -252,7 +252,7 @@ func _source(p: PrepPose) -> void:
 				ellipse(p.tip-Vector2(0,2),19*sqrt(p.fraction_left),6*sqrt(p.fraction_left),fluid)
 			width=5
 		"return":
-			Cups.return_measure(self,p,fluid)
+			contents.return_measure(self,p,fluid)
 		"jug":
 			Coffee.pitcher(self,p.tool,p.fraction_left,fluid,p.contact)
 		"carton":
@@ -278,7 +278,9 @@ func _source(p: PrepPose) -> void:
 		if p.kind in ["pot","jug"]:offset=minf(12,offset)
 		p.target.x=p.rim.x+offset
 	if p.job in ["fill","pipe"]:p.target.x=p.tip.x
-	if stream:Paint.pour(self,p.tip,p.target,fluid,width,p.flow,p.stream_start,p.stream_end,p.job not in ["fill","pipe","cream","drizzle"])
+	if stream:
+		var speck:=contents.seed_ink() if p.job in ["serve","decant"] else Color.TRANSPARENT
+		Paint.pour(self,p.tip,p.target,fluid,width,p.flow,p.stream_start,p.stream_end,p.job not in ["fill","pipe","cream","drizzle"],speck)
 
 func _tilt_bowl(p: PrepPose,fluid: Color,foamy: bool) -> void:
 	Paint.sprite(self,"bowl",p.tool)

@@ -30,6 +30,7 @@ const DISPLACEMENT:={"ice":36.0,"pearls":18.0,"yogurt":42.0,"chocolate":12.0,"pa
 var foam_lines: Array=[]
 var foam_mask: ImageTexture
 static var milk_drop: Image
+static var fleck_mask: ImageTexture
 var serving: PrepPose
 var bounds: Rect2
 var final_color:=Color.TRANSPARENT
@@ -304,9 +305,9 @@ func _compose(jobs: Array,recipe: Dictionary,p: PrepPose,active: int) -> void:
 		if a.vessel=="blender":
 			if job in ["chocolate","fruit"]:seeds=id
 			if job=="yogurt":yogurt=true
+		if a.vessel=="shaker" and job=="paste":seeds=id
 		if a.vessel!=p.kind:
 			if a.vessel=="shaker":
-				if job=="paste":seeds=id
 				if job=="ice":shaker_ice=int(a.goal)*PrepPose.pieces(id,job)
 				if job=="fruit":shaker_fruit=id
 				if job=="mash":
@@ -533,33 +534,80 @@ func glass_angle(id: String,j: int) -> float:
 	if id=="ice":angle+=ice_turn*cos(j*2.12)
 	return angle
 
-static func _band(c: CafePaint,r: float,h: float,low: float,high: float,col: Color,slope: float=0.0) -> void:
+# Keep a single palette across the sealed pitcher, tilted lip and glass.
+# Only the mixed portion uses the recipe colour. Milk, powders and fruit
+# stay distinct until the whisk, blades or shaking actually combine them.
+func _shades(col: Color) -> PackedColorArray:
+	var bottom:=col.darkened(.21)
+	var upper:=col.lightened(.47)
+	if shaken_coffee:
+		bottom=Color("#a94f20").lerp(col,.25)
+		upper=Color("#fff6d7").lerp(col,.28)
+	elif cup_style=="smooth":
+		upper=col.lightened(.16)
+		bottom=col.lerp(Color("#ca4e1f") if seeds in ["mango","pineapple","banana"] else col.darkened(.31),.49)
+		if yogurt:
+			upper=col.lerp(Paint.tint("yogurt"),.52)
+			bottom=col.lerp(Color("#bea4ad") if seeds=="dragon" else bottom,.47)
+	elif cup_style=="tea":
+		if col.r>col.b*1.35 and col.g>col.b*1.16 and col.b<.40:
+			bottom=col.lerp(Color("#bf3101"),.69)
+			upper=col.lerp(Color("#ffca43"),.39)
+		else:
+			bottom=col.darkened(.29)
+			upper=col.lightened(.26)
+	bottom.a=col.a
+	upper.a=col.a
+	return PackedColorArray([bottom,upper])
+
+func _wash_cell() -> int:
+	return Ware.TEA if cup_style=="tea" and not shaken_coffee else Ware.CRUSH
+
+func _wash_strength() -> float:
+	if shaken_coffee:return .72
+	if cup_style=="smooth":return .81
+	return .87 if cup_style=="tea" else .55
+
+# Map the pigment only over the clipped liquid, also when a near-empty
+# pitcher leaves a narrow triangle along its lip.
+func _wash_pitcher(c: CafePaint,edge: PackedVector2Array,strength: float) -> void:
+	if strength<.003 or edge.size()<3:return
+	var bounds:=Rect2(edge[0],Vector2.ZERO)
+	for v: Vector2 in edge:bounds=bounds.expand(v)
+	if bounds.size.x<1 or bounds.size.y<1 or PourProfile.area(edge)<.5:return
+	var cell:=_wash_cell()
+	var origin:=Vector2(cell%3,floori(cell/3.0))+Vector2(.032,.032)
+	var uv:=PackedVector2Array()
+	for v: Vector2 in edge:
+		uv.append((origin+(v-bounds.position)/bounds.size*.936)/Vector2(3,2))
+	c.draw_polygon(edge,PackedColorArray([Color(1,1,1,strength*_wash_strength())]),uv,Ware.WASH)
+
+func _band(c: CafePaint,r: float,h: float,low: float,high: float,col: Color,slope: float=0.0,progress: float=0.0) -> void:
 	if (high-low)*h<.01:return
 	var rx:=r*lerpf(.716,.96,low)
 	var rx2:=r*lerpf(.716,.96,high)
 	var y:=-h*low
 	var y2:=-h*high
-	if absf(slope)>.0001:
-		# Adjacent bands share both endpoints. The surface climbs the
-		# tapered wall as the shaker reverses, leaving headroom for ice.
-		var a:=low*slope
-		var b:=high*slope
-		var taper:=r*.244/h
-		var edge:=PackedVector2Array([Vector2(-rx+taper*a,y+a),Vector2(rx+taper*a,y-a),Vector2(rx2+taper*b,y2-b),Vector2(-rx2+taper*b,y2+b)])
-		Paint.poly(c,edge,col)
-		if low<.001:c.ellipse(Vector2(0,y),rx,10,col)
-		var prev:=c.base
-		c.set_space(prev*Transform2D(Vector2(1,-b/rx2),Vector2.DOWN,Vector2(taper*b,y2)))
-		c.ellipse(Vector2.ZERO,rx2,9,col.lightened(.14))
-		c.set_space(prev)
-		c.draw_line(edge[0].lerp(edge[1],.09),edge[3].lerp(edge[2],.09),col.darkened(.17),6,true)
-		return
-	var edge:=PackedVector2Array([Vector2(-rx,y),Vector2(rx,y),Vector2(rx2,y2),Vector2(-rx2,y2)])
+	# The same gradient stays on the moving surface through zero tilt.
+	var a:=low*slope
+	var b:=high*slope
+	var taper:=r*.244/h
+	var edge:=PackedVector2Array([Vector2(-rx+taper*a,y+a),Vector2(rx+taper*a,y-a),Vector2(rx2+taper*b,y2-b),Vector2(-rx2+taper*b,y2+b)])
 	var foot:=col.darkened(.21 if col.v<.96 or col.s>.44 else .043)
 	if col.r>.8 and col.g>.4 and col.b<.3:foot=col.lerp(Color("#b2280b"),.47)
+	var head:=col
+	if progress>0:
+		var shades:=_shades(Color(final_color,col.a))
+		var depth:=maxf(high,level)
+		foot=foot.lerp(shades[0].lerp(shades[1],low/depth),progress)
+		head=head.lerp(shades[0].lerp(shades[1],high/depth),progress)
 	if low<.001:c.ellipse(Vector2(0,y),rx,8,foot)
-	c.draw_polygon(edge,PackedColorArray([foot,foot,col,col]))
-	c.ellipse(Vector2(0,y2),rx2,10,col.lightened(.16))
+	c.draw_polygon(edge,PackedColorArray([foot,foot,head,head]))
+	if progress>0:_wash_pitcher(c,edge,progress*col.a)
+	var prev:=c.base
+	c.set_space(prev*Transform2D(Vector2(1,-b/rx2),Vector2.DOWN,Vector2(taper*b,y2)))
+	c.ellipse(Vector2.ZERO,rx2,10,head.lightened(.16))
+	c.set_space(prev)
 
 # The pigment follows the moving surface. Paint the material only when
 # that liquid is actually in the glass, even when the next step is milk.
@@ -574,11 +622,9 @@ func _cold_band(c: CafePaint,low: float,high: float,col: Color,surface: bool) ->
 	# Plain milk, the next pour and the salt cap retain their own colours.
 	var coconut:=shaken_coffee and foam>0
 	var coffee:=1.0 if coconut else stirred_coffee
-	if coffee>0 and low==0:
-		var foot:=Color("#a94f20") if coconut else Color("#702206")
-		var head:=Color("#fff6d7") if coconut else Color("#eb9a42")
-		bottom=bottom.lerp(foot.lerp(col,.25),coffee)
-		upper=upper.lerp(head.lerp(col,.28),coffee)
+	if stirred_coffee>0 and low==0 and not coconut:
+		bottom=bottom.lerp(Color("#702206").lerp(col,.25),coffee)
+		upper=upper.lerp(Color("#eb9a42").lerp(col,.28),coffee)
 		cell=Ware.CRUSH
 		intensity=.72*coffee
 	elif soda>.0 and mixed>0:
@@ -588,30 +634,11 @@ func _cold_band(c: CafePaint,low: float,high: float,col: Color,surface: bool) ->
 		cell=Ware.FIZZ
 		intensity=.98*mixed
 	elif foam>0 and high>low and not (salted>0 and surface):
-		if cup_style=="smooth":
-			upper=col.lightened(.16)
-			# Keep white-fleshed fruit and yogurt pearly. Only golden fruit
-			# reflects a deep apricot shade through the base of the jar.
-			bottom=col.lerp(Color("#ca4e1f") if seeds in ["mango","pineapple","banana"] else col.darkened(.31),.49)
-			if yogurt:
-				upper=col.lerp(Paint.tint("yogurt"),.52)
-				bottom=col.lerp(Color("#bea4ad") if seeds=="dragon" else bottom,.47)
-			cell=Ware.CRUSH
-			intensity=.81
-		elif cup_style=="tea":
-			if col.r>col.b*1.35 and col.g>col.b*1.16 and col.b<.40:
-				bottom=col.lerp(Color("#bf3101"),.69)
-				upper=col.lerp(Color("#ffca43"),.39)
-			else:
-				bottom=col.darkened(.29)
-				upper=col.lightened(.26)
-			cell=Ware.TEA
-			intensity=.87
-		else:
-			upper=col.lightened(.47)
-			bottom=col.darkened(.21)
-			cell=Ware.CRUSH
-			intensity=.55
+		var shades:=_shades(col)
+		bottom=shades[0]
+		upper=shades[1]
+		cell=_wash_cell()
+		intensity=_wash_strength()
 	elif col.a>.99:
 		cell=Ware.CRUSH
 		intensity=.12 if col.s<.3 else .34
@@ -633,36 +660,21 @@ func _cold_band(c: CafePaint,low: float,high: float,col: Color,surface: bool) ->
 		c.ellipse(a,span-2.0,8.6,upper)
 
 static func _outline(c: CafePaint,r: float,h: float) -> void:
-	var border:=PackedVector2Array([Vector2(-r,-h),Vector2(-r*.76,0),Vector2(r*.76,0),Vector2(r,-h)])
-	c.draw_colored_polygon(border,Color("#bbeade99"))
-	c.ellipse(Vector2.ZERO,r*.76,12,Color("#a1d2c6"))
-	c.ellipse(Vector2.ZERO,r*.76,12,CafePaint.COCOA,5)
-	c.ellipse(Vector2(0,-h),r,15,Color("#fff2cfbc"))
-	c.draw_polyline(border,CafePaint.COCOA,5,true)
+	Ware.pitcher(c,Ware.JUG_BACK,r,h)
 
-static func _rim(c: CafePaint,r: float,h: float,marks: int=0) -> void:
-	# Keep the near side of the base in front of opaque milk and puree.
-	var foot:=PackedVector2Array()
-	for i in range(21):
-		var a:=PI*i/20.0
-		foot.append(Vector2(.76*r*cos(a),12*sin(a)))
-	c.draw_polyline(foot,CafePaint.COCOA,4.6,true)
-	c.draw_polyline(foot.slice(3,15),Color("#fff8df9e"),1.35,true)
-	for dir in [-1,1]:
-		var a:=Vector2(dir*r*.84,-h+18)
-		c.draw_line(a,a+Vector2(-dir*11,h*.63),Color("#fffeeba8"),6.8,true)
-	c.ellipse(Vector2(0,-h),r,14,Color("#fffce94f"))
-	c.ellipse(Vector2(0,-h),r,14,CafePaint.COCOA,5)
-	c.ellipse(Vector2(0,-h),r-4,11,Color("#fff5d1b0"),2)
+static func _rim(c: CafePaint,r: float,h: float,marks: int=0,shaker:=false) -> void:
+	Ware.pitcher(c,Ware.JUG_FRONT,r,h)
+	if shaker:Ware.pitcher(c,Ware.COLLAR,r,h)
 	for i in range(marks):
-		var f:=(i+1.0)/marks*.87
+		var f:=(i+1.0)/marks*PrepPose.MEASURE_LEVEL
 		var x:=r*lerpf(.68,.9,f)
-		c.draw_line(Vector2(x-15 if i%2==0 else x-9,-h*f),Vector2(x,-h*f),Color("#5b3629be"),2.7,true)
+		var a:=Vector2(x-15 if i%2==0 else x-9,-h*f)
+		var b:=Vector2(x,-h*f)
+		c.draw_line(a+Vector2.DOWN,b+Vector2.DOWN,Color("#fff5cbc9"),3.2,true)
+		c.draw_line(a,b,Color("#633823e8"),2.6,true)
 
 static func _handle(c: CafePaint,r: float,h: float) -> void:
-	var handle:=c.center(Vector2(r,h*-.51),r*.69,h*.66)
-	c.box(handle,Color.TRANSPARENT,21,CafePaint.COCOA,14)
-	c.box(handle,Color.TRANSPARENT,21,Color("#dcf4de"),8)
+	Ware.pitcher(c,Ware.JUG_HANDLE,r,h)
 
 func paint(c: CafePaint,p: PrepPose,art: Array=[],reveal: float=1.0) -> void:
 	if p.backwards:return
@@ -706,10 +718,16 @@ func paint(c: CafePaint,p: PrepPose,art: Array=[],reveal: float=1.0) -> void:
 			var next:=colors[i+1].lerp(final,melt if i+1<blended_layers else blend)
 			if col.to_rgba32()==next.to_rgba32():continue
 		if cup:_cold_band(c,low,layer.y,col,i==layers.size()-1)
-		else:_band(c,r,h,low,layer.y,col,27*p.slosh)
+		else:_band(c,r,h,low,layer.y,col,27*p.slosh,melt if shaker and i<blended_layers else 0.0)
 		low=layer.y
 	if blend>0.0:
-		_band(c,r,h,0,vol,Color(final,blend))
+		_band(c,r,h,0,vol,Color(final,blend),0,1.0)
+	if (blender and seeds!="dragon" and blend>.12) or (shaker and mixed>.12):
+		var mix:=maxf(blend,mixed)
+		if seed_ink().a>0:
+			var inside:=PourProfile.section(Transform2D.IDENTITY,r*.91,h)
+			var edge:=PourProfile.clip(inside,-h*vol+3)
+			_suspended(c,edge,r,h,Transform2D.IDENTITY,smoothstep(.12,.86,mix),0.0)
 	if mash>0.0 and pulp!="" and not cup:
 		_band(c,r,h,0,minf(level,.15),Color(Paint.tint(pulp),mash*(1.0-mixed*.78)))
 	var top:=-h*vol
@@ -769,10 +787,7 @@ func paint(c: CafePaint,p: PrepPose,art: Array=[],reveal: float=1.0) -> void:
 	if straw:Ware.straw(c,false,true,reveal)
 	if syrup>0 and cream<=.1:_caramel(c,p,top)
 	if cup:Ware.glaze(c,form,smoothstep(.0,.66,vol))
-	else:_rim(c,r,h,mark)
-	if shaker:
-		c.box(c.center(Vector2(0,-h+3),r*2+9,16),Color("#d9dfcf"),7,CafePaint.INK,3)
-		c.box(c.center(Vector2(0,0),r*1.58,13),Color("#ddd5be"),5,CafePaint.INK,3)
+	else:_rim(c,r,h,mark,shaker)
 	if cream>0:
 		Ware.whipped(c,Vector2(0,top),cream*.89)
 		if syrup>0:_caramel(c,p,top)
@@ -787,8 +802,7 @@ func paint(c: CafePaint,p: PrepPose,art: Array=[],reveal: float=1.0) -> void:
 				c.ellipse(shade,13,3.2,Color("#6f301e39"))
 			Paint.piece(c,b.id,at,1.01,PrepPose.garnish_angle(b.id))
 	if p.lid!=Vector2.ZERO:
-		c.box(c.center(p.lid,2*r+10,34),CafePaint.TEAL if blender else Color("#d5d6c8"),16,CafePaint.INK,5,3)
-		c.box(c.center(p.lid-Vector2(0,22),66,26),CafePaint.GOLD,10,CafePaint.INK,4)
+		Ware.pitcher(c,Ware.BLENDER_LID if blender else Ware.SHAKER_LID,r,h,p.lid)
 	c.set_space(prev)
 	if p==serving:return
 	p.surface=p.stage*Vector2(0,clampf(top,-h+10,-6))
@@ -843,6 +857,44 @@ func _rising(c: CafePaint,_p: PrepPose,_top: float) -> void:
 
 # Small suspended seeds remain when the blade has broken down the flesh.
 # Stagger the rows so the dots do not form a visible grid at tray scale.
+func seed_ink() -> Color:
+	if seeds=="dragon":return Color("#31232ce6")
+	if seeds in ["berry","blueberry","cocoa","sesame"]:
+		return Color(Paint.tint(seeds).darkened(.59),.61)
+	return Color.TRANSPARENT
+
+# A single translucent mask on the actual liquid polygon. No seeds are
+# drawn above the waterline or left hanging in the air as the jug drains.
+# Keep the size of a seed independent of the amount still in the jug.
+static func _specks() -> ImageTexture:
+	if fleck_mask:return fleck_mask
+	var tile:=Image.create_empty(192,192,false,Image.FORMAT_RGBA8)
+	tile.fill(Color(1,1,1,0))
+	for i in range(92):
+		var cx:=4+int(184*fposmod(i*.618034+.031*sin(i*2.3),1.0))
+		var cy:=4+int(184*fposmod(i*.414214+.028*cos(i*4.6),1.0))
+		var radius:=1.72+.87*fposmod(i*.583,1.0)
+		for dy in range(-2,3):
+			for dx in range(-3,4):
+				var d:=Vector2(dx,dy*1.38).length()
+				var alpha:=1.0-smoothstep(radius-.74,radius+.43,d)
+				if alpha>0:tile.set_pixel(cx+dx,cy+dy,Color(1,1,1,alpha))
+	tile.generate_mipmaps()
+	fleck_mask=ImageTexture.create_from_image(tile)
+	return fleck_mask
+
+func _suspended(c: CafePaint,edge: PackedVector2Array,r: float,h: float,local: Transform2D,strength: float,drained: float) -> void:
+	var ink:=seed_ink()
+	if ink.a<=0 or strength<=.001 or edge.size()<3 or PourProfile.area(edge)<.5:return
+	var uv:=PackedVector2Array()
+	for vertex: Vector2 in edge:
+		var point:=local*vertex
+		# Contents slide towards the raised jug's lower lip. Use the full
+		# vessel here, never the shrinking bounds of the remaining drink.
+		uv.append(Vector2(.5+point.x/(2*r)+drained*.11,1.0+point.y/h+drained*.14))
+	ink.a*=strength
+	c.draw_polygon(edge,PackedColorArray([ink]),uv,_specks())
+
 func _dragon_seeds(c: CafePaint,top: float,r: float,fill: float,spin: float) -> void:
 	for i in range(55):
 		var h:=.04+.91*fposmod(i*.61803,1.0)
@@ -1092,7 +1144,7 @@ func _mug(c: CafePaint,p: PrepPose,art: Array) -> void:
 
 ## Spare measure used when swiping down. Its contents stay apart from
 ## unused stock. This animation never adds volume to the drink.
-static func return_measure(c: CatRig,p: PrepPose,fluid: Color) -> void:
+func return_measure(c: CatRig,p: PrepPose,fluid: Color) -> void:
 	var prev:=c.base
 	c.set_space(prev*p.tool)
 	_outline(c,50,91)
@@ -1150,7 +1202,12 @@ func source(c: CatRig,p: PrepPose,source_kind: String) -> void:
 		var poly:=PourProfile.section(k,r,h)
 		var curve:=PourProfile.liquid(poly,p.fraction_left,p.tip,p.contact>.999)
 		var color:=final_color if not p.tipping else Paint.color(p.w.step,c.t.recipe)
-		PourProfile.paint(c,curve,color)
+		if p.tipping:
+			PourProfile.paint(c,curve,color)
+		else:
+			PourProfile.paint(c,curve,color,false,_shades(color))
+			_wash_pitcher(c,curve,1.0)
+			if seed_ink().a>0:_suspended(c,curve,r,h,k.affine_inverse(),1.0,p.poured)
 		if source_kind=="shaker":
 			for id: String in ["ice",shaker_fruit]:
 				if id=="":continue
@@ -1164,8 +1221,5 @@ func source(c: CatRig,p: PrepPose,source_kind: String) -> void:
 					var place:=k*Vector2(-r*.4+(j%3)*r*.37,-h*(.57+.15*cos(j*2.3) if cubes else .16))
 					_transfer(c,p,id,j,place.lerp(p.tip,move),drop,lerpf(k.x.length(),p.stage.x.length(),move))
 	c.set_space(prev*k)
-	_rim(c,r,h,p.w.capacity() if p.tipping and p.manual_liquid else 0)
-	if source_kind=="shaker":
-		c.box(c.center(Vector2(0,-h+3),r*2+9,13),Color("#d9dfcf"),7,CafePaint.INK,3)
-		c.box(c.center(Vector2(0,0),r*1.58,13),Color("#ddd5be"),5,CafePaint.INK,3)
+	_rim(c,r,h,p.w.capacity() if p.tipping and p.manual_liquid else 0,source_kind=="shaker")
 	c.set_space(prev)

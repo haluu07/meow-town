@@ -29,6 +29,16 @@ if(drag)assert.ok(ticket,'--drag requires --dish')
 if(reopen)assert.ok(ticket,'--reopen requires --dish')
 if(cloud)assert.equal(new URL(base).origin,'http://127.0.0.1:'+Number(process.env.MEOW_PORT||1007),'Disposable browser accounts only on loopback')
 let fixture=null,storageState,photoReference
+const shelf=process.argv.find(a=>a.startsWith('--collection='))?.slice(13)
+let refs
+if(shelf){
+  assert.equal(new URL(base).hostname,'127.0.0.1')
+  assert.ok(!ticket&&!peak&&cloud&&['vi','en'].includes(shelf))
+  const view=({phone:'portrait',webkit:'portrait',wide:'landscape'})[mode]||mode
+  refs='tmp/godot/qa/'+view+'/collection-'+shelf+'/'
+  fixture=JSON.parse(await readFile(refs+'route.json','utf8'))
+  assert.equal(fixture.id,'collection')
+}
 if(peak){
   assert.equal(new URL(base).hostname,'127.0.0.1')
   assert.match(peak,/^(3|5|8)-(vi|en)$/)
@@ -193,7 +203,13 @@ try{
     return JSON.parse(state.slot.raw).shift
   }:null
   if(kit)note('WEBKIT_INPUT',kitInput||'mixed')
-  await journey({page,context,mode,width,height,mobile,kit,kitInput,save,snap,boot,folder,note,tap,fixture,reopen,bathResume,readCloud,sweeps,photoReference})
+  if(shelf){
+   const {collectionJourney}=await import('./godot-collection.mjs')
+   const before=await account('session')
+   await collectionJourney({page,context,kit,mobile,tap,save,folder,fixture,refs,note})
+   const after=await account('session')
+   assert.deepEqual(after.slot,before.slot,'practice must not change the server revision')
+  }else await journey({page,context,mode,width,height,mobile,kit,kitInput,save,snap,boot,folder,note,tap,fixture,reopen,bathResume,readCloud,sweeps,photoReference})
   if(cloud){
    await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k))?.dirty===false,'meow.account.v1.'+playerId+'.main')
    const server=await account('session')

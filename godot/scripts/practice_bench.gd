@@ -9,6 +9,9 @@ var finished:=false
 var suspended:=false
 var pending_step:=false
 var corrections:=0
+var single_step:=false
+var clean_rounds:=0
+const DRILL_GOAL:=3
 
 func setup(owner_state: CafeSession,sound: CafeAudio) -> void:
 	var sample:=CafeSession.new()
@@ -31,7 +34,7 @@ func reshape(player: CafeSession) -> void:
 	s.actions.clear()
 	refresh()
 
-func begin(player: CafeSession,id: String,index: int) -> void:
+func begin(player: CafeSession,id: String,index: int,single: bool=false) -> void:
 	s.menu.language=player.menu.language
 	s.first_help=player.first_help
 	s.assist=player.assist
@@ -43,7 +46,7 @@ func begin(player: CafeSession,id: String,index: int) -> void:
 	s.shift.current=CounterTicket.new(m,maxi(number,0))
 	t=s.current
 	# Replay a paid bill with its original amounts, staff and difficulty.
-	# Entering from the menu always starts with the house recipe.
+	# Standard menu entries and expired receipts use the house recipe.
 	if number<0 or t.guest.dish!=id:t.substitute(id)
 	t.cat=s.recipe_sale.get("cat",m.expert(0,id))
 	t.phase="make"
@@ -51,6 +54,8 @@ func begin(player: CafeSession,id: String,index: int) -> void:
 	t.foot=FloorPlan.TABLE
 	origin=index
 	corrections=0
+	single_step=single
+	clean_rounds=0
 	visible=true
 	reshape(player)
 	_start_at(index)
@@ -113,6 +118,11 @@ func _command(key: String,arg: Variant=null) -> void:
 		return
 	if suspended:return
 	if key=="repeat":
+		if single_step:
+			if not finished:clean_rounds=0
+			corrections=0
+			_start_at(origin)
+			return
 		if finished:
 			origin=0
 			corrections=0
@@ -160,9 +170,11 @@ func _command(key: String,arg: Variant=null) -> void:
 
 func _advance_step() -> void:
 	pending_step=false
-	if t.active_index+1<t.jobs.size():
+	if not single_step and t.active_index+1<t.jobs.size():
 		_start_at(t.active_index+1)
 		return
+	if single_step:
+		clean_rounds=mini(clean_rounds+1,DRILL_GOAL) if corrections==0 else 0
 	finished=true
 	s.actions.clear()
 	input.reset()
@@ -216,6 +228,7 @@ func _draw() -> void:
 	var name_tag:=m.name_of(t.guest.dish)
 	var heading:=tr2("Tập làm bánh","Pastry practice") if t.recipe.zone=="oven" else tr2("Tập pha","Practice")
 	if not s.recipe_sale.is_empty():heading=tr2("Tập đơn ","Order ")+m.ticket(t.number)
+	if single_step:heading=tr2("Tập bước %d","Drill step %d")%(origin+1)
 	label(heading,Rect2(text_x,y-bh*.46,tw,bh*.43),15,SUN,TITLE,0)
 	label(name_tag,Rect2(text_x,y-bh*.04,tw,bh*.49),17 if tall or small else 21,WHITE,TITLE,0)
 	action(center(Vector2(w-left-1.5*btn-9,y),btn,bh),"repeat",tr2("Tập lại","Retry"),null,"gold",18,"R" if not tall else "")
@@ -238,14 +251,20 @@ func _result() -> void:
 	var span:=card.size.x-32
 	var mid:=card.get_center().x
 	var title:=tr2("Đã tập xong!","Practice complete!") if finished else tr2("Tạm dừng tập","Practice paused")
+	if finished and single_step:
+		title=tr2("Đã xong bước %d","Step %d complete")%(origin+1)
+		if clean_rounds==DRILL_GOAL:title=tr2("Chuẩn 3 lần liền!","Three in a row!")
 	label(title,Rect2(x,y,span,43),28,TEAL,TITLE)
-	if finished:
+	if finished and (not single_step or origin+1==t.jobs.size()):
 		dish(t.guest.dish,t.art,Vector2(mid,y+112),128,int(s.recipe_sale.get("n",-1)))
 	else:picture(t.cat,center(Vector2(mid,y+112),132,127))
-	label(m.name_of(t.guest.dish),Rect2(x,y+177,span,34),22,DARK,TITLE)
+	var subject:=m.step_name(t.work.step) if single_step else m.name_of(t.guest.dish)
+	label(subject,Rect2(x,y+177,span,34),22,DARK,TITLE)
 	var detail:=tr2("Bước %d/%d","Step %d/%d")%[t.work.index+1,t.jobs.size()]
 	if finished:
 		detail=tr2("Đạt %d bước · Sửa %d lần","%d steps · %d corrections")%[t.jobs.size()-origin,corrections]
+		if single_step:
+			detail=tr2("Chuỗi không cần sửa · %d/%d","Clean streak · %d/%d")%[clean_rounds,DRILL_GOAL]
 	label(detail,Rect2(x,y+215,span,32),19,TAN,BODY)
 	var area:=Rect2(x,y+254,span,43)
 	box(area,PALE,12)
@@ -253,4 +272,5 @@ func _result() -> void:
 	var bw:=(span-12)*.5
 	var by:=card.end.y-76
 	action(Rect2(x,by,bw,54),"exit_practice",tr2("Về sổ món","Menu book"),null,"paper",18)
-	action(Rect2(x+bw+12,by,bw,54),"repeat" if finished else "resume",tr2("Tập từ đầu","Start over") if finished else tr2("Tập tiếp","Resume"),null,"gold",18)
+	var retry:=tr2("Tập lại bước","Repeat step") if single_step else tr2("Tập từ đầu","Start over")
+	action(Rect2(x+bw+12,by,bw,54),"repeat" if finished else "resume",retry if finished else tr2("Tập tiếp","Resume"),null,"gold",18)

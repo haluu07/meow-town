@@ -302,6 +302,30 @@ export async function journey({page,context,mode,width,height,mobile,kit,kitInpu
         if(key==='buy')await capture('furniture-bill')
         // The last step commits its save before the last scoop has landed.
         // Fast taps can queue more animation than the desktop reference run.
+        if(e.edge){
+          assert.equal(key,'place')
+          assert.ok(['stock','carry'].includes(e.phase))
+          const [x,y]=points[0]
+          const radius=17
+          const clip={x:x-radius,y:y-radius,width:2*radius,height:2*radius}
+          assert.ok(clip.x>=0&&clip.y>=0&&x+radius<=width&&y+radius<=height,'whole arrow on screen')
+          const until=time()+6000
+          let gold=0,ink=0
+          do{
+            const png=await page.screenshot({clip,scale:'css'})
+            const rgb=await sharp(png).removeAlpha().raw().toBuffer()
+            gold=ink=0
+            for(let j=0;j<rgb.length;j+=3){
+              if(rgb[j]>239&&rgb[j+1]>169&&rgb[j+1]<204&&rgb[j+2]<100)gold++
+              if(rgb[j]<91&&rgb[j+1]<60&&rgb[j+2]<50)ink++
+            }
+            if(gold>500&&ink>48)break
+            await frames(2)
+          }while(time()<until)
+          assert.ok(gold>500&&ink>48,'visible direction marker at '+x+','+y)
+          await capture('arrow-'+e.arg)
+          note('WEB_ARROW_OK',e.phase,e.arg,x,y)
+        }
         if(key==='night_go'||(key==='use'&&e.phase==='carry'))await waitForControl(points[0])
         if(prev?.sink)await waitForControl(prev.points[0])
         if(key==='night_step')await capture('night-'+e.arg)

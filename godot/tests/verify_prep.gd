@@ -142,6 +142,9 @@ func _sample() -> void:
 	if p.job=="cream" and p.kind=="plate":
 		_check(p.tip.y+15.99<=p.target.y and p.target.distance_to(p.stage*PrepPose.Pastry.glaze(p.dish,p.received))<.03,"pastry bag tracks the cream spiral")
 	if not captures or args.has("cast"):return
+	if args.has("pitchers"):
+		_pitcher_frame(p)
+		return
 	if show_proof:
 		_checkpoint(p)
 		return
@@ -322,8 +325,51 @@ func _checkpoint(p: PrepPose) -> void:
 	checkpoints[key]={"vessel":v,"matrix":[tr.x.x*zoom,tr.x.y*zoom,tr.y.x*zoom,tr.y.y*zoom,tr.origin.x*zoom,tr.origin.y*zoom]}
 	files[key]=true
 
+# Save real frames and scene transforms, not the expected colour or a
+# rendering of the mask. The pixel checker measures only inner liquid.
+func _pitcher_frame(p: PrepPose) -> void:
+	if p.job not in ["unlid","decant","open","serve"]:return
+	var lifting:=p.job in ["unlid","open"]
+	var slot:=""
+	if lifting:
+		if p.action=="":slot="mixed"
+	elif not p.held and p.action=="" and p.poured==0:slot="raised"
+	elif p.held and p.poured>=.36 and p.poured<=.46:slot="tilt"
+	elif p.action=="release" and p.u>.82 and p.fraction_left<.001:slot="empty"
+	if slot=="":return
+	var key:=p.dish+"--"+slot
+	if timeline.has(key):return
+	var blender:=p.job in ["unlid","decant"]
+	var radius:=86.0 if blender else 76.0
+	var depth:=173.0 if blender else 164.0
+	var transform:=p.stage if lifting else p.tool
+	var profile:=PourProfile.section(transform,radius,depth)
+	var fill:=PourProfile.volume_at(PrepPose.BLENDER_LEVEL if blender else PrepPose.SHAKER_LEVEL) if lifting else p.fraction_left
+	var curve:=PourProfile.liquid(profile,fill,transform*Vector2(-radius,-depth),not lifting and p.contact>.999)
+	var scene:=game.bench.scene
+	var points: Array=[]
+	for pt: Vector2 in curve:
+		var point: Vector2=(scene*pt)*s.zoom
+		points.append([point.x,point.y])
+	var img:=view.get_texture().get_image()
+	if not _check(img.save_png(out_dir.path_join(key+".png"))==OK,"save pouring motion"):return
+	timeline[key]=points
+	files[key]=true
+
 func _drink_contacts(p: PrepPose) -> void:
 	var glass:=game.bench.contents
+	if p.job in ["serve","decant"]:
+		var full:=PourProfile.volume_at(PrepPose.SHAKER_LEVEL if p.job=="serve" else PrepPose.BLENDER_LEVEL)
+		_check(absf(p.fraction_left/full+p.poured-1.0)<.0001,"pitcher level follows volume "+p.dish)
+		_check(p.received<=p.poured+.0001 and p.received>=0,"water crosses the gap once "+p.dish)
+		if p.received>0:
+			_check(glass.top_color.is_equal_approx(glass.final_color),"preserve mixed colour in cup "+p.dish)
+		if p.job=="decant":
+			_check(glass.shaker_ice==0 and glass.ice_stack==0,"blender ice remains crushed "+p.dish)
+		if p.dish in ["dragon-ice","yogurt-berry","blueberry-ice","cocoa-ice","sesame-boba"]:
+			_check(glass.seed_ink().a>0,"ground ingredients retained "+p.dish)
+		if p.dish in ["mango-ice","mango-yogurt","lime-slush","coco-coffee","peach"]:
+			_check(glass.seed_ink().a==0,"no spurious dark seeds "+p.dish)
 	if p.kind=="cup" and p.dish in ["milk","salt-coffee"]:
 		if p.job=="condense" or p.job=="coffee":
 			_check(glass.stirred_coffee==0,"condensed milk cannot mix before stirring")

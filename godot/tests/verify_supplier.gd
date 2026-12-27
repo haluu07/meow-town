@@ -21,6 +21,8 @@ func _restart() -> void:
 	var phase:=s.shift.stock.phase
 	await _load_game()
 	_check(game.loaded and not s.recovered and s.shift.stock.phase==phase,"resume latest version at "+phase)
+	var room:="storeroom" if phase in ["walk","seated","computer","check"] else ("night-tall" if s.portrait else "night")
+	_check(s.textures.has("art/"+room) and not s.textures.has("art/mochi-home"),"resume only the occupied room at "+phase)
 	_check(s.shift.coins==old_cash and s.shift.stock.basket==old_basket,"restore exact basket and balance")
 	await _tap("start")
 

@@ -191,6 +191,14 @@ func _recap() -> void:
 		[tr2("Quỹ cuối ngày","Cash at close"),tr2("%d xu","%d coins")%s.shift.coins]]
 	if ledger.peak_income>0:
 		rows.insert(4,[tr2("Trong đó, thưởng cao điểm","Peak tips included"),str(ledger.peak_income)])
+	var lit:=s.shift.lights()
+	var goal:=s.shift.light_goals[mini(lit,s.shift.light_goals.size()-1)]
+	var reward:=tr2("Đèn sao nhà Mochi","Mochi’s star lights")
+	var progress:=tr2("%d/%d đèn","%d/%d lit")%[lit,s.shift.light_goals.size()]
+	if lit<s.shift.light_goals.size():
+		reward=tr2("Đèn sao · Món đạt 3 sao","Star lights · 3-star dishes")
+		progress="%d / %d"%[s.shift.mastered,goal]
+	rows.insert(2,[reward,progress])
 	var step:=(r.size.y-head-(74 if small else 103))/rows.size()
 	for i in range(rows.size()):
 		var line:=Rect2(left,r.position.y+head+step*i,wide,step-2)

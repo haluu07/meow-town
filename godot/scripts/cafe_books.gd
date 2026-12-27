@@ -14,6 +14,11 @@ var inner: Rect2
 var foot_y: float
 var title_h: float
 var anchor:=-1
+enum Shelf { ALL, UNTRIED, TRAIN, PERFECT }
+var shelf:=Shelf.ALL
+var first_dish:=0
+var guide_items: Array=[]
+var training_recipe:=false
 const Postcard=preload("res://scripts/cafe_postcard.gd")
 var photo_view: SubViewport
 var photo: Postcard
@@ -149,7 +154,18 @@ func _draw() -> void:
 	if s.book=="forecast":icon="bin-"+s.detail
 	if s.book=="sale":icon=m.visit(s.shift.history[s.page].n).who
 	picture(icon,center(Vector2(left+title_h*.43,cy),title_h*.81,title_h*.81))
-	label(title,center(Vector2(panel.get_center().x,cy),width-title_h*1.95,title_h-3),23 if small or tall else 32,TEAL,TITLE)
+	var heading:=center(Vector2(panel.get_center().x,cy),width-title_h*1.95,title_h-3)
+	if s.book=="guide":
+		label(title,center(heading.get_center()-Vector2(0,11),heading.size.x,title_h-23),22 if small else (26 if tall else 29),TEAL,TITLE)
+		var count:=tr2("Đã mở %d · Đã bán %d","Unlocked %d · Served %d")%[_unlocked_count(),s.shift.records.size()]
+		if shelf==Shelf.PERFECT:
+			var lights:=s.shift.lights()
+			count=tr2("Đèn sao %d/%d","Star lights %d/%d")%[lights,s.shift.light_goals.size()]
+			if lights<s.shift.light_goals.size():count+=tr2(" · Còn %d món"," · %d to go")%(s.shift.light_goals[lights]-s.shift.mastered)
+		if shelf==Shelf.TRAIN:count=tr2("Tập không tốn nguyên liệu","Practice uses no supplies")
+		label(count,center(heading.get_center()+Vector2(0,12 if small else 17),heading.size.x,21),15 if small else 16,TAN,BODY)
+	else:
+		label(title,heading,23 if small or tall else 32,TEAL,TITLE)
 	var close_btn:=center(Vector2(panel.end.x-41,cy),45,42)
 	box(close_btn,CREAM,13,COCOA,2,2)
 	for i in [-1,1]:
@@ -294,6 +310,7 @@ func _help() -> void:
 		["tray",tr2("Hai đơn cùng lúc","Two at a time"),tr2("Nhấn Q đổi mèo. Tranh thủ lúc ủ hoặc nướng để làm đơn kia. Khi món đầu xong, có 25 giây đặt cả hai khay ở quầy để nhận 12 xu. Đồng hồ thưởng dừng khi phải chờ mèo làm xong động tác.","Q switches cats. Work on both orders while tea steeps or the oven runs. Once one dish is ready, park both trays within 25 seconds for 12 coins. The bonus timer pauses during locked actions.")],
 		["bell",tr2("Giờ cao điểm","Peak hours"),tr2("Từ ngày 3, chọn Nhận thêm đơn. Làm gần xong cả hai món rồi mới hoàn tất món đầu. Đặt hai khay trong thời gian ghi trên nút và giao cả hai đơn 3 sao để nhận thêm xu ở đơn sau. Trễ mốc này vẫn có thưởng khay đôi trong 25 giây.","From day 3, take a second order. Get both dishes nearly ready before finishing one. Park both trays within the time shown and earn 3 stars on both orders for a tip on the second bill. Miss the target? The 25-second bonus still applies.")],
 		["bin-dairy",tr2("Chuẩn bị cho ngày mai","Order for tomorrow"),tr2("Hết ca, cho Mochi vào kho, ngồi ở bàn rồi dùng máy tính. So lượng dùng được qua đêm với dự báo, tính số gói và chốt đơn. Hàng về sáng mai. Thiếu hàng dễ phải đổi món, mất 8 xu và nhận 1 sao.","At dusk, sit at the stockroom desk and use the computer. Compare overnight stock with demand, choose packs and confirm. Supplies arrive tomorrow. A substitute costs 8 coins and earns 1 star.")]]
+	items.append(["cup",tr2("Thắp đèn ở nhà Mochi","Light up Mochi’s window"),tr2("Trong Sổ món, mở Cần luyện để tập lại mà không tốn nguyên liệu. Mỗi món bán được 3 sao tính một lần. Đạt 3, 10, 20, 35 món rồi cả thực đơn để thắp từng đèn sao. Về nhà buổi tối để ngắm nhé!","In the Menu book, choose Practise to rehearse for free. Each dish you serve with 3 stars counts once. Earn lights for 3, 10, 20, 35 dishes and the full menu. See them at home after closing!")])
 	s.page=clampi(s.page,0,items.size()-1)
 	var row:Array=items[s.page]
 	var side:=minf(inner.size.y*.44,200) if tall else minf(inner.size.x*.31,inner.size.y*.74)
@@ -335,21 +352,145 @@ func _staff() -> void:
 	for i in range(4):
 		action(Rect2(inner.position.x+i*band+3,inner.end.y-outfit_h+3,band-6,outfit_h-9),"outfit",styles[i],i,"gold" if i==s.clothing.get(name_id,0) else "mint",18)
 
+func _unlocked_count() -> int:
+	for i in range(m.data.dishes.size()):
+		if not m.available(m.data.dishes[i],s.shift.room.day):return i
+	return m.data.dishes.size()
+
+func _shelves() -> Array:
+	# Use lifetime bests, not the journal's last 30 receipts. Locked
+	# recipes appear only in the full catalogue with their opening day.
+	var groups: Array=[m.data.dishes,[],[],[]]
+	var two_stars: Array=[]
+	for id: String in m.data.dishes:
+		if not m.available(id,s.shift.room.day):continue
+		match int(s.shift.records.get(id,0)):
+			0:groups[Shelf.UNTRIED].append(id)
+			1:groups[Shelf.TRAIN].append(id)
+			2:two_stars.append(id)
+			3:groups[Shelf.PERFECT].append(id)
+	groups[Shelf.TRAIN].append_array(two_stars)
+	return groups
+
+func _shelf_tabs(groups: Array) -> void:
+	var names: Array=[tr2("Tất cả","All"),tr2("Chưa bán","Untried"),tr2("Cần luyện","Practise"),tr2("3 sao","3 stars")]
+	var stops: Array=[0,.215,.50,.785,1.0] if inner.size.x<520 else [0,.25,.50,.75,1.0]
+	for i in range(names.size()):
+		var left: float=inner.position.x+inner.size.x*stops[i]+2
+		var span: float=inner.size.x*(stops[i+1]-stops[i])-4
+		var chip:=Rect2(left,inner.position.y+2,span,42)
+		var on:=shelf==i
+		var hover:=not s.mobile and chip.has_point(s.hovered)
+		box(chip,TEAL if on else (SUN if hover else CREAM),12,TEAL if on else TAN,1,2)
+		var caption: String=names[i]+" · "+str(groups[i].size())
+		var number_width:=25 if inner.size.x<520 else 36
+		var pill:=center(Vector2(chip.end.x-4-number_width*.5,chip.get_center().y),number_width,25)
+		var space:=Rect2(left+3,chip.position.y,pill.position.x-left-6,chip.size.y)
+		label(names[i],space,15 if inner.size.x<520 else 18,WHITE if on else DARK,TITLE)
+		box(pill,SUN if on else PAPER,9)
+		label(str(groups[i].size()),pill,14 if inner.size.x<520 else 16,COCOA,TITLE)
+		register("shelf",chip,i,caption)
+
+func _empty_shelf(area: Rect2) -> void:
+	var tip: String
+	match shelf:
+		Shelf.UNTRIED:
+			tip=tr2("Bạn đã bán hết các món đang mở!","You've served every available dish!")
+			if s.shift.room.day<m.last_launch:
+				for id: String in m.data.dishes:
+					if m.available(id,s.shift.room.day):continue
+					tip+=" "+tr2("Ngày %d có món mới.","New dishes on day %d.")%m.launch[id]
+					break
+		Shelf.TRAIN:
+			tip=tr2("Món chưa đạt 3 sao sẽ hiện ở đây sau khi bạn phục vụ khách.","Once you serve a dish, it appears here until you earn 3 stars.")
+		Shelf.PERFECT:
+			tip=tr2("Bán %d món khác nhau đạt 3 sao để thắp đèn đầu tiên ở nhà Mochi.","Serve %d different dishes with 3 stars to light up Mochi’s first star at home.")%s.shift.light_goals[0]
+	var size_by:=minf(126,area.size.y*.40)
+	var p:=area.get_center()
+	if shelf==Shelf.PERFECT:
+		window_stars(center(p-Vector2(0,45),minf(area.size.x-32,330),minf(size_by,92)),0)
+	else:picture("mochi",center(p-Vector2(0,49),size_by,size_by))
+	prose(tip,center(p+Vector2(0,size_by*.50+3),minf(area.size.x-18,500),93),18,TEAL,1)
+
+func training_sale(id: String) -> Dictionary:
+	if shelf==Shelf.TRAIN:
+		for row: Dictionary in s.shift.history:
+			if row.dish==id and row.cut==0:return row
+	return {}
+
+# Offer one useful technique, without claiming it caused the low rating.
+# A substitute or an expired bill uses the standard quantities.
+func drill_for(id: String) -> Dictionary:
+	var sale:=training_sale(id)
+	var number:=int(sale.get("n",-1))
+	var tasks:=m.served_tasks(number,id)
+	var step:=0
+	var best:=-1
+	for i in range(tasks.size()):
+		var item: Dictionary=tasks[i]
+		# "swipe" is an input event. Recipes use stroke or circle.
+		# Prefer a hands-on technique over waiting for something to cool.
+		var weight:=int(item.method in RecipeStep.SWINGS)
+		if item.manual:weight=2
+		if item.job in ["extract","whisk","blend","lift","shake","steam"]:weight=3
+		if item.job in ["steep","bake"]:weight=4
+		if item.method=="draw":weight=5
+		if weight>best:
+			best=weight
+			step=i
+	return {"index":step,"title":m.step_name(tasks[step]),"n":number}
+
+func _practice_tip(area: Rect2,id: String) -> void:
+	var drill:=drill_for(id)
+	var vertical:=area.size.x<525
+	if area.size.y<(170 if vertical else 85):return
+	var panel_tip:=center(area.get_center(),minf(area.size.x-8,730),minf(area.size.y-6,172 if vertical else 98))
+	box(panel_tip,PALE,16,TEAL,1,2)
+	var left:=panel_tip.position.x+12
+	var width:=panel_tip.size.x-24
+	var target:=tr2("Tập bước %d","Practise step %d")%(drill.index+1)
+	var button:=center(Vector2(panel_tip.end.x-113,panel_tip.get_center().y),199,47)
+	if vertical:button=center(Vector2(panel_tip.get_center().x,panel_tip.end.y-36),minf(254,width),47)
+	else:width-=217
+	var y:=panel_tip.get_center().y-(29 if vertical else 0)
+	var guest: String=m.visit(drill.n).who if drill.n>=0 else "mochi"
+	var by:=m.ticket(drill.n) if drill.n>=0 else tr2("Mẫu","House")
+	picture(guest,center(Vector2(left+34,y),68,71))
+	label(by+" · "+m.name_of(id),Rect2(left+79,y-37,width-81,33),18,TEAL,TITLE,0)
+	prose(drill.title,Rect2(left+79,y-6,width-81,48),17,DARK,0,BODY)
+	action(button,"drill",target,id,"gold",18)
+
+func _light_tip(area: Rect2) -> void:
+	if area.size.y<134:return
+	var lights:=s.shift.lights()
+	var note:=tr2("Đã thắp sáng cả cửa sổ nhà Mochi!","Mochi’s window is fully lit!")
+	if lights<s.shift.light_goals.size():
+		note=tr2("Đạt 3 sao ở %d món khác nhau để thắp đèn thứ %d tại nhà.","Serve %d different dishes with 3 stars to light star %d at home.")%[s.shift.light_goals[lights],lights+1]
+	window_stars(center(area.get_center()-Vector2(0,28),minf(area.size.x-32,310),72),lights)
+	prose(note,center(area.get_center()+Vector2(0,36),minf(area.size.x-16,510),57),17,TEAL,1)
+
 func _guide() -> void:
+	var groups:=_shelves()
+	guide_items=groups[shelf]
+	var grid:=Rect2(inner.position+Vector2(0,51),inner.size-Vector2(0,51))
 	var cols:=2 if tall else 3
-	var rows:=maxi(2,mini(5,floori(inner.size.y/(83 if tall else 92))))
+	var rows:=clampi(floori(grid.size.y/(88 if tall else 92)),2,5)
 	var per:=rows*cols
-	var pages:=ceili(float(m.data.dishes.size())/per)
-	s.page=clampi(s.page,0,pages-1)
-	var dx:=inner.size.x/cols
-	var dy:=inner.size.y/rows
+	var pages:=maxi(1,ceili(float(guide_items.size())/per))
+	_restore_page(per,pages)
+	first_dish=s.page*per
+	var dx:=grid.size.x/cols
+	var dy:=grid.size.y/rows
+	if guide_items.is_empty():_empty_shelf(grid)
 	for i in range(per):
-		var n:=s.page*per+i
-		if n>=m.data.dishes.size():break
-		var id:String=m.data.dishes[n]
+		var n:=first_dish+i
+		if n>=guide_items.size():break
+		var id:String=guide_items[n]
 		var item:Dictionary=m.data.barMenu[id]
-		var r:=Rect2(inner.position+Vector2((i%cols)*dx+3,floori(float(i)/cols)*dy+4),Vector2(dx-6,dy-9))
-		box(r,PALE if s.shift.records.has(id) else CREAM,13,TAN,1,2)
+		var r:=Rect2(grid.position+Vector2((i%cols)*dx+3,floori(float(i)/cols)*dy+4),Vector2(dx-6,dy-9))
+		var score:=int(s.shift.records.get(id,0))
+		var hot:=not s.mobile and r.has_point(s.hovered) and m.available(id,s.shift.room.day)
+		box(r,SUN if hot else (PALE if score==3 else CREAM),13,TEAL if score==3 else TAN,1,2)
 		var a:=minf(r.size.y-8,dx*.34)
 		var mid:=r.get_center().y
 		picture(id,center(Vector2(r.position.x+4+a*.5,mid),a,a))
@@ -363,11 +504,18 @@ func _guide() -> void:
 			label(tr2("Mở ngày %d","Day %d")%m.launch[id],Rect2(x,price_y,tw,23),16,TAN,TITLE,0)
 			draw_rect(r.grow(-2),Color("#ffecc558"))
 			continue
-		var score:=int(s.shift.records.get(id,0))
-		var price_width:=tw if score==0 else tw*.55
-		label(tr2("%d xu","%d coins")%item.price,Rect2(x,price_y,price_width,23),16,TEAL,BODY,0)
-		for j in range(score):star(Vector2(x+tw*.61+j*tw*.153,price_y+11),minf(tw*.072,11))
+		picture("coin",Rect2(x,price_y+2,19,19))
+		label(str(int(item.price)),Rect2(x+22,price_y,tw*.52-22,23),16,TEAL,BODY,0)
+		if score>0:
+			for j in range(3):
+				star(Vector2(x+tw*.62+j*tw*.153,price_y+11),minf(tw*.070,11),GOLD if j<score else PAPER)
 		register("detail",r,id,m.name_of(id))
+	if not guide_items.is_empty():
+		var taken:=ceili(float(mini(per,guide_items.size()-first_dish))/cols)
+		var spare:=Rect2(grid.position+Vector2(0,taken*dy),Vector2(grid.size.x,grid.size.y-taken*dy))
+		if shelf==Shelf.TRAIN:_practice_tip(spare,guide_items[first_dish])
+		if shelf==Shelf.PERFECT:_light_tip(spare)
+	_shelf_tabs(groups)
 	_footer("",pages)
 
 func _restore_page(rows: int,pages: int) -> void:
@@ -380,7 +528,7 @@ func _recipe() -> void:
 	var n_order:=int(s.recipe_sale.get("n",-1))
 	var sequence:=m.served_tasks(n_order,s.detail)
 	var unlocked:=m.available(s.detail,s.shift.room.day)
-	var intro:=39 if small else 49
+	var intro:=51 if training_recipe else (39 if small else 49)
 	var rows:=maxi(3,mini(9,floori((inner.size.y-intro)/50.0)))
 	var pages:=ceili(float(sequence.size())/rows)
 	_restore_page(rows,pages)
@@ -390,7 +538,16 @@ func _recipe() -> void:
 	var hint:=tr2("Công thức mẫu · Tập không tốn nguyên liệu","House recipe · Practise without using supplies")
 	if n_order>=0:hint=tr2("Tập lại đơn %s · Không tốn nguyên liệu","Practise order %s · No supplies used")%m.ticket(n_order)
 	if not unlocked:hint=tr2("Xem trước · Tập từ ngày %d","Preview · Practise from day %d")%m.launch[s.detail]
-	label(hint,info.grow(-5),16 if tall or small else 19,TEAL,TITLE)
+	if training_recipe and unlocked:
+		# The shelf can be full. Every dish still offers its own short drill.
+		var drill:=drill_for(s.detail)
+		var width:=122 if tall else 168
+		var chip:=Rect2(info.end.x-width-4,info.position.y+3,width,info.size.y-6)
+		var name_box:=Rect2(info.position+Vector2(6,0),Vector2(info.size.x-width-16,info.size.y))
+		var from_order:=tr2("Đơn %s","Order %s")%m.ticket(n_order) if n_order>=0 else tr2("Mẫu","House")
+		prose(from_order+" · "+drill.title,name_box,16,TEAL,0,TITLE)
+		action(chip,"quick_step",tr2("Tập bước %d","Drill step %d")%(drill.index+1),s.detail,"gold",16)
+	else:label(hint,info.grow(-5),16 if tall or small else 19,TEAL,TITLE)
 	for i in range(rows):
 		var n:=s.page*rows+i
 		if n>=sequence.size():break

@@ -100,7 +100,7 @@ func _office() -> void:
 	await _tap("room")
 	while room.dirty()>0 and not stopped:
 		await _tap("clean",room.find_status("dirty"))
-		await _frame(23)
+		await _wait_for_cleaning()
 	await _tap("back")
 	await _tap("warehouse")
 	await _tap("desk")
@@ -126,7 +126,7 @@ func _office() -> void:
 	_check(game.loaded and s.shift.stock.phase=="sent","stock saved")
 	await _tap("start")
 	await _tap("close_day")
-	await _frame(23)
+	await _wait_for_phase("street")
 	await _travel_night("street")
 	await _tap("night_step","street")
 	await _tap("furniture")
@@ -156,7 +156,7 @@ func _office() -> void:
 	_pointer(p-Vector2(0,s.quilt_span*.82),false)
 	await _pose("sleep")
 	_check(s.shift.night.phase=="sleeping" and s.shift.night.quilt_start>.8,"quilt lifted by gesture")
-	await _frame(34)
+	await _wait_for_phase("recap")
 	await _tap("next_day")
 
 func _snap(tag: String) -> void:

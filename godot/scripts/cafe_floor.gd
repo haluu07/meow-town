@@ -95,14 +95,23 @@ func _draw() -> void:
 		var g := t.stop_at(dest)
 		var goal := world*Vector2(g.at.x,(286 if pantry else 368) if g.back else (802 if pantry else 761))
 		if dest=="screen": goal.y=(world*DISPLAY.get_center()).y
-		var border:=64 if pantry else 24
+		var border:=64
 		if goal.x<border or goal.x>w-border:
 			var to_left := goal.x<border
 			var dir := Vector2.LEFT if to_left else Vector2.RIGHT
 			var q := Vector2(29 if to_left else w-29,goal.y)
+			var side:=maxf(52,44/s.zoom)
+			if pantry and tall and t.needs_help():
+				q.y=maxf(q.y,284+side*.5)
 			draw_circle(q,22.0,INK,true,-1,true)
 			draw_circle(q,19.0,GOLD,true,-1,true)
 			arrow(q,dir,12,DARK)
+			# This arrow is painted above the nearest cabinet. Give the same
+			# priority to the tap so it cannot open that cabinet by mistake.
+			# Keep the navigation target as a station, never an ingredient.
+			var edge:=center(q,side,side)
+			edge.position.x=clampf(edge.position.x,0,w-side)
+			register("place",edge,dest,s.location(dest))
 
 func _on_camera(x: float, margin: float) -> bool:
 	return frame.position.x+(x+margin)*factor>=0 and frame.position.x+(x-margin)*factor<=w
@@ -230,9 +239,12 @@ func _spot(st: Dictionary, pantry: bool, closest: String, dest: String) -> void:
 		p.y=minf(safe,p.y)
 	var span := minf(width_of(tag,fs,TITLE)+fs*1.64,212.0 if pantry else (196.0 if id=="pass" else 254.0))
 	var area := center(p,span,fs*1.78)
-	if pantry and ((world*area).position.x<2 or (world*area).end.x>w-2):
-		if rear:register("place",world*Rect2(x-130,249,260,226),id,tag)
-		else:register("place",world*Rect2(x-105,y-143,210,176),id,tag)
+	var touch := Rect2(x-105,y-(196 if rear else (143 if pantry else 33)),210,231 if rear else (176 if pantry else 73))
+	if rear and pantry:touch=Rect2(x-130,249,260,226)
+	register("place",world*touch,id,tag)
+	# Keep partly visible equipment usable, without drawing a clipped word.
+	var label_bounds:=world*area
+	if label_bounds.position.x<3 or label_bounds.end.x>w-3:
 		return
 	var fill := CREAM if pantry and id!="bench" else (TEAL if rear or pantry else RED)
 	var ink := DARK if fill==CREAM else WHITE
@@ -254,7 +266,4 @@ func _spot(st: Dictionary, pantry: bool, closest: String, dest: String) -> void:
 		if pantry:pos=p+Vector2(-span*.5-24,0)
 		draw_circle(pos,19,TEAL,true,-1,true)
 		arrow(pos,Vector2.RIGHT if pantry else Vector2.DOWN,11,SUN)
-	var touch := Rect2(x-105,y-(196 if rear else (143 if pantry else 33)),210,231 if rear else (176 if pantry else 73))
-	if rear and pantry:touch=Rect2(x-130,249,260,226)
-	register("place",world*touch,id,tag)
 	register("place",world*area.grow(4),id,tag)

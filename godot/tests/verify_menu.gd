@@ -101,6 +101,23 @@ func _guest_poses(id: String) -> int:
 func _process(_dt: float) -> void:
 	if Time.get_ticks_msec()-started_at>1600000:_check(false,"menu watchdog")
 
+# On the first tea, use the two arrows at the edges of the phone screen.
+# Get the point from the painted counter, not from the recorded hit map.
+func _follow_arrow(id: String) -> void:
+	await _frame(3)
+	var stock:=s.current.phase=="stock"
+	var p:=Vector2(29 if stock else s.canvas.x-29,(game.floor_view.world*Vector2(0,286 if stock else 761)).y)
+	if not _check(s.hit(p).get("key")=="place" and s.hit(p).get("arg")==id,"edge arrow leads to "+id):return
+	var before:=s.shift.sequence
+	_pointer(p,true)
+	drag_event.edge=true
+	_pointer(p,false)
+	for frame in range(_budget(5)):
+		if s.shift.sequence!=before:break
+		await _frame()
+	_check(s.shift.sequence==before+1,"one arrival by arrow "+id)
+	await _frame(3)
+
 func _ticket(seed: CafeSession) -> void:
 	var id: String=seed.current.guest.dish
 	var number:=seed.current.number
@@ -130,11 +147,13 @@ func _ticket(seed: CafeSession) -> void:
 	await _tap("service")
 	await _tap("assign",s.menu.expert(number))
 	await _walk(t.recipe.zone)
+	var edges:=number==0 and mode=="portrait" and args.has("edges")
 	for pickup in range(t.recipe.needs.size()):
 		var ingredient:=_next_supply(t)
 		if not _check(ingredient!="","remaining ingredient at the current drawer"):return
 		if s.book!="cabinet":
-			await _tap("pin",ingredient)
+			if edges and pickup==0:await _follow_arrow(s.menu.cabinet_of[ingredient])
+			else:await _tap("pin",ingredient)
 			for tick in range(_budget(6)):
 				if s.book=="cabinet":break
 				await _frame()
@@ -150,7 +169,8 @@ func _ticket(seed: CafeSession) -> void:
 		await _frame(2)
 		await _work(t.work)
 	if not _check(t.phase=="carry" and t.missed.is_empty() and s.shift.stock.remaining==stock,"perfect "+id):return
-	await _walk("pass")
+	if edges:await _follow_arrow("pass")
+	else:await _walk("pass")
 	if t.table>0:
 		await _tap("deliver",t.table)
 		for i in range(_budget(3)):
@@ -162,6 +182,10 @@ func _ticket(seed: CafeSession) -> void:
 	if not _check(t.phase=="receipt" and s.shift.served==number+1 and s.shift.history.front().stars==3,"one receipt "+id):return
 	_mark("end")
 	var route:={"id":id,"guest":number,"width":view.size.x,"height":view.size.y,"jobs":t.jobs.size(),"events":events,"save":JSON.parse_string(starter),"receipt":s.shift.history.front()}
+	if number==0:
+		game._flush()
+		route.paid=JSON.parse_string(FileAccess.get_file_as_string(game.archive.file(game.archive.slot)))
+		if not _check(route.paid.shift.current.phase=="receipt" and route.paid.shift.served==1,"first paid fixture"):return
 	if captures:
 		if not _check(photos.has("ready")==(t.recipe.zone!="oven"),id+" presentation"):return
 		if not _check(game.order.table_top.encloses(game.order.tray_bounds) and game.order.tray_bounds.has_point(game.order.contact_at),"resting on the table "+id):return

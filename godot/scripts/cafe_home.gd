@@ -143,6 +143,8 @@ func _street_lights() -> void:
 		draw_circle(p,3,Color(1,.97,.69,.91*b),true,-1,true)
 
 func _furnishings(items: Dictionary, pose: String) -> void:
+	var lit:=s.shift.lights()
+	if lit>0:window_stars(Rect2(624,188,341,91),lit,pose!="preview")
 	if items.has("print"):
 		picture(items.print,Rect2(1190,152,314,236))
 	if items.has("rug"):

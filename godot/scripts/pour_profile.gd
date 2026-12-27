@@ -85,10 +85,22 @@ static func liquid(points: PackedVector2Array, amount: float, lip: Vector2, flow
 	var line := lip.y if flowing else maxf(lip.y, line_at(points, amount))
 	return clip(points, line)
 
-static func paint(c: CatRig, curve: PackedVector2Array, col: Color, crema: bool = false) -> void:
+static func paint(c: CatRig, curve: PackedVector2Array, col: Color, crema: bool = false, shades:=PackedColorArray()) -> void:
 	if curve.size() < 3 or area(curve) < .15:
 		return
-	c.draw_colored_polygon(curve, col)
+	# Reflected light is strongest near the horizontal free surface.
+	# Keep the same clipped geometry even when the pitcher is almost empty.
+	var top:=curve[0].y
+	var bottom:=top
+	for point: Vector2 in curve:
+		top=minf(top,point.y)
+		bottom=maxf(bottom,point.y)
+	var colors:=PackedColorArray()
+	var deep:=shades[0] if shades.size()==2 else col.darkened(.19 if col.s>.22 else .065)
+	var light:=shades[1] if shades.size()==2 else col.lightened(.13)
+	for point: Vector2 in curve:
+		colors.append(light.lerp(deep,(point.y-top)/maxf(1.0,bottom-top)))
+	c.draw_polygon(curve,colors)
 	for i in range(curve.size()):
 		var a := curve[i-1]
 		var b := curve[i]

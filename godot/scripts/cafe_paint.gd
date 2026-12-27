@@ -188,6 +188,37 @@ func star(p: Vector2, r: float, c: Color=GOLD) -> void:
 	points.append(points[0])
 	draw_polyline(points,COCOA,maxf(1.0,r*.1),true)
 
+# The same strand hangs in the book and over Mochi's window.
+func window_stars(area: Rect2,lit: int,shimmer:=false) -> void:
+	var count:=s.shift.light_goals.size()
+	var radius:=minf(area.size.x/(count*2.9),area.size.y*.22)
+	var rope:=PackedVector2Array()
+	var pieces:=count*4
+	for i in range(pieces+1):
+		var u:=float(i)/pieces
+		rope.append(area.position+Vector2(u*area.size.x,(.06+1.25*u*(1.0-u))*area.size.y))
+	draw_polyline(rope,INK,maxf(2,radius*.25),true)
+	draw_polyline(rope,Color("#da9852"),maxf(1,radius*.1),true)
+	for p in [rope[0],rope[pieces]]:
+		draw_circle(p,radius*.24,INK,true,-1,true)
+		draw_circle(p,radius*.15,SUN,true,-1,true)
+	for i in range(count):
+		var top:=rope[2+i*4]
+		var at:=top+Vector2(0,radius*(1.28 if i%2 else 1.67))
+		var active:=i<lit
+		draw_line(top,at,COCOA,maxf(2,radius*.19),true)
+		draw_circle(top,radius*.16,SUN,true,-1,true)
+		if active:
+			var pulse:=1.0+.08*sin(s.timer*2+i*1.6) if shimmer and not s.quiet else 1.0
+			for ring in range(3):
+				draw_circle(at,radius*pulse*(2.1-.38*ring),Color(1,.72,.20,.10+.038*ring),true,-1,true)
+		star(at,radius,Color("#ffb939") if active else Color("#786451"))
+		if active:
+			star(at,radius*.67,Color("#fff4a8"))
+			draw_circle(at-Vector2(.16,.2)*radius,radius*.15,WHITE,true,-1,true)
+		else:
+			draw_arc(at,radius*.25,.1,2.65,7,Color("#d8ad84"),maxf(1,radius*.12),true)
+
 func paw(p: Vector2, r: float, c: Color) -> void:
 	ellipse(p+Vector2(0,r*0.34),r*.71,r*.54,c)
 	for i in range(4):

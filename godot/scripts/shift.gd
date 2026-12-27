@@ -15,6 +15,9 @@ var sequence := 0
 var streak := 0
 var double_time := 0.0
 var records: Dictionary = {}
+# Derive achievements from paid ratings. Never persist a separate counter.
+var mastered:=0
+var light_goals: Array[int]=[3,10,20,35]
 var history: Array = []
 var pairing := 0
 var _offer_number:=-1
@@ -23,8 +26,14 @@ var _can_supply:=false
 
 func _init(archive: CounterData) -> void:
 	menu = archive
+	light_goals.append(menu.data.dishes.size())
 	stock = PantryStock.new(menu)
 	current = CounterTicket.new(menu,0)
+
+func lights() -> int:
+	for i in range(light_goals.size()):
+		if mastered<light_goals[i]:return i
+	return light_goals.size()
 
 func offer() -> bool:
 	return partner==null and current.number%3==1 and not menu.last(current.number) and current.phase=="walk"
@@ -248,7 +257,9 @@ func _pay(t: CounterTicket) -> String:
 	if tip>0:history[0].tip=tip
 	if history.size()>30:
 		history.pop_back()
-	records[t.guest.dish]=maxi(records.get(t.guest.dish,0),stars)
+	var best:=int(records.get(t.guest.dish,0))
+	if stars==3 and best<3:mastered+=1
+	records[t.guest.dish]=maxi(best,stars)
 	coins += gain-fee
 	served += 1
 	t.phase="receipt"
@@ -396,8 +407,10 @@ func restore(d: Dictionary) -> bool:
 	sequence=int(d.sequence)
 	history=d.history.duplicate(true)
 	records=d.records.duplicate()
+	mastered=0
 	for key: String in records:
 		records[key] = int(records[key])
+		if records[key]==3:mastered+=1
 	for row: Dictionary in history:
 		for key in ["n","stars","coins","bonus","streak","table","fee","cut"]:
 			row[key] = int(row[key])

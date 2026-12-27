@@ -24,6 +24,7 @@ var books_stack: Array[Dictionary] = []
 var last_saved := 0.0
 var wake_assets: Array = []
 var evening_assets: Array[String]=[]
+var rooms:=preload("res://scripts/scene_warmup.gd").new()
 var warm_at:=0.0
 var active := false
 var loaded := false
@@ -83,10 +84,11 @@ func _ready() -> void:
 	_prime_visit()
 	s.part("orchard")
 	wake_assets.append_array(["dining-chair","dining-table","mit","used-tray"])
-	evening_assets.assign(["night-tall" if s.portrait else "night","storeroom","mochi-lane","mochi-home"])
+	_plan_evening()
 	if s.shift.room.closing!=0:
-		for id: String in evening_assets:s.icon(id)
-		evening_assets.clear()
+		# A saved shop opens directly into one room. Defer rooms ahead
+		# and skip rooms the player has already left.
+		if not evening_assets.is_empty():s.icon(evening_assets.pop_front())
 		_prime_home()
 	active=true
 	_sync_views(0)
@@ -100,6 +102,22 @@ func _prime_visit() -> void:
 		if not s.textures.has("art/bin-"+id):wake_assets.push_front("bin-"+id)
 	for id: String in CounterData.CABINETS.keys()+["case-bench"]:
 		if not s.textures.has("art/"+id) and not wake_assets.has(id):wake_assets.append(id)
+
+func _plan_evening() -> void:
+	var night:="night-tall" if s.portrait else "night"
+	var phase:=s.shift.night.phase
+	var store:=s.shift.stock.phase
+	var order: Array[String]=[]
+	if phase=="day" or phase=="shutter":
+		if store not in ["idle","sent"]:order.append("storeroom")
+		order.append(night)
+		if store=="idle":order.append("storeroom")
+	if phase in ["day","shutter","street"]:order.append("mochi-lane")
+	order.append("mochi-home")
+	evening_assets.clear()
+	for id: String in order:
+		if not s.textures.has("art/"+id):evening_assets.append(id)
+	if rooms.pending!="" and (evening_assets.is_empty() or rooms.pending!=evening_assets.front()):rooms.clear()
 
 func _prime_home() -> void:
 	var ids:=["pj-down","pj-right","pj-up","pj-brush-l","pj-brush-r","pj-rinse","pj-soap","pj-splash","pj-towel"]
@@ -116,7 +134,9 @@ func _layout() -> void:
 	if size.x<1 or size.y<1:return
 	var touch:=DisplayServer.is_touchscreen_available() or OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
 	if touch_override>=0:touch=touch_override==1
+	var tall:=s.portrait
 	s.layout(size,touch)
+	if active and tall!=s.portrait:_plan_evening()
 	controls.reset(true)
 	# A phone rotation changes how many rows fit on a page. Keep the
 	# first visible order/step, or the exact bill if one is open.
@@ -125,10 +145,11 @@ func _layout() -> void:
 			if item.key in ["sale","practise"]:
 				books.anchor=int(item.arg)
 				break
+	elif s.book=="guide" and books.anchor<0:books.anchor=books.first_dish
 	s.actions.clear()
 	if s.office_anchor=="":s.office_anchor=s.office_first
 	if practice and practice.visible:practice.reshape(s)
-	elif s.book not in ["sale","diary","recipe"]:s.page=0
+	elif s.book not in ["sale","diary","recipe","guide"]:s.page=0
 	s.focus=-1
 	if active:_sync_views(0)
 
@@ -176,6 +197,7 @@ func _suspend() -> void:
 	_flush()
 
 func _exit_tree() -> void:
+	rooms.clear()
 	if active:
 		_flush()
 		audio.stop_all()
@@ -264,8 +286,9 @@ func _process(delta: float) -> void:
 		# Space night scenes over natural breaks between orders, never during
 		# a timed pour, a paired ticket, or a walk across the floor.
 		if s.shift.room.closing!=0 or (s.current.phase in ["receipt","talk"] and s.shift.served>0 and not s.shift.partner):
-			s.icon(evening_assets.pop_front())
-			warm_at=s.clock+2.0
+			if rooms.advance(s,evening_assets.front()):
+				evening_assets.pop_front()
+				warm_at=s.clock+2.0
 	_sync_views(dt)
 
 ## Keep the last canvas commands AND the hit map that was painted with them.
@@ -317,6 +340,9 @@ func _reading_receipt() -> bool:
 func _open(book: String) -> void:
 	if book==s.book:return
 	books.anchor=-1
+	if book=="guide":
+		books.shelf=CafeBooks.Shelf.ALL
+		books.first_dish=0
 	if s.book!="":books_stack.append({"book":s.book,"page":s.page,"detail":s.detail})
 	s.book=book
 	s.focus=-1
@@ -339,7 +365,11 @@ func _back() -> void:
 	if s.book=="cabinet":s.current.opened=""
 	if s.book=="photo":books.close_photo()
 	books.anchor=s.page if s.book=="sale" else -1
-	if s.book=="recipe":s.recipe_sale={}
+	if s.book=="recipe":
+		s.recipe_sale={}
+		books.training_recipe=false
+		if not books_stack.is_empty() and books_stack.back().book=="guide":
+			books.anchor=books.guide_items.find(s.detail)
 	controls.reset(true)
 	s.actions.clear()
 	s.focus=-1
@@ -373,7 +403,7 @@ func _toggle(key: String) -> void:
 	_edited()
 	_flush()
 
-func _practise(index: int) -> void:
+func _practise(index: int,single: bool=false) -> void:
 	if s.book!="recipe" or not s.entered or not s.menu.available(s.detail,s.shift.room.day):return
 	if index<0 or index>=s.menu.data.barMenu[s.detail].actions.size():return
 	_flush()
@@ -384,7 +414,7 @@ func _practise(index: int) -> void:
 		add_child(practice)
 		practice.setup(s,audio)
 		practice.leave.connect(_end_practice)
-	practice.begin(s,s.detail,index)
+	practice.begin(s,s.detail,index,single)
 
 func _end_practice() -> void:
 	books.anchor=practice.origin
@@ -429,6 +459,14 @@ func _command(key: String,arg: Variant=null) -> void:
 			if not loaded or s.recovered or not _reading_receipt():_edited()
 			_flush()
 		"toggle":_toggle(arg)
+		"shelf":
+			if s.book!="guide" or not arg is int or arg<0 or arg>CafeBooks.Shelf.PERFECT or books.shelf==arg:return
+			books.shelf=arg
+			books.anchor=-1
+			books.first_dish=0
+			s.page=0
+			s.focus=-1
+			s.actions.clear()
 		"page":
 			books.anchor=-1
 			if s.book=="":
@@ -496,8 +534,20 @@ func _command(key: String,arg: Variant=null) -> void:
 			elif not s.menu.available(arg,s.shift.room.day):return
 			if s.book=="sale" and s.shift.history[s.page].dish!=arg:return
 			s.recipe_sale=s.shift.history[s.page] if s.book=="sale" else {}
+			books.training_recipe=s.book=="guide" and books.shelf==CafeBooks.Shelf.TRAIN
+			# The training shelf offers a rematch with this guest, including
+			# the original quantities. Old scores outlive their receipt.
+			if s.book=="guide":s.recipe_sale=books.training_sale(arg)
 			_open("recipe")
 			s.detail=arg
+		"drill":
+			if s.book!="guide" or books.shelf!=CafeBooks.Shelf.TRAIN or not arg is String:return
+			if arg not in books.guide_items or not s.menu.available(arg,s.shift.room.day):return
+			_command("detail",arg)
+			if s.book=="recipe":_command("quick_step",arg)
+		"quick_step":
+			if s.book!="recipe" or not books.training_recipe or s.detail!=arg:return
+			_practise(int(books.drill_for(arg).index),true)
 		"practise":
 			if arg is int:_practise(arg)
 		"outfit":
@@ -647,6 +697,7 @@ func _attempt(key: String,arg: Variant=null) -> void:
 			if code!="morning" and s.current.phase=="till" and s.current.near()=="till":
 				s.shift.attempt("use","till")
 			if code=="morning":
+				_plan_evening()
 				s.toast(s.menu.text("Đã nhận hàng. Chào ngày mới!","Delivery received. Good morning!") if s.shift.stock.last_spent>0 else s.menu.text("Hôm nay dùng hàng còn trong kho.","Using the remaining stock today."),true,2.5)
 		"dusk","computer","check_order":
 			if code=="check_order":s.editor_anchor=s.office_anchor if s.office_anchor!="" else s.office_first

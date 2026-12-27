@@ -51,9 +51,16 @@ func _run() -> void:
 		_check(s.focus>=0,"keyboard navigation")
 	await _tap("guide")
 	await _measure("guide",true)
+	# Compact landscape pages can fit fewer cards under the four filters.
+	# Follow the visible pager and measure again once the next page settles.
+	for page in range(s.page_count):
+		if not _find("detail","peach").is_empty():break
+		await _tap("page",1)
+		await _measure("guide-page-"+str(s.page),true)
 	await _tap("detail","peach")
 	await _measure("recipe",true)
 	await _tap("back")
+	_check(not _find("detail","peach").is_empty(),"keep the selected recipe page after returning")
 	await _tap("back")
 	await _tap("back")
 	await _tap("ask")

@@ -329,9 +329,9 @@ func _key(e: InputEventKey) -> void:
 		return
 	if s.book!="" or not s.entered or s.shift.room.closing!=0:
 		if not s.entered and s.book=="" and accept:_send("start")
-		elif s.book in ["diary","sale","recipe"] and code in [KEY_LEFT,KEY_RIGHT,KEY_A,KEY_D] and s.page_count>1:
+		elif s.book in ["diary","sale","recipe","guide"] and code in [KEY_LEFT,KEY_RIGHT,KEY_A,KEY_D] and s.page_count>1:
 			_send("page",1 if code in [KEY_RIGHT,KEY_D] else -1)
-		elif s.book in ["diary","sale","recipe"] and accept and s.focus<0 and not _choices().is_empty():
+		elif s.book in ["diary","sale","recipe","guide"] and accept and s.focus<0 and not _choices().is_empty():
 			_fire(_choices()[0])
 		elif s.book=="cabinet" and code>=KEY_1 and code<=KEY_8:
 			var contents:=s.menu.contents(s.current.opened,s.shift.room.day)

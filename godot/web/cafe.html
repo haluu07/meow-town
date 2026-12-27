@@ -88,6 +88,64 @@ window.meowTownTouches=(()=>{
       }
     }
 })()
+// Decode the room already in the game pack, without a second download.
+// Callers fall back to the normal Godot loader on unsupported browsers.
+window.meowTownRooms=typeof createImageBitmap==='function'?{
+  decode(source,width,height){
+    let bitmap,closed=false
+    const release=()=>{
+      bitmap?.close?.()
+      bitmap=null
+    }
+    const job={
+      done:false,ready:false,data:null,
+      close(){
+        closed=true
+        release()
+        this.ready=false
+        this.data=null
+      },
+      read(){
+        if(!this.ready||closed)return false
+        this.ready=false
+        const canvas=document.createElement('canvas')
+        try{
+          canvas.width=width
+          canvas.height=height
+          const ctx=canvas.getContext('2d',{alpha:false,willReadFrequently:true})
+          if(!ctx)return false
+          ctx.drawImage(bitmap,0,0)
+          this.data=ctx.getImageData(0,0,width,height).data.buffer
+          return true
+        }catch{return false}finally{
+          release()
+          canvas.width=canvas.height=1
+        }
+      }
+    }
+    const unpack=async()=>{
+      try{
+        let bytes
+        if(typeof Uint8Array.fromBase64==='function')bytes=Uint8Array.fromBase64(source)
+        else{
+          const raw=atob(source)
+          bytes=new Uint8Array(raw.length)
+          for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
+        }
+        source=null
+        const blob=new Blob([bytes],{type:'image/webp'})
+        bytes=null
+        bitmap=await createImageBitmap(blob)
+        job.ready=!closed&&bitmap.width===width&&bitmap.height===height
+      }catch{}finally{
+        if(!job.ready)release()
+        job.done=true
+      }
+    }
+    unpack()
+    return job
+  }
+}:null
 // Stream the long track from the versioned HTTP URL. Decoding a whole song
 // into Web Audio samples in the first input handler blocks the game thread.
 window.meowTownMedia=(()=>{

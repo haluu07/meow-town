@@ -5,6 +5,8 @@ const WARE: Texture2D=preload("res://kit/glassware.webp")
 const ACCENTS: Texture2D=preload("res://kit/accents.webp")
 const TEATIME: Texture2D=preload("res://kit/teatime.webp")
 const WASH: Texture2D=preload("res://kit/liquids.webp")
+const PITCHERS: Texture2D=preload("res://kit/pitchers.svg")
+enum { JUG_BACK, JUG_FRONT, COLLAR, SHAKER_LID, JUG_HANDLE, BLENDER_LID }
 enum { TALL, ROUND, CAN, MUG, CUBE, CREAM }
 enum { ESPRESSO, LATTE, GREEN, MINT, SPICE, ROSE, PEARL, PEACH, FOAM }
 enum { MATCHA, COFFEE, PUREE, TEA, FIZZ, CRUSH }
@@ -51,6 +53,22 @@ static func height(curve: PackedFloat32Array,fraction: float) -> float:
 
 static func tile(index: int,size: int) -> Rect2:
 	return Rect2(index%3*size,floori(index/3.0)*size,size,size)
+
+# The lip and foot share PourProfile's local coordinates. The same artwork
+# follows the actual pivot on the mat, in the air, and during a return pour.
+static func pitcher(c: CafePaint,cell: int,r: float,h: float,at:=Vector2.ZERO) -> void:
+	var scale_by:=Vector2(r/76.0,h/164.0)
+	var pivot:=Vector2(104,188)
+	if cell==JUG_HANDLE:
+		pivot=Vector2(104,104)
+		scale_by=Vector2(.0061*r,.00465*h)
+		at=Vector2(1.02*r,-.51*h)
+	elif cell==SHAKER_LID or cell==BLENDER_LID:
+		pivot=Vector2(104,108)
+		scale_by.y=1.0
+	var frame:=Vector2(208,216)
+	var src:=Rect2(Vector2(cell%3,floori(cell/3.0))*frame*2.0,frame*2.0)
+	c.draw_texture_rect_region(PITCHERS,Rect2(at-pivot*scale_by,frame*scale_by),src)
 
 # The same glazed set is on the bench, in the overhead view and on
 # the guest's saucer. The glaze is independent of the latte drawing.

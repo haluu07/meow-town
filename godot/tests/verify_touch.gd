@@ -520,44 +520,46 @@ func _shake_path() -> void:
 		_check(w.count==0 and s.shift.sequence==seq and b.pose.now.is_equal_approx(home),"partial shake returns to rest")
 	var stock:=s.shift.stock.remaining.duplicate()
 	var previous:=home
-	# Queue a rapid combination. The last beat ends the step and releases
-	# the pointer before the first movement has even finished animating.
-	for axis: Vector2 in [Vector2.UP,Vector2.DOWN,Vector2.LEFT,Vector2.RIGHT,Vector2.UP]:
-		_pointer(start,true)
-		_drag(start+axis*17)
-		_drag(start+axis*59)
-		_pointer(start+axis*59,false)
-		for sample in range(2):
-			await _frame()
-			if not s.quiet:
-				_check(b.pose.now.distance_to(previous)<32,"no jump on pickup")
-				previous=b.pose.now
-	if not _check(w.count==5 and s.shift.sequence==seq+5,"one shake per stroke "+str([w.count,s.shift.sequence-seq])):return
-	if not s.quiet:
-		var seen:={}
-		var level:=b.contents.level
-		for frame in range(_budget(5.8)):
-			await _frame()
-			var pose:=b.pose
-			if pose.w!=w or pose.action!="stroke":break
-			var at:=pose.now
-			var n:=pose.count
-			var delta:=at-Vector2(-21,146)
-			_check(at.y<=home.y+.1,"base stays above the counter")
-			_check(at.distance_to(previous)<32,"no jump between shaker movements "+str([n,previous,at]))
-			_check(is_equal_approx(level,b.contents.level),"no change in volume while sealed")
-			_check(pose.right.distance_to(pose.stage*(pose.lid+Vector2(0,-20)))<18,"hold the cap during every shake")
-			previous=at
-			if n in [1,2,5]:
-				_check(absf(delta.x)<14,"upright stroke stays upright")
-				if (delta.y>27 if n==2 else delta.y< -39):
-					seen[n]=true
-					await _snap("shake-y-"+str(n))
-			elif absf(delta.x)>55:
-				_check((delta.x<0)==(n==3),"sideways stroke keeps its direction")
+	# A new flick every two frames. At 12 FPS the first swing peaks
+	# while the other inputs are still arriving. Watch the entire sequence.
+	var axes: Array[Vector2]=[Vector2.UP,Vector2.DOWN,Vector2.LEFT,Vector2.RIGHT,Vector2.UP]
+	var input_frames:=axes.size()*2
+	var seen:={}
+	var level:=b.contents.level
+	for frame in range(input_frames+_budget(5.8)):
+		if frame<input_frames and frame%2==0:
+			var axis:=axes[frame>>1]
+			_pointer(start,true)
+			_drag(start+axis*17)
+			_drag(start+axis*59)
+			_pointer(start+axis*59,false)
+		await _frame()
+		if s.quiet:
+			if frame+1>=input_frames:break
+			continue
+		var pose:=b.pose
+		var at:=pose.now
+		_check(at.distance_to(previous)<32,"no jump between shaker movements "+str([pose.count,previous,at]))
+		previous=at
+		if pose.w!=w or pose.action!="stroke":
+			if frame+1>=input_frames:break
+			continue
+		var n:=pose.count
+		var delta:=at-Vector2(-21,146)
+		_check(at.y<=home.y+.1,"base stays above the counter")
+		_check(is_equal_approx(level,b.contents.level),"no change in volume while sealed")
+		_check(pose.right.distance_to(pose.stage*(pose.lid+Vector2(0,-20)))<18,"hold the cap during every shake")
+		if n in [1,2,5]:
+			_check(absf(delta.x)<14,"upright stroke stays upright")
+			if (delta.y>27 if n==2 else delta.y< -39):
 				seen[n]=true
-				await _snap("shake-x-"+str(n))
-		if not _check(seen.size()==5,"motion keeps each queued axis through the final shake "+str(seen)):return
+				await _snap("shake-y-"+str(n))
+		elif absf(delta.x)>55:
+			_check((delta.x<0)==(n==3),"sideways stroke keeps its direction")
+			seen[n]=true
+			await _snap("shake-x-"+str(n))
+	if not _check(w.count==5 and s.shift.sequence==seq+5,"one shake per stroke "+str([w.count,s.shift.sequence-seq])):return
+	if not s.quiet and not _check(seen.keys()==[1,2,3,4,5],"motion keeps each queued axis through the final shake "+str(seen)):return
 	await _settle()
 	_check(s.current.work.job=="open" and s.shift.stock.remaining==stock,"same stock, ready to open the shaker")
 
