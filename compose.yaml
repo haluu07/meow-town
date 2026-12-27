@@ -5,7 +5,7 @@ services:
       context: .
     image: meow-town:${MEOW_IMAGE_TAG:-local}
     ports:
-      - "${MEOW_BIND:-127.0.0.1}:${MEOW_PORT:-8080}:8080"
+      - "${MEOW_BIND:-0.0.0.0}:${MEOW_PORT:-1007}:8080"
     restart: unless-stopped
     read_only: true
     tmpfs:

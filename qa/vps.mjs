@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto'
 import {brotliDecompressSync,gunzipSync} from 'node:zlib'
 import assert from 'node:assert/strict'
 const {files,version}=JSON.parse(await readFile('deploy/snapshot.json','utf8'))
-const port=Number(process.env.MEOW_PORT||8080)
+const port=Number(process.env.MEOW_PORT||1007)
 const agent=new Agent({keepAlive:true,maxSockets:8})
 const digest=b=>createHash('sha256').update(b).digest('hex')
 const request=(path,headers={},method='GET')=>new Promise((ok,fail)=>{

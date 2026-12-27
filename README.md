@@ -11,22 +11,17 @@ git clone --depth 1 https://github.com/haluu07/meow-town.git
 cd meow-town
 docker compose up -d --build --wait
 docker compose ps
-curl -fsS http://127.0.0.1:8080/healthz
+curl -fsS http://127.0.0.1:1007/healthz
 ```
 
-Cổng mặc định chỉ lắng nghe trên máy chủ. Nếu đã có Nginx hoặc Caddy trên VPS, chuyển toàn bộ tên miền đến `http://127.0.0.1:8080` và mở `https://ten-mien-cua-anh/godot/`. Giữ nguyên đường dẫn và các header `Content-Encoding`, `Vary`, `Cache-Control`, `Range`. Ví dụ với Caddy đang chạy trên máy chủ, thay tên miền mẫu bằng tên miền thật.
+Mở **`http://IP-VPS:1007/godot/`** để chơi bản chính, hoặc `http://IP-VPS:1007/choi` để chơi bản nhẹ. Thay `IP-VPS` bằng IP của máy. Compose mặc định công khai cổng TCP **1007** trên mọi địa chỉ IPv4 của VPS và ánh xạ vào 8080 bên trong container. Kiểm tra quy tắc của nhà cung cấp VPS nếu không truy cập được từ bên ngoài. Nếu có tệp `.env` cũ, kiểm tra biến `MEOW_PORT` trong đó.
+
+Nếu chỉ muốn truy cập qua tên miền HTTPS, tạo `.env` cạnh `compose.yaml` với `MEOW_BIND=127.0.0.1` và `MEOW_PORT=1007`, sau đó chạy lại `docker compose up -d --wait`. Trỏ proxy của toàn bộ tên miền đến `http://127.0.0.1:1007` và giữ nguyên đường dẫn, `Content-Encoding`, `Vary`, `Cache-Control` và `Range`. Ví dụ với Caddy đang chạy trên máy chủ, thay tên miền mẫu bằng tên miền thật.
 
 ```caddyfile
 game.example.com {
-    reverse_proxy 127.0.0.1:8080
+    reverse_proxy 127.0.0.1:1007
 }
-```
-
-Muốn thử ngay bằng IP, tạo tệp `.env` cạnh `compose.yaml` với hai dòng sau rồi chạy lại `docker compose up -d --wait`. Cách này mở cổng ra bên ngoài. Chỉ cho phép IP thử nghiệm qua tường lửa của nhà cung cấp. Mở `http://IP-VPS:8080/godot/`. Khi đã có proxy HTTPS, chuyển `MEOW_BIND` về `127.0.0.1`.
-
-```dotenv
-MEOW_BIND=0.0.0.0
-MEOW_PORT=8080
 ```
 
 Có thể chọn cổng khác trong `.env`. Nếu proxy cũng ở trong Docker, kết nối hai dịch vụ vào cùng mạng Docker và dùng cổng nội bộ 8080 của dịch vụ `web`.
