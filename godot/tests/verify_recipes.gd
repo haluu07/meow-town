@@ -323,6 +323,7 @@ func _mistaken_amount(start: CafeShift,id: String) -> void:
 		s=_reload(s,label+" failed")
 		_check(s.current.phase=="make" and s.current.active_index==index and s.current.work.count==wrong,label+" keep this dose after reload")
 		_check(s.current.tray==tray and s.current.portion_misses==i+1 and s.current.needs_help()==(i==1),label+" guide after second miss")
+		_check(not s.current.has_measure_note(),label+" keep the request hidden until the order is read")
 	var count:=s.current.work.count
 	_check(s.attempt("notes")=="to_screen" and s.current.target()=="screen",label+" reader directions")
 	_travel(s.current,"screen")
@@ -331,7 +332,34 @@ func _mistaken_amount(start: CafeShift,id: String) -> void:
 	s=_reload(s,label+" reader")
 	_travel(s.current,s.current.recipe.zone)
 	_check(s.attempt("use")=="resumed" and s.current.phase=="make" and s.current.work.count==count,label+" back to the measure")
+	_check(s.current.has_measure_note(),label+" earned guidance for this step")
+	var bench:=CafeBench.new()
+	bench.t=s.current
+	bench.work=s.current.work
+	bench.m=menu
+	var lang:=menu.language
+	for language in [0,1]:
+		menu.language=language
+		var hint:=bench._portion_hint()
+		var target:=menu.measure(bench.work.step,bench.work.goal)
+		var diff:=menu.measure(bench.work.step,absi(count-bench.work.goal))
+		_check(hint.contains(target) and hint.contains(diff),label+" correct quantity and difference")
+		_check(hint.contains(menu.text("bớt","remove"))==(count>bench.work.goal),label+" direction of correction")
+	menu.language=lang
+	bench.free()
+	# A later personalised ingredient must earn a separate reminder.
+	# Finish this measure, then try one wrong amount on the next one.
+	for i in range(index+1,s.current.jobs.size()):
+		var later: Dictionary=s.current.jobs[i]
+		if not later.manual:continue
+		_until(s,n,"make",later.job)
+		_check(s.current.active_index==i and not s.current.has_measure_note(),label+" note stays with its original ingredient")
+		for j in range(2 if s.current.work.goal==1 else 1):
+			_check(s.attempt("scoop")=="measure",label+" fresh measure")
+		_check(s.attempt("confirm")=="portion_error" and s.current.portion_misses==1 and not s.current.needs_help() and not s.current.has_measure_note(),label+" first error on the second ingredient")
+		break
 	_until(s,n,"carry")
+	_check(not s.current.has_measure_note(),label+" no reminder on tray")
 	_check(s.stock.remaining==reserved and not s.current.rush,label+" one serving through handoff")
 	_cash(s,id,false)
 	retries+=1

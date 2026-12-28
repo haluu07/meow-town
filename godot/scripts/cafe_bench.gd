@@ -68,7 +68,9 @@ func _tools() -> void:
 	if work.portions:
 		var jug:=s.drop_target
 		register("dose",jug,null,tr2("Vuốt ca hoặc đĩa","Swipe the measure or plate"))
-		if work.count>0 or s.input_action=="dose":
+		# While pouring excess into the return cup the measure is in
+		# the cat's paw. Don't leave idle arrows floating in its old spot.
+		if s.input_action=="dose" or (work.count>0 and not pose.backwards):
 			_lift_marks(jug,"dose")
 	if work.method=="circle" and s.input_action=="swipe":
 		_turn_meter(area)
@@ -266,6 +268,7 @@ func _readout() -> void:
 	label(title,center(Vector2(x,y),span,33),22 if tall or small else 27,WHITE,TITLE)
 	var space:=center(Vector2(x,y+(33 if small or (tall and timed) else 41)),span,42 if tall or small else 50)
 	var good:=(work.heating or s.held) and work.band()=="good"
+	if work==t.work and t.has_measure_note():good=work.count==work.goal
 	prose(_hint(),space,17 if tall or small else 21,PALE if good else SUN,1)
 	if timed:
 		var mid:=Vector2(w*.5,cut+91) if tall else Vector2(w*.79,cut+d*.5)
@@ -279,7 +282,9 @@ func _hint() -> String:
 				return tr2("Vuốt ngang thêm một chút hoặc thả để huỷ.","Swipe a little farther sideways or let go to cancel.")
 			if work.job=="flour":return tr2("Thả tay để rây một phần bột.","Release to sift one batch.")
 			return tr2("Thả tay để lau nốt vành tay pha.","Release to finish wiping the rim.")
-		if work.portions and work.count>=work.capacity():return tr2("Đã đầy. Vuốt ca xuống để bớt.","Full. Swipe the measure down to remove one.")
+		if work.portions and work.count>=work.capacity():
+			if work.arranging:return tr2("Đĩa đầy rồi. Vuốt đĩa xuống để bớt.","Plate full. Swipe the plate down to remove a berry.")
+			return tr2("Đã đầy. Vuốt ca xuống để bớt.","Full. Swipe the measure down to remove one.")
 		if Touch.can_drop(s.pressed_at,s.drag,s.drop_target,work):
 			if work.job in RecipeStep.BATHS:
 				if work.heating:return tr2("Thả tay để nhấc ra và để ráo.","Release to lift out and drain.")
@@ -368,6 +373,20 @@ func _hint() -> String:
 	return _hold_hint()
 
 func _portion_hint() -> String:
+	if work==t.work and t.has_measure_note():
+		var target:=m.measure(work.step,work.goal)
+		var delta:=work.goal-work.count
+		if delta==0:
+			var finish:=tr2("Vuốt đĩa lên để chốt.","Swipe the plate up to finish.") if work.arranging else tr2("Vuốt ca lên để chốt.","Swipe the measure up to finish.")
+			return tr2("Đủ %s. ","Got %s. ")%target+finish
+		var note:=tr2("Đơn ghi %s. ","Order calls for %s. ")%target
+		var diff:=m.measure(work.step,absi(delta))
+		if delta<0:
+			var remove:=tr2("Vuốt đĩa xuống để bớt %s.","Swipe the plate down to remove %s.") if work.arranging else tr2("Vuốt ca xuống để bớt %s.","Swipe the measure down to remove %s.")
+			return note+remove%diff
+		if work.arranging:return note+tr2("Kéo thêm %s lên bánh.","Add %s to the tart.")%diff
+		if work.step.get("unit",1)>1:return note+tr2("Thêm %s, mỗi lần %d ml.","Add %s, %d ml at a time.")%[diff,int(work.step.unit)]
+		return note+tr2("Thêm %s vào ca.","Add %s to the measure.")%diff
 	if work.arranging:return tr2("Chạm dâu hoặc kéo lên bánh. Vuốt đĩa xuống để bớt, lên để chốt.","Tap or drag a berry onto the tart. Swipe the plate down to remove, up to finish.")
 	var intro:=tr2("Chạm muỗng hoặc kéo vào ca.","Tap the scoop or drag to the jug.")
 	if work.step.get("unit",1)>1:

@@ -10,7 +10,10 @@ const old=Number(process.env.LEGACY_PORT||5303)
 const modern=Number(process.env.MEOW_PORT||1007)
 let upstream=old
 const proxy=createServer((req,res)=>{
-  const target=request({host:'127.0.0.1',port:upstream,path:req.url,method:req.method,headers:req.headers},r=>{
+  // The old static server accepts only its own loopback authority.
+  // Keep the browser origin intact when the proxy switches to the account API.
+  const headers=upstream===old?{...req.headers,host:'127.0.0.1:'+old}:req.headers
+  const target=request({host:'127.0.0.1',port:upstream,path:req.url,method:req.method,headers},r=>{
     res.writeHead(r.statusCode,r.headers)
     r.pipe(res)
   })

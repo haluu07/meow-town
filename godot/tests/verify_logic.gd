@@ -557,6 +557,7 @@ func _second_miss() -> void:
 		_check(s.attempt("scoop")=="measure","add one scoop")
 		_check(s.attempt("confirm")=="portion_error" and s.current.portion_misses==i+1,"count confirmed mistakes")
 		_check(s.current.needs_help()==(i==1) and s.current.tray==tray,"suggest the physical monitor only from second miss")
+		_check(not s.current.has_measure_note(),"no amount before the reader")
 		_check(s.current.phase=="make" and s.current.work.count==2+i and s.stock.remaining==reserved and s.current.extra_needed.is_empty(),"keep the last serving")
 		var restored:=CafeShift.new(menu)
 		_check(restored.restore(JSON.parse_string(JSON.stringify(s.pack()))) and restored.current.needs_help()==(i==1),"reload a missed dose")
@@ -567,7 +568,11 @@ func _second_miss() -> void:
 	_check(s.attempt("use","screen")=="read" and not s.current.needs_help(),"read the ticket")
 	_travel(s.current,"tea")
 	_check(s.attempt("use")=="resumed" and s.current.phase=="make" and s.current.tray==tray and s.current.work.count==3,"return to the actual measure")
+	_check(s.current.has_measure_note() and s.attempt("confirm")=="portion_error" and not s.current.needs_help() and s.current.has_measure_note(),"keep the reminder through further mistakes")
+	s=_branch(s)
+	_check(s.current.has_measure_note() and s.current.work.count==3,"resume the correction after a reload")
 	_check(s.attempt("remove")=="less" and s.attempt("remove")=="less" and s.attempt("confirm")=="done" and _copy(s),"retry with correct amount")
+	_check(not s.current.has_measure_note(),"note retires at the next step")
 	_check(s.stock.remaining==reserved and not s.current.rush and s.current.deduction()==0,"no loss or rush charge for correcting ice")
 	_until(s,1,"walk")
 	_check(not s.current.needs_help() and s.current.portion_misses==0,"new customer is independent")
@@ -811,6 +816,30 @@ func _remake_substitute() -> void:
 	var row: Dictionary=s.history.front()
 	_check(row.dish=="butter" and row.cut==20 and row.stars==1 and s.stock.discounts==20 and s.stock.reviews==1,"one discount and one rush fee")
 	_check(row.coins==8 and s.coins==balance+8-row.fee and _copy(s),"minimum net sale after replacement")
+	var receipt:=CafeOrder.new()
+	receipt.m=menu
+	receipt.t=s.current
+	var ledger:=CafeBooks.new()
+	ledger.m=menu
+	var lang:=menu.language
+	for language in [0,1]:
+		menu.language=language
+		var clean:=row.duplicate()
+		clean.fee=0
+		var line:=receipt._receipt_changes(clean)
+		_check(line==menu.text("Đổi món −8 · Mua bù −12","Swap −8 · Rush −12"),"separate refund and urgent supply")
+		clean.fee=16
+		clean.bonus=CounterData.BONUS
+		_check(receipt._receipt_changes(clean)==menu.text("Khay đôi +%d · ","Pair +%d · ")%CounterData.BONUS+line+menu.text(" · Bàn bẩn −16"," · Cleaning −16"),"include pair and cleaning in addition to both deductions")
+		var entries:=ledger._sale_lines(clean)
+		_check(entries[-3][1]==-8 and entries[-2][1]==-12 and entries[-1][1]==-16,"journal breaks down all charges")
+		clean.cut=15
+		clean.bonus=0
+		clean.fee=0
+		_check(receipt._receipt_changes(clean)==menu.text("Đổi món −8 · Mua bù −7","Swap −8 · Rush −7"),"use only the charged part after the sale floor")
+	menu.language=lang
+	receipt.free()
+	ledger.free()
 
 func _stock_math() -> void:
 	var pan:=PantryStock.new(menu)

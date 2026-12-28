@@ -383,16 +383,29 @@ func _cards(dispatch: bool) -> void:
 	if not s.mobile and not tall:
 		label(tr2("Bấm vào thẻ hoặc chọn bằng A / D rồi nhấn E","Click a card or choose with A / D and press E"),Rect2(15,low+2,w-30,h-low-4),14 if small else 17,CREAM)
 
+## Use the amounts already charged. A replacement can have both a
+## discount and a supply fee, even if a dirty table also incurs a fee.
+func _receipt_changes(row: Dictionary) -> String:
+	var lines:=PackedStringArray()
+	if row.has("tip"):lines.append(tr2("Cao điểm +%d","Peak +%d")%row.tip)
+	if row.bonus>0:lines.append(tr2("Khay đôi +%d","Pair +%d")%row.bonus)
+	var discount:=CounterTicket.sale_discount(m,row)
+	var supply:=int(row.cut)-discount
+	if discount>0:lines.append(tr2("Đổi món −%d","Swap −%d")%discount)
+	if supply>0:lines.append(tr2("Mua bù −%d","Rush −%d")%supply)
+	if row.fee>0:lines.append(tr2("Bàn bẩn −%d","Cleaning −%d")%row.fee)
+	return " · ".join(lines)
+
 func _receipt() -> void:
 	var row: Dictionary=s.shift.history[0]
 	var label_text := tr2("Đón khách tiếp","Next guest")
 	if s.shift.partner: label_text=tr2("Giao khay còn lại","Serve second tray")
 	elif m.last(t.number): label_text=tr2("Chốt ca cùng Mochi","Close with Mochi")
 	var bonus := tr2("Giao đúng khách","Right customer")
-	if row.has("tip"):
+	if row.cut>0 or row.fee>0:
+		bonus=_receipt_changes(row)
+	elif row.has("tip"):
 		bonus=tr2("Gồm %d xu cao điểm","Includes %d peak tip")%row.tip
-	elif row.cut>0:
-		bonus=(tr2("Đổi món","Substitution") if t.alternate!="" else tr2("Giao gấp","Rush supply"))+tr2("   ·   Đã trừ %d xu","   ·   −%d coins")%row.cut
 	elif row.bonus>0:
 		bonus=tr2("Gồm %d xu khay đôi","Includes %d pair bonus")%row.bonus
 	elif t.missed.has("serve"):
@@ -403,13 +416,9 @@ func _receipt() -> void:
 		bonus=tr2("Hỏi thêm để chọn đúng món","Ask for a clue next time")
 	elif s.shift.streak>1:
 		bonus=tr2("Chuỗi hoàn hảo × ","Perfect streak × ")+str(s.shift.streak)
-	if row.fee>0:
-		var fees:=tr2("Phí bàn bẩn −%d","Cleaning −%d")%row.fee
-		if row.has("tip"):bonus=tr2("Cao điểm +%d","Peak +%d")%row.tip+" · "+fees
-		elif row.bonus>0:bonus=tr2("Khay đôi +%d","Pair +%d")%row.bonus+" · "+fees
-		elif row.cut>0:bonus=tr2("Giảm −%d","Discount −%d")%row.cut+" · "+fees
-		else:bonus=fees
-	var y: float = cut+(45 if tall else (h-cut)*.49)
+	var changes:=bonus.split(" · ") if row.cut>0 or row.fee>0 else PackedStringArray()
+	var stacked:=tall and changes.size()>2
+	var y: float = cut+((33 if stacked else 45) if tall else (h-cut)*.49)
 	var x := w*.5-116 if tall else w*.15
 	for i in range(3):
 		star(Vector2(x+40*i,y),19 if small or tall else 24,GOLD if i<row.stars else Color("#98705a"))
@@ -417,8 +426,16 @@ func _receipt() -> void:
 	var net:int=row.coins-row.fee
 	label("%+d"%net,Rect2(x+178,y-19,61,41),29,SUN,TITLE,0)
 	if tall:
-		label(bonus,Rect2(10,cut+65,w-20,27),17,CREAM,BODY)
+		if stacked:
+			label(" · ".join(changes.slice(0,2)),Rect2(10,cut+51,w-20,21),16,CREAM,BODY)
+			label(" · ".join(changes.slice(2)),Rect2(10,cut+72,w-20,21),16,CREAM,BODY)
+		else:label(bonus,Rect2(10,cut+65,w-20,27),17,CREAM,BODY)
 		action(Rect2(28,h-73,w-56,55),"next",label_text,null,"gold",22,"E")
 	else:
-		prose(bonus,Rect2(x+242,y-29,w*.49-245,59),21,CREAM,1,TITLE)
+		var room:=w*.49-245
+		if changes.size()>1 and width_of(bonus,21,TITLE)>room:
+			var dy:=minf(27,(h-cut-14)/changes.size())
+			for i in range(changes.size()):
+				label(changes[i],Rect2(x+242,y+(i-changes.size()*.5)*dy,room,dy),mini(21,floori(dy*.8)),CREAM,TITLE)
+		else:prose(bonus,Rect2(x+242,y-29,room,59),21,CREAM,1,TITLE)
 		action(center(Vector2(w*.795,y),w*.295,62 if small else 72),"next",label_text,null,"gold",24,"E")

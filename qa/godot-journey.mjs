@@ -10,6 +10,8 @@ export async function journey({page,context,mode,width,height,mobile,kit,kitInpu
   assert.ok(typeof folder==='string'&&folder.endsWith('/'),'Set the journey report directory')
   const view=({phone:'portrait',webkit:'portrait',wide:'landscape',retina:'portrait'})[mode]||mode
   const route=fixture||JSON.parse(await readFile('tmp/godot/qa/'+view+'/route.json','utf8'))
+  const remake=fixture?.remake
+  const correction=({ice:[4,1],milk:[7,9],garnish:[2,3],syrup:[5,2],pearls:[4,3]})[remake]
   assert.equal(route.width,width)
   assert.equal(route.height,height)
   for(const [i,e] of route.events.entries()){
@@ -19,8 +21,15 @@ export async function journey({page,context,mode,width,height,mobile,kit,kitInpu
     }
     if(['dose','handle'].includes(e.key)){
       const travel=e.points.at(-1)[1]-e.points[0][1]
-      const remove=e.key==='dose'&&e.misses>=2&&e.amount>1&&e.job==='ice'&&e.order===0&&e.points.length>=3&&travel>16
-      assert.ok(remove||e.points.length>=3&&travel< -16,'explicit lift or measured correction')
+      const next=route.events[i+1]
+      const target=correction&&e.job===remake&&e.order===fixture.guest ? correction[1]
+        : !fixture&&e.job==='ice'&&e.order===0 ? 1 : null
+      const remove=e.key==='dose'&&target!==null&&e.misses>=2&&e.amount>target&&travel>16
+      assert.ok(e.points.length>=3&&(remove||travel< -16),'explicit lift or measured correction at '+e.job+' #'+e.seq)
+      if(remove){
+        assert.deepEqual([next?.seq,next?.order,next?.job,next?.amount,next?.misses],
+          [e.seq+1,e.order,e.job,e.amount-1,e.misses],'return one excess measure without adding a mistake')
+      }
     }
     if(e.phase==='make'&&e.points?.length&&['hold','place','heat','scoop','ink','swipe','dose','handle'].includes(e.key)){
       assert.ok(e.points[0][1]<e.readout,'gesture starts on the worktop')
@@ -161,8 +170,10 @@ export async function journey({page,context,mode,width,height,mobile,kit,kitInpu
   let reserved=null,reopened=false,drops=0,bathsRestored=0,verticalBeats=0
   const triedReadouts=new Set()
   let reviewDraft=null
-  const remake=fixture?.remake
+  const measured=[]
+  const partial=remake==='partial'
   const gaps=({
+    partial:{butter:15},
     tea:{leaves:5},cake:{bread:1,butter:22},croissant:{flour:100,caster:10,salt:2,yeast:4,dairy:50,butter:44,egg:1},
     'apple-oolong':{oolong:6,cinnamon:3},'plum-hibiscus':{hibiscus:5},'pineapple-jasmine':{jasmine:5}
   })[remake]||{}
@@ -171,8 +182,11 @@ export async function journey({page,context,mode,width,height,mobile,kit,kitInpu
   const checkedGaps=new Set()
   let deliveries=0,removals=0
   const single=fixture&&!fixture.peak&&!remake
+  const expectedStock=remake?{...fixture.save.shift.stock.remaining}:null
   if(remake){
-    for(const id of fixture.save.shift.current.tray)assert.equal(fixture.save.shift.stock.remaining[id],0,'last portion '+id)
+    const spares=partial?{bread:1,butter:7}:{}
+    for(const id of fixture.save.shift.current.tray)assert.equal(expectedStock[id],spares[id]??0,'spare portions of '+id)
+    if(partial)assert.deepEqual(route.events.filter(e=>e.key==='take').map(e=>e.arg),['bread'],'pick the reserved slice from its drawer once')
   }
   const order=single?fixture.save.shift:null
   const shortage=single?fixture.shortage:null
@@ -236,7 +250,12 @@ export async function journey({page,context,mode,width,height,mobile,kit,kitInpu
             pots++
           }
         }
-        assert.deepEqual(stock.remaining,fixture.save.shift.stock.remaining,'no stock created or lost on retry')
+        if(partial&&prev?.late&&deliveries===0){
+          assert.equal(current.phase,'stock')
+          expectedStock.bread=0
+          expectedStock.butter=0
+        }
+        assert.deepEqual(stock.remaining,expectedStock,'only spare portions may be allocated on a retry')
         if(key!=='end'){
           assert.equal(coins,fixture.save.shift.coins,'no prepayment for a replacement')
           assert.equal(served,fixture.guest)
@@ -253,16 +272,27 @@ export async function journey({page,context,mode,width,height,mobile,kit,kitInpu
           assert.equal(current.rush,false)
         }
         if(key==='top_up'){
-          assert.deepEqual(current.extra_needed,gaps)
-          assert.deepEqual(current.tray,fixture.save.shift.current.tray.filter(id=>!(id in gaps)),'sealed portions stayed on tray')
+          const need=partial&&deliveries>0?{bread:1,butter:22}:gaps
+          assert.deepEqual(current.extra_needed,need)
+          assert.deepEqual(current.tray,partial?['honey']:fixture.save.shift.current.tray.filter(id=>!(id in gaps)),'sealed portions stayed on tray')
           assert.equal(current.rush,deliveries>0)
           deliveries++
         }
-        if(current.phase==='make'||prev?.key==='top_up'){
+        if(partial&&deliveries===1&&['reload','start','pin','take'].includes(key)){
+          assert.deepEqual(current.tray,['honey','butter'],'reserved bread awaits pickup even on reload')
+          assert.equal(current.rush,true)
+          assert.deepEqual(current.extra_needed,{})
+          if(key==='take')assert.equal(e.book,'cabinet')
+        }else if(current.phase==='make'||prev?.key==='top_up'||prev?.key==='take'){
           assert.deepEqual([...current.tray].sort(),[...fixture.save.shift.current.tray].sort())
           assert.deepEqual(current.extra_needed,{})
         }
         if(key==='dose'&&points.at(-1)[1]>points[0][1])removals++
+        if(correction&&current.phase==='make'&&current.index===fixture.save.shift.current.index&&current.help_read&&current.portion_misses>=2&&['scoop','dose'].includes(key)){
+          assert.equal(cup,1,'visit the reader once before the correction')
+          assert.equal(current.rush,false)
+          measured.push(current.work.count)
+        }
       }
       const now=time()
       if(prev&&now-t0>12&&prev.order===e.order&&prev.seq<e.seq&&['ask','recommend','service','assign'].includes(prev.key)){
@@ -274,7 +304,7 @@ export async function journey({page,context,mode,width,height,mobile,kit,kitInpu
       if(key==='end'){
         const s=data.shift
         if(remake){
-          const receipt=s.history[0],cut=remake==='ice'?0:12
+          const receipt=s.history[0],cut=correction?0:12
           assert.equal(s.served,fixture.guest+1)
           assert.equal(s.current.phase,'receipt')
           assert.equal(receipt.dish,fixture.dish)
@@ -286,14 +316,19 @@ export async function journey({page,context,mode,width,height,mobile,kit,kitInpu
           assert.equal(s.coins,fixture.save.shift.coins+receipt.coins-receipt.fee)
           assert.equal(deliveries,cut?3:0)
           assert.deepEqual([...checkedGaps].sort(),Object.keys(gaps).sort())
-          assert.equal(removals,cut?0:3)
+          assert.equal(removals,correction?Math.max(0,correction[0]-correction[1]):0)
           if(cutFruit){
             assert.equal(pots,4,'four infusions')
             assert.equal(boardStrokes,remake==='plum-hibiscus'?2:3,'one set of slices')
             assert.ok(cup,'read the order without losing the reserved fruit')
             note('WEB_BOARD_OK',mode,cutFruit,boardStrokes,pots)
           }
-          if(!cut)assert.ok(cup&&s.current.portion_misses===3&&s.current.help_read)
+          if(correction){
+            assert.ok(cup&&s.current.portion_misses===3&&s.current.help_read)
+            const [before,after]=correction
+            assert.deepEqual(measured,Array.from({length:Math.abs(after-before)+1},(_,i)=>before+Math.sign(after-before)*i),'exact sequence after reading the order')
+            note('WEB_MEASURE_OK',mode,remake,measured)
+          }
           receipts.push(receipt)
           await capture('remake-receipt')
           note('WEB_REMAKE_OK',mode,remake,deliveries,removals,cut,receipt.coins)
@@ -375,7 +410,7 @@ export async function journey({page,context,mode,width,height,mobile,kit,kitInpu
         break
       }
       if(key==='reload'){
-        if(e.sold===0&&(!remake||remake==='ice'))await capture('hint')
+        if((e.sold===0&&!remake)||correction)await capture('hint')
         if(shortage)assert.equal(data.shift.current.shortage,true)
         await boot(true)
         const loaded=await save()
@@ -404,12 +439,15 @@ export async function journey({page,context,mode,width,height,mobile,kit,kitInpu
         if(prev?.settle)await pause(Math.max(0,t0+prev.settle+94-time()))
         await frames(2)
         if(key==='check_gap'&&!record.has('missing-quantities'))await capture('missing-quantities')
+        if(partial&&key==='pin')await capture('reserved-bread')
+        if(partial&&key==='take')await capture('bread-drawer')
         if(key==='top_up')await capture('shortfall-'+deliveries)
         if(prev?.key==='top_up')await capture('refill-'+deliveries)
         if(cutFruit&&deliveries===1&&e.job==='leaves')await capture('back-to-pot')
         if(e.misses&&e.phase==='make'&&['scoop','dose','notes'].includes(key)){
           if(prev?.key==='dose'&&e.misses>prev.misses)await capture('miss-'+e.misses)
           if(prev?.key==='return_station')await capture('same-measure')
+          if(correction&&e.job===remake&&e.amount===correction[1]&&data.shift.current.help_read)await capture('corrected')
         }
         if(e.phase==='make'&&e.job&&data?.shift.current.work){
           const count=data.shift.current.work.count
@@ -604,6 +642,13 @@ export async function journey({page,context,mode,width,height,mobile,kit,kitInpu
           await pause(Math.max(0,heatAt+(e.late||ms)+(rest?255:0)-time()))
           if(e.late){
             assert.ok(remake&&e.late>ms)
+            // Godot caps long frames. The wall clock can pass the deadline
+            // while the in-game dial is still green on a busy WebKit device.
+            await page.waitForFunction(({seq,index,late})=>{
+              const shift=window.gameSave()?.shift,w=shift?.current.work
+              return shift?.sequence===seq&&w?.index===index&&w.heating&&w.ms>=late
+            },{seq:e.seq,index:e.index,late:e.late},{timeout:15000})
+            note('WEB_OVERHEAT',mode,remake,deliveries+1,(await save()).shift.current.work.ms,e.late)
             await capture('spoiled-'+deliveries)
           }
           if(points.length>1){
@@ -651,6 +696,16 @@ export async function journey({page,context,mode,width,height,mobile,kit,kitInpu
               await capture('mid-'+e.job)
             }
             await pause(Math.max(0,down+ms-time()))
+          }else if(key==='ink'&&fixture?.peak&&!kit){
+            // Browsers receive continuous pointer samples. Serializing a
+            // round trip for every sample can take longer than the entire
+            // tray deadline on a busy runner. Send the original path in
+            // short ordered groups, retaining the real clock and grading.
+            for(let j=1;j<points.length;j+=6){
+              await Promise.all(points.slice(j,j+6).map(p=>move(p)))
+              await pause(Math.max(0,down+Math.min(j+5,points.length-1)*12-time()))
+            }
+            note('WEB_LATTE_STROKE',mode,points.length,time()-down)
           }else{
             for(const [j,p] of points.slice(1).entries()){
               await move(p)

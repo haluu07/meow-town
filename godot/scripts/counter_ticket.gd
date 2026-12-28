@@ -58,8 +58,19 @@ static func charge(price: int, switched: bool, expedited: bool) -> int:
 func deduction() -> int:
 	return charge(int(recipe.price),alternate!="",rush)
 
+## A discount is agreed before the player can buy a replacement. The
+## minimum sale limits only the amount left for the later supply fee.
+static func sale_discount(data: CounterData, sale: Dictionary) -> int:
+	if sale.cut<=0 or data.visit(sale.n).dish==sale.dish:return 0
+	return mini(int(sale.cut),SWITCH_DISCOUNT)
+
 func needs_help() -> bool:
 	return portion_misses>=2 and not help_read and phase in ["stock","make","review"]
+
+## The reminder is earned by reading this very order after two misses.
+## It belongs to the current measure, not the whole drink or the next tray.
+func has_measure_note() -> bool:
+	return phase=="make" and help_read and portion_misses>=2 and work!=null and work.portions and work.job==last_bad_job
 
 func serving() -> bool:
 	return table>0 and phase=="pass" and delivery_ms>=0
@@ -237,9 +248,12 @@ func gesture(action: String, side: int=0) -> String:
 	if note=="portion_error":
 		# The measured portion only tips into the drink on a successful
 		# confirmation. Leave the scoop count, tray and batch intact.
-		portion_misses += 1
+		# Counting per ingredient also keeps a previous ice correction
+		# from disclosing a milk request after just one mistake.
+		var noted:=has_measure_note()
+		portion_misses = portion_misses+1 if last_bad_job==work.job else 1
 		last_bad_job = work.job
-		help_read = false
+		help_read = noted
 		return note
 	if note in ["burnt","strong"]:
 		sliced_fruit=board_fruit(jobs) if note=="strong" else ""

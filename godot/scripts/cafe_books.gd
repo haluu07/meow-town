@@ -688,9 +688,10 @@ func _sale_lines(row: Dictionary) -> Array:
 	if row.bonus:lines.append([tr2("Thưởng khay đôi","Pair bonus"),row.bonus])
 	if row.has("tip"):lines.append([tr2("Thưởng giờ cao điểm","Peak tip"),row.tip])
 	if row.cut:
-		var cause:=tr2("Đổi món do thiếu hàng","Substitution")
-		if row.rush:cause=tr2("Phí giao gấp","Rush delivery") if m.visit(row.n).dish==row.dish else tr2("Đổi món và giao gấp","Swap and rush fee")
-		lines.append([cause,-row.cut])
+		var discount:=CounterTicket.sale_discount(m,row)
+		var supply:=int(row.cut)-discount
+		if discount:lines.append([tr2("Đổi món do thiếu hàng","Substitution"),-discount])
+		if supply:lines.append([tr2("Phí mua bù","Rush delivery"),-supply])
 	if row.fee:lines.append([tr2("Phí bàn bẩn","Dirty table fee"),-row.fee])
 	return lines
 
