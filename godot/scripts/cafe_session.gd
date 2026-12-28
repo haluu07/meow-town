@@ -101,6 +101,9 @@ var office_page:=0
 var office_anchor:=""
 var editor_anchor:=""
 var office_first:=""
+var forecast_first:=""
+var forecast_dish:=""
+var resume_sheet:=""
 var zoom_touch:=false
 var banner:=""
 var opening_day:=false
@@ -238,7 +241,7 @@ func keyboard_choices() -> Array:
 	return actions.filter(func(a: Dictionary) -> bool:
 		if a.book!=book or a.seq!=shift.sequence:return false
 		if book!="":return a.key not in ["shield","close","back","photo"]
-		if shift.room.closing==1 and shift.stock.phase in ["computer","check"]:return a.key in ["forecast","check_order","submit","revise"]
+		if shift.room.closing==1 and shift.stock.phase in ["computer","check"]:return a.key in ["coverage","forecast","check_order","submit","revise"]
 		if a.key=="room":return a.arg=="counter"
 		return a.key in ["recommend","substitute","express","assign","hand","deliver","service","next","next_day","close_day"])
 
@@ -253,6 +256,13 @@ func prefs() -> Dictionary:
 		"tips":first_help,"learned":lessons.done.keys(),"outfits":clothing.duplicate()}
 	if shift.stock.phase in ["computer","check"]:
 		result.office={"tab":office_tab,"anchor":office_anchor if office_anchor!="" else office_first,"edit":editor_anchor}
+		var sheet:=book if entered else resume_sheet
+		if sheet=="coverage" and shift.stock.phase=="check":
+			result.office.sheet=sheet
+			result.office.dish=(detail if detail!="" else forecast_first) if entered else forecast_dish
+		elif sheet=="forecast" and shift.stock.phase=="computer":
+			result.office.sheet=sheet
+			result.office.dish=forecast_dish
 	return result
 
 func apply_prefs(p: Dictionary) -> void:
@@ -262,6 +272,16 @@ func apply_prefs(p: Dictionary) -> void:
 		if ui.get("tab") in [0,1,2]:office_tab=int(ui.tab)
 		if ui.get("anchor") is String and ui.anchor in ids:office_anchor=ui.anchor
 		if ui.get("edit") is String and ui.edit in ids:editor_anchor=ui.edit
+		# A previous release might have saved a dish or an ingredient that
+		# is no longer on tomorrow's sheet. Keep the actual order intact.
+		var dish: String=ui.dish if ui.get("dish") is String else ""
+		if dish!="" and not shift.stock.coverage().by_dish.has(dish):dish=""
+		if ui.get("sheet")=="coverage" and shift.stock.phase=="check":
+			resume_sheet="coverage"
+			forecast_dish=dish
+		elif ui.get("sheet")=="forecast" and shift.stock.phase=="computer" and office_anchor!="":
+			resume_sheet="forecast"
+			if dish!="" and office_anchor in menu.data.barMenu[dish].needs:forecast_dish=dish
 	for k: String in ["music","sound","quiet","assist"]:
 		if p.get(k) is bool:
 			set(k,p[k])

@@ -24,6 +24,9 @@ var tomorrow:=0
 var _options: Array=[]
 var _query:=-1
 var _declined: Array=[]
+# Derived only while planning. Neither table belongs in a player's save.
+var _portions: Array=[]
+var _coverage: Dictionary={}
 
 const MILK_PRODUCTS:=["dairy","cream","condensed","yogurt"]
 # Negative requests are independent of which language the player selects.
@@ -164,11 +167,57 @@ func replace_shortfall(t: CounterTicket) -> String:
 func plan(day_number: int) -> void:
 	tomorrow=day_number
 	planned.clear()
+	_portions.clear()
+	_coverage={}
 	for id: String in goods:planned[id]=0
 	var start:=menu.first(tomorrow)
 	for n in range(start,menu.first(tomorrow+1)):
 		var need:=requirements(n)
+		_portions.append([menu.visit(n).dish,need])
 		for id: String in need:planned[id]+=need[id]
+
+## Simulate keeping the original orders, topping up only what is missing.
+## A short order still uses its other ingredients. Reserving those first
+## prevents promising the same milk to two guests or losing a complete
+## portion when the player adds a pack. Show totals, never the queue.
+func coverage() -> Dictionary:
+	if not _coverage.is_empty():return _coverage
+	var left: Dictionary={}
+	for id: String in planned:left[id]=projected(id)
+	var by_dish: Dictionary={}
+	var ready:=0
+	for part: Array in _portions:
+		var dish: String=part[0]
+		var need: Dictionary=part[1]
+		if not by_dish.has(dish):by_dish[dish]={"dish":dish,"ready":0,"total":0,"short":{}}
+		var row: Dictionary=by_dish[dish]
+		row.total+=1
+		var whole:=true
+		for id: String in need:
+			var balance_after:=int(left[id])-int(need[id])
+			left[id]=maxi(0,balance_after)
+			if balance_after<0:
+				row.short[id]=int(row.short.get(id,0))-balance_after
+				whole=false
+		if whole:
+			ready+=1
+			row.ready+=1
+	# Fixed menu order keeps a card in place as its last shortage clears.
+	var rows: Array=[]
+	for id: String in menu.data.dishes:
+		if by_dish.has(id):rows.append(by_dish[id])
+	_coverage={"ready":ready,"total":_portions.size(),"rows":rows,"by_dish":by_dish}
+	return _coverage
+
+func dish_gap(dish: String,after: String="") -> String:
+	var row: Dictionary=coverage().by_dish.get(dish,{})
+	if row.is_empty() or row.short.is_empty():return ""
+	var order: Array=menu.data.barMenu[dish].needs
+	var start:=order.find(after)
+	for i in range(1,order.size()+1):
+		var id: String=order[(start+i)%order.size()]
+		if id!=after and row.short.has(id):return id
+	return ""
 
 func carried(id: String) -> int:
 	return remaining[id] if goods[id].overnight else 0
@@ -251,6 +300,7 @@ func adjust(id: String, change: int, budget: int) -> String:
 	if change>0 and cost(basket)+goods[id].price>budget:return "too_dear"
 	if count==0:basket.erase(id)
 	else:basket[id]=count
+	_coverage={}
 	return "adjusted"
 
 func next_step(action: String, funds: int) -> String:
@@ -285,6 +335,8 @@ func next_step(action: String, funds: int) -> String:
 			total_spent+=price
 			incoming=basket.duplicate()
 			basket.clear()
+			_coverage={}
+			_portions.clear()
 			phase="sent"
 			return "ordered"
 	return "invalid"
@@ -305,6 +357,8 @@ func receive() -> void:
 		remaining[id]=carried(id)+int(incoming.get(id,0))*int(goods[id].pack)
 	incoming.clear()
 	planned.clear()
+	_coverage={}
+	_portions.clear()
 	tomorrow=0
 	face="right"
 	foot=DOOR
@@ -322,6 +376,8 @@ func pack() -> Dictionary:
 
 func restore(raw: Variant, room: DiningRoom, cash: int) -> bool:
 	_query=-1
+	_coverage={}
+	_portions.clear()
 	if not raw is Dictionary or raw.get("phase") not in PHASES or raw.get("face") not in ["left","right","up","down"]:return false
 	if not raw.get("foot") is Array or raw.foot.size()!=2:return false
 	for number: Variant in raw.foot:

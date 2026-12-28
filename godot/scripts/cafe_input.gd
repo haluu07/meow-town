@@ -319,6 +319,7 @@ func _key(e: InputEventKey) -> void:
 			_cycle(code)
 		elif s.shift.stock.phase=="computer" and code in [KEY_1,KEY_2,KEY_3]:
 			_send("office_tab",int(code-KEY_1))
+		elif s.shift.stock.phase=="check" and code==KEY_F:_fire(_locate(["coverage"]))
 		elif accept and s.focus>=0 and not _choices().is_empty():
 			_fire(_choices()[s.focus%_choices().size()])
 		elif accept:
@@ -329,8 +330,12 @@ func _key(e: InputEventKey) -> void:
 		return
 	if s.book!="" or not s.entered or s.shift.room.closing!=0:
 		if not s.entered and s.book=="" and accept:_send("start")
-		elif s.book in ["diary","sale","recipe","guide"] and code in [KEY_LEFT,KEY_RIGHT,KEY_A,KEY_D] and s.page_count>1:
+		elif s.book in ["diary","sale","recipe","guide","coverage"] and code in [KEY_LEFT,KEY_RIGHT,KEY_A,KEY_D] and s.page_count>1:
 			_send("page",1 if code in [KEY_RIGHT,KEY_D] else -1)
+		elif s.book=="coverage" and accept and s.focus<0:
+			var gap:=_locate(["inspect_gap"])
+			if gap.is_empty():_send("back")
+			else:_fire(gap)
 		elif s.book in ["diary","sale","recipe","guide"] and accept and s.focus<0 and not _choices().is_empty():
 			_fire(_choices()[0])
 		elif s.book=="cabinet" and code>=KEY_1 and code<=KEY_8:

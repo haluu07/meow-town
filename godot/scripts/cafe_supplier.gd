@@ -63,6 +63,13 @@ func software() -> void:
 				picture(upcoming[i],center(at,size_px,size_px))
 			register("launches",panel,store.tomorrow,tr2("Xem món mới","New drinks"))
 			content_y+=bh+4
+	if checking:
+		var forecast:=store.coverage()
+		var bh:=42 if small else 52
+		var count_text:=tr2("Đủ %d/%d phần","%d/%d portions covered")%[forecast.ready,forecast.total]
+		var link:=tr2("Dự báo theo món","Dish forecast")+"   ·   "+count_text
+		action(Rect2(left,content_y,width,bh),"coverage",link,store.tomorrow,"mint" if gap==0 else "paper",18 if tall or small else 21,"F")
+		content_y+=bh+5
 	var legend:=tr2("Có sáng mai  /  dự dùng ngày %d","Morning stock  /  day %d forecast")%store.tomorrow
 	var count_h:=27 if small else 34
 	if tall:

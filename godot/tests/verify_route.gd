@@ -115,8 +115,32 @@ func _office() -> void:
 	await _tap("back")
 	_check(st.basket.get(item)==1 and s.book=="","worksheet kept one pack")
 	await _tap("check_order")
+	var draft:=st.basket.duplicate()
+	var balance:=s.shift.coins
+	await _tap("coverage")
+	var dish:="croissant"
+	var first:=st.dish_gap(dish)
+	if not _check(first!="" and first!="ice" and not _find("inspect_gap",dish).is_empty(),"see the missing pastry stock"):return
+	await _tap("inspect_gap",dish)
+	_check(s.detail==first and st.phase=="computer","inspect pastry before ordering")
+	await _tap("add_pack",first)
+	_check(st.basket.get(first)==1 and s.shift.coins==balance,"draft only")
+	await _load_game()
+	await _tap("start")
+	st=s.shift.stock
+	_check(s.book=="forecast" and s.forecast_dish==dish and s.detail==first,"reopen pastry worksheet")
+	_check(st.basket.get(first)==1 and s.shift.coins==balance and st.incoming.is_empty(),"no duplicate or premature order")
+	await _tap("less_pack",first)
+	await _tap("next_shortage")
+	_check(s.detail==st.dish_gap(dish,first) and s.detail!=first,"follow the same dish")
+	await _tap("back")
+	_check(s.book=="coverage" and st.phase=="check","calculator returns to forecast")
+	await _tap("back")
+	_check(st.basket==draft and s.shift.coins==balance and st.incoming.is_empty(),"unchanged after cancelling preview edit")
 	var missing: String=st.below_forecast()[0]
-	if _find("forecast",missing).is_empty():await _tap("page",1)
+	for step in range(s.page_count):
+		if not _find("forecast",missing).is_empty():break
+		await _tap("page",1)
 	await _tap("forecast",missing)
 	_check(s.book=="forecast" and st.phase=="computer","return to missing line")
 	await _tap("back")

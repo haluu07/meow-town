@@ -171,6 +171,14 @@ foreach ($case in 'normal','legacy','denied','readback','rotate','timeout') {
 }
 ```
 
+## Dự báo theo món
+
+Khi kiểm tra đơn nhập, chạm **Dự báo theo món** hoặc nhấn **F**. Mỗi dòng cho biết số phần đủ nguyên liệu so với số phần dự kiến. Quán tính cả nguyên liệu các món dùng chung, chỉ giữ hàng còn dùng được qua đêm và giả sử mỗi đơn giữ nguyên món. Khi phải bù hàng, dự báo chỉ tính lượng thiếu. Đổi món và làm lại có thể khiến lượng dùng thực tế khác dự kiến.
+
+Chạm một món còn thiếu để xem nguyên liệu. Đầu bảng là lượng thiếu riêng cho món đó. Bên dưới là nhu cầu của cả quán. Chỉnh số gói bằng **+** và **−**. Khi nguyên liệu này đã đủ, đầu bảng cho biết món còn thiếu mấy loại. Chạm tên nguyên liệu tiếp theo hoặc nhấn **N** để kiểm tra tiếp cùng món.
+
+Chọn **Về dự báo** để xem lại số phần và số xu còn lại. Nếu tải lại sau khi lưu, chọn **Tiếp tục** để mở đúng nguyên liệu hoặc món đang xem. Chỉ **Gửi đơn** mới trừ tiền.
+
 ## Thử tình huống thiếu hàng
 
 Chạy trên Docker cục bộ. Mỗi đơn đều được mở lại trước khi tư vấn và trong khi chế biến. Đối chiếu số lượng tồn, tiền, đánh giá và ảnh sau khi giao. Bánh mì hết có thể đổi sang bánh bơ. Hai khách dùng sữa yến mạch sẽ giữ món cũ nếu quán không còn món phù hợp.

@@ -25,6 +25,7 @@ func _ready() -> void:
 	_purchasing()
 	_shortage_advice()
 	_stock_math()
+	_stock_coverage()
 	_rest_timers()
 	_legacy_times()
 	_servings()
@@ -781,6 +782,68 @@ func _stock_math() -> void:
 		for n in range(menu.first(d),menu.first(d+1)):
 			var ticket:=CounterTicket.new(menu,n)
 			_check(pan.reserve(ticket)=="accepted","forecast supports each guest on day "+str(d))
+
+func _audit_coverage(st: PantryStock,d: int) -> int:
+	var saved:=st.pack()
+	var forecast:=st.coverage()
+	var short: Dictionary={}
+	var portions:=0
+	var ready:=0
+	var seen: Dictionary={}
+	for row: Dictionary in forecast.rows:
+		_check(not seen.has(row.dish) and row.total>0,"one line per forecast dish")
+		seen[row.dish]=true
+		_check((row.ready==row.total)==row.short.is_empty(),"complete line has no gap")
+		_check((st.dish_gap(row.dish)=="")==row.short.is_empty(),"first missing bin")
+		var gap:=st.dish_gap(row.dish)
+		if gap!="":
+			var next:=st.dish_gap(row.dish,gap)
+			_check(next!=gap and (row.short.size()==1 and next=="" or row.short.has(next)),"cycle restricts to the current dish")
+		for id: String in row.short:
+			_check(row.short[id]>0 and id in menu.data.barMenu[row.dish].needs,"real missing supply")
+			short[id]=int(short.get(id,0))+int(row.short[id])
+		ready+=int(row.ready)
+		portions+=int(row.total)
+	_check(portions==menu.first(d+1)-menu.first(d) and portions==forecast.total,"every tomorrow order counted once")
+	_check(ready==forecast.ready and ready<=portions,"complete portions counted once")
+	for id: String in st.goods:
+		_check(short.get(id,0)==maxi(0,-st.balance(id)),"portion shortages explain entire deficit for "+id)
+	_check(st.dish_gap("missing")=="","invalid selection cannot point at a bin")
+	_check(st.pack()==saved,"forecast never changes cash, stock or the order")
+	return ready
+
+func _stock_coverage() -> void:
+	for d in [2,3,5,8,13,18,26,43,84]:
+		var st:=PantryStock.new(menu)
+		st.phase="computer"
+		# Perishables left over tonight must not cover tomorrow's meals.
+		for id: String in st.goods:
+			if not st.goods[id].overnight:st.remaining[id]=999999
+		st.plan(d)
+		var ready:=_audit_coverage(st,d)
+		var before:=st.coverage()
+		_check(st.adjust("ice",1,0)=="too_dear" and st.coverage()==before,"failed purchase leaves forecast alone")
+		var last:=""
+		for id: String in st.needs_list():
+			for i in range(st.target(id)):
+				_check(st.adjust(id,1,999999)=="adjusted","add a single pack")
+				var count:=_audit_coverage(st,d)
+				_check(count>=ready,"ordering more cannot reduce coverage")
+				ready=count
+				last=id
+		_check(ready==d+5 and st.coverage().ready==st.coverage().total,"complete forecast on day "+str(d))
+		_check(st.adjust(last,-1,999999)=="adjusted" and _audit_coverage(st,d)<ready,"shortfall reappears on removal")
+		_check(st.adjust(last,1,999999)=="adjusted","restore missing pack")
+		var copy:=PantryStock.new(menu)
+		var room:=DiningRoom.new()
+		room.day=d-1
+		room.closing=1
+		st.foot=PantryStock.DESK
+		_check(copy.restore(st.pack(),room,999999) and copy.coverage()==st.coverage(),"rebuild after reloading day "+str(d))
+		_check(st.next_step("check_order",999999)=="check_order" and st.next_step("submit",999999)=="ordered","confirm order")
+		st.receive()
+		for n in range(menu.first(d),menu.first(d+1)):
+			_check(st.reserve(CounterTicket.new(menu,n))=="accepted","forecast covers real ticket "+str(n))
 
 func _servings() -> void:
 	var glass:=DrinkGlass.new()

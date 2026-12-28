@@ -146,6 +146,7 @@ func _layout() -> void:
 				books.anchor=int(item.arg)
 				break
 	elif s.book=="guide" and books.anchor<0:books.anchor=books.first_dish
+	elif s.book=="coverage" and s.detail=="":s.detail=s.forecast_first
 	s.actions.clear()
 	if s.office_anchor=="":s.office_anchor=s.office_first
 	if practice and practice.visible:practice.reshape(s)
@@ -354,6 +355,16 @@ func _open(book: String) -> void:
 	controls.reset(true)
 	audio.sync()
 
+func _resume_office() -> void:
+	# Restore the view stack without replaying a purchase or an edit.
+	if s.resume_sheet=="coverage" or (s.resume_sheet=="forecast" and s.forecast_dish!=""):
+		_open("coverage")
+		s.detail=s.forecast_dish
+	if s.resume_sheet=="forecast":
+		_open("forecast")
+		s.detail=s.office_anchor
+	s.resume_sheet=""
+
 func _back() -> void:
 	# The tray has already been picked up. Do not put it back on the table
 	# when a second press arrives before the wipe has finished.
@@ -364,6 +375,7 @@ func _back() -> void:
 		return
 	if s.book=="cabinet":s.current.opened=""
 	if s.book=="photo":books.close_photo()
+	if s.book in ["coverage","forecast"]:_edited()
 	books.anchor=s.page if s.book=="sale" else -1
 	if s.book=="recipe":
 		s.recipe_sale={}
@@ -382,6 +394,9 @@ func _back() -> void:
 		s.book=previous.book
 		s.page=previous.page
 		s.detail=previous.detail
+		# Editing a forecast row reuses the regular pack calculator. Going
+		# back returns to review, never to payment or to a second order.
+		if s.book=="coverage" and s.shift.stock.phase=="computer":_attempt("check_order")
 	audio.sync()
 	_flush()
 
@@ -448,6 +463,7 @@ func _command(key: String,arg: Variant=null) -> void:
 			s.entered=true
 			s.age=0
 			controls.reset()
+			if s.resume_sheet!="":_resume_office()
 			if s.current.seeking:
 				s.walk_to="screen"
 				s.auto_use=true
@@ -474,7 +490,12 @@ func _command(key: String,arg: Variant=null) -> void:
 				s.office_anchor=""
 				s.office_first=""
 				if s.shift.stock.phase in ["computer","check"]:_edited()
-			else:s.page=posmod(s.page+int(arg),maxi(1,s.page_count))
+			else:
+				s.page=posmod(s.page+int(arg),maxi(1,s.page_count))
+				if s.book=="coverage":
+					s.detail=""
+					s.forecast_first=""
+					_edited()
 			s.focus=-1
 			s.actions.clear()
 		"office_tab":
@@ -488,19 +509,40 @@ func _command(key: String,arg: Variant=null) -> void:
 			s.actions.clear()
 		"launches":
 			if s.shift.stock.phase=="computer" and s.shift.stock.tomorrow==arg:_open("launches")
+		"coverage":
+			var store:=s.shift.stock
+			if s.entered and s.book=="" and s.shift.room.closing==1 and store.phase=="check" and store.tomorrow==arg:
+				s.forecast_first=""
+				s.forecast_dish=""
+				_open("coverage")
+				_edited()
+		"inspect_gap":
+			var store:=s.shift.stock
+			if s.book!="coverage" or s.shift.room.closing!=1 or store.phase!="check" or not arg is String:return
+			var id:=store.dish_gap(arg)
+			if id=="" or id not in store.catalog():return
+			s.detail=arg
+			_attempt("revise")
+			s.office_tab=0
+			s.office_anchor=id
+			s.forecast_dish=arg
+			_open("forecast")
+			s.detail=id
+			_edited()
 		"forecast":
 			var store:=s.shift.stock
 			if s.book!="" or s.shift.room.closing!=1 or store.phase not in ["computer","check"] or arg not in store.catalog():return
 			if store.phase=="check":
 				_attempt("revise")
 				s.office_tab=0 if store.target(arg)>0 else 1
+			s.forecast_dish=""
 			_open("forecast")
 			s.detail=arg
 			s.office_anchor=arg
 			_edited()
 		"next_shortage":
 			if s.book!="forecast" or s.shift.stock.phase!="computer":return
-			var next:=s.shift.stock.next_shortage(s.detail)
+			var next:=s.shift.stock.dish_gap(s.forecast_dish,s.detail) if s.forecast_dish!="" else s.shift.stock.next_shortage(s.detail)
 			if next=="":return
 			s.office_tab=0
 			s.office_anchor=next

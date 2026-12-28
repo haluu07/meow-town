@@ -2,6 +2,89 @@ extends "res://tests/verify_play.gd"
 ## Use a completed till fixture. From dusk onward every action, rotation,
 ## funding decision and save goes through the visible game.
 var starting_size:=Vector2i.ZERO
+var size_issues: Array=[]
+
+func _probe_sheet(value: String,r: Rect2,fs: int,tw: float) -> bool:
+	if s.book not in ["coverage","forecast"]:return true
+	if fs<13 or tw>r.size.x+1.25 or not Rect2(Vector2.ZERO,s.canvas).grow(2).encloses(r):
+		if size_issues.size()<4:size_issues.append([value,fs,r,tw])
+	return true
+
+func _review_dishes() -> void:
+	var st:=s.shift.stock
+	var cash:=s.shift.coins
+	var before:=st.pack()
+	var lang:=s.menu.language
+	game.books.label_probe=_probe_sheet
+	await _press(KEY_F)
+	_check(s.book=="coverage" and st.phase=="check" and _find("submit").is_empty(),"review opens read-only forecast")
+	await _snap("plan-empty")
+	var first:=_find("inspect_gap",null,false)
+	if not _check(not first.is_empty(),"a missing dish is selectable"):return
+	var dish: String=first.row.arg
+	var bin:=st.dish_gap(dish)
+	var active_page:=s.page
+	if s.page_count>1:
+		await _press(KEY_RIGHT)
+		_check(s.page!=active_page,"page through forecast")
+		await _snap("plan-next")
+		await _press(KEY_LEFT)
+		_check(s.page==active_page,"return to forecast page")
+	s.menu.language=1-lang
+	s.dirty=true
+	await _frame(3)
+	await _snap("plan-second-language")
+	s.menu.language=lang
+	await _tap("inspect_gap",dish)
+	_check(s.book=="forecast" and s.detail==bin and st.phase=="computer","open the right missing bin")
+	_check(st.basket.is_empty() and s.shift.coins==cash,"no automatic purchase")
+	await _tap("add_pack",bin)
+	var count:=int(st.coverage().ready)
+	await _snap("plan-adjusted")
+	var other:=st.dish_gap(dish,bin)
+	_check(not st.coverage().by_dish[dish].short.is_empty(),"one ingredient does not complete the pastry")
+	await _restart()
+	st=s.shift.stock
+	game.books.label_probe=_probe_sheet
+	_check(s.book=="forecast" and s.detail==bin and s.forecast_dish==dish,"reload exact ingredient, preserve dish link")
+	_check(st.basket.size()==1 and st.basket[bin]==1 and s.shift.coins==cash,"reopen does not add or charge again")
+	if other!="":
+		var jump:=_find("next_shortage")
+		_check(not jump.is_empty() and s.menu.words(s.menu.data.bins[other]) in jump.row.label,"show the next ingredient")
+		await _press(KEY_N)
+		_check(s.detail==other and st.basket.size()==1 and st.basket.has(bin),"next item stays on dish without adding")
+		await _snap("plan-second-bin")
+	await _press(KEY_ESCAPE)
+	_check(s.book=="coverage" and st.phase=="check" and s.detail==dish,"return to the highlighted dish")
+	_check(st.basket.get(bin)==1 and st.coverage().ready==count and s.shift.coins==cash,"price and count are drafts")
+	await _snap("plan-return")
+	await _restart()
+	st=s.shift.stock
+	game.books.label_probe=_probe_sheet
+	_check(s.book=="coverage" and st.phase=="check" and s.detail==dish,"reload the matching forecast card")
+	_check(_find("submit").is_empty(),"reloading forecast cannot put pay under the confirm key")
+	view.size=Vector2i(844,390) if starting_size.x<starting_size.y else Vector2i(390,844)
+	await _frame(4)
+	_check(s.book=="coverage" and s.detail==dish,"rotation keeps selected dish")
+	await _snap("plan-rotate")
+	view.size=starting_size
+	await _frame(4)
+	await _tap("back")
+	_check(s.book=="" and st.phase=="check","return to review")
+	await _go_to(bin)
+	await _tap("forecast",bin)
+	_check(s.forecast_dish=="","ordinary stock sheet forgets dish scope")
+	await _tap("less_pack",bin)
+	await _tap("back")
+	await _tap("check_order")
+	_check(st.pack()==before and s.shift.coins==cash,"draft edits reversible")
+	await _tap("coverage")
+	await _press(KEY_E)
+	_check(s.book=="forecast","keyboard chooses a missing line")
+	await _tap("back")
+	await _tap("back")
+	_check(s.book=="" and st.phase=="check" and st.pack()==before,"no implicit submit")
+	_check(size_issues.is_empty(),"readable preview "+str(size_issues))
 
 func _press(key: int) -> void:
 	_key(key,true)
@@ -55,6 +138,10 @@ func _run() -> void:
 	await _snap("stock-empty")
 	_check(_find("forecast").is_empty(),"empty basket has no phantom row")
 	await _tap("check_order")
+	await _review_dishes()
+	if stopped:return
+	st=s.shift.stock
+	game.books.label_probe=_probe_sheet
 	await _go_to(last)
 	_check(s.office_page>0,"expense review has multiple pages")
 	await _snap("stock-review-last")
@@ -63,6 +150,10 @@ func _run() -> void:
 	await _press(KEY_RIGHT)
 	_check(st.basket.get(last)==1 and s.shift.coins==cash,"edit is free")
 	await _snap("stock-selected")
+	await _restart()
+	st=s.shift.stock
+	game.books.label_probe=_probe_sheet
+	_check(s.book=="forecast" and s.forecast_dish=="" and s.detail==last,"ordinary calculator restored outside forecast")
 	view.size=Vector2i(844,390) if starting_size.x<starting_size.y else Vector2i(390,844)
 	await _frame(5)
 	_check(s.detail==last and s.book=="forecast","active worksheet survives rotation")
@@ -141,6 +232,12 @@ func _run() -> void:
 	await _tap("back")
 	await _tap("check_order")
 	await _snap("stock-sign")
+	await _tap("coverage")
+	_check(_find("inspect_gap").is_empty() and st.coverage().ready==st.coverage().total,"covered menu has no edit shortcut")
+	await _snap("plan-complete")
+	await _press(KEY_E)
+	_check(s.book=="" and st.phase=="check" and s.shift.coins==cash,"completed coverage returns to review")
+	_check(size_issues.is_empty(),"readable complete preview "+str(size_issues))
 	var total:=st.cost(st.basket)
 	var lines:=st.basket.duplicate()
 	await _restart()

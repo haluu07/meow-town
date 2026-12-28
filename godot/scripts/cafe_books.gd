@@ -129,6 +129,7 @@ func _draw() -> void:
 	match s.book:
 		"cabinet":title=s.location(t.opened)
 		"launches":title=tr2("Món mới ngày %d","New on day %d")%s.shift.stock.tomorrow
+		"coverage":title=tr2("Dự báo ngày %d","Day %d forecast")%s.shift.stock.tomorrow
 		"forecast":title=m.words(m.data.bins[s.detail])
 		"pause":title=tr2("Nghỉ một chút","Taking a break")
 		"help":title=tr2("Học việc cùng Mochi","Learn with Mochi")
@@ -152,6 +153,7 @@ func _draw() -> void:
 	var cy:=panel.position.y+title_h*.5+3
 	var icon: String={"cabinet":t.opened,"launches":"diary","staff":"cats","diary":"diary","stockbook":"bin-dairy","guide":"cup","settings":"radio","recipe":s.detail}.get(s.book,"mochi")
 	if s.book=="forecast":icon="bin-"+s.detail
+	if s.book=="coverage":icon="diary"
 	if s.book=="sale":icon=m.visit(s.shift.history[s.page].n).who
 	picture(icon,center(Vector2(left+title_h*.43,cy),title_h*.81,title_h*.81))
 	var heading:=center(Vector2(panel.get_center().x,cy),width-title_h*1.95,title_h-3)
@@ -180,6 +182,7 @@ func _draw() -> void:
 	match s.book:
 		"cabinet":_cabinet()
 		"launches":_launches()
+		"coverage":_coverage()
 		"forecast":_forecast()
 		"pause":_pause()
 		"help":_help()
@@ -691,6 +694,66 @@ func _sale_lines(row: Dictionary) -> Array:
 	if row.fee:lines.append([tr2("Phí bàn bẩn","Dirty table fee"),-row.fee])
 	return lines
 
+func _coverage() -> void:
+	var stock:=s.shift.stock
+	var summary:=stock.coverage()
+	var foods: Array=summary.rows
+	var x:=inner.position.x
+	var y:=inner.position.y
+	var width:=inner.size.x
+	var compact:=tall or small
+	var fs:=17 if compact else 20
+	var header:=51 if small else 69
+	var enough: bool=summary.ready==summary.total
+	var count_text:=tr2("Đủ %d/%d phần","%d/%d portions covered")%[summary.ready,summary.total]
+	var left:=s.shift.coins-s.shift.room.unpaid()-stock.cost(stock.basket)
+	var funds:=tr2("Còn %d xu","%d coins left")%left
+	label(count_text,Rect2(x+5,y,width*.61-6,header*.47),fs+3,TEAL,TITLE,0)
+	label(funds,Rect2(x+width*.61,y,width*.39-5,header*.47),fs+1,COCOA,TITLE,2)
+	var tip:=tr2("Chạm món thiếu nguyên liệu để sửa đơn.","Tap a dish to order missing ingredients.")
+	if enough:tip=tr2("Đủ theo dự báo, chưa tính phần làm lại.","Forecast covered, before any remakes.")
+	label(tip,Rect2(x,y+header*.45,width,header*.47),fs,TAN,BODY)
+	var cols:=1 if tall else 2
+	var rows:=clampi(floori((inner.size.y-header)/(75.0 if small else 85.0)),1,5)
+	var per:=rows*cols
+	var pages:=maxi(1,ceili(float(foods.size())/per))
+	if s.detail!="":
+		for j in range(foods.size()):
+			if foods[j].dish==s.detail:
+				s.page=floori(float(j)/per)
+				break
+	s.page=clampi(s.page,0,pages-1)
+	s.forecast_first=foods[s.page*per].dish if not foods.is_empty() else ""
+	var dx:=width/cols
+	var dy:=minf(111,(inner.size.y-header)/rows)
+	for i in range(per):
+		var at:=s.page*per+i
+		if at>=foods.size():break
+		var item: Dictionary=foods[at]
+		var dish: String=item.dish
+		var gap:=stock.dish_gap(dish)
+		var card:=Rect2(x+i%cols*dx+3,y+header+floori(float(i)/cols)*dy+2,dx-6,dy-7)
+		var cy:=card.get_center().y
+		var hover:=not s.mobile and card.has_point(s.hovered) and gap!=""
+		var color:=PALE if gap=="" else Color("#ffe7cf")
+		box(card,color.lightened(.15) if hover else color,14,TEAL if s.detail==dish else Color("#d9b282"),3 if s.detail==dish else 1)
+		var side:=minf(card.size.y-9,card.size.x*.19)
+		picture(dish,center(Vector2(card.position.x+side*.5+5,cy),side,side))
+		var start:=card.position.x+side+12
+		var text_w:=card.end.x-start-11
+		var tone:=TEAL if gap=="" else RED
+		var line:=minf(28,card.size.y*.4)
+		label(m.name_of(dish),Rect2(start,cy-line,text_w-62,line),fs+1,DARK,TITLE,0)
+		label("%d/%d"%[item.ready,item.total],Rect2(card.end.x-70,cy-line,59,line),fs+1,tone,TITLE,2)
+		var note:=tr2("Đủ nguyên liệu","Stock covered")
+		if gap!="":
+			note=tr2("Thiếu ","Short ")+stock.shortage_item(gap,item.short[gap])
+			if item.short.size()>1:note+=tr2(" · %d loại nữa"," · %d more")%(item.short.size()-1)
+			arrow(Vector2(card.end.x-17,cy+line*.5),Vector2.RIGHT,8,RED)
+			register("inspect_gap",card,dish,m.name_of(dish)+" · "+note)
+		label(note,Rect2(start,cy,text_w-22,line),fs-1,tone,BODY,0)
+	_footer(tr2("Về đơn nhập","Review order"),pages)
+
 ## A what-if calculation on the current basket. Closing the sheet keeps the
 ## draft, but only the separate review and submit actions spend coins.
 func _forecast() -> void:
@@ -710,6 +773,14 @@ func _forecast() -> void:
 	var line_h:=(inner.size.y-10)/8.0
 	var font_size:=17 if small or tall else 21
 	var header:=tr2("Dự tính cho ngày %d","Plan for day %d")%st.tomorrow
+	if s.forecast_dish!="":
+		var gaps: Dictionary=st.coverage().by_dish[s.forecast_dish].short
+		var summary:=tr2("Đủ nguyên liệu","Fully stocked")
+		if gaps.has(id):
+			summary=tr2("Thiếu ","Short ")+st.unit(id,gaps[id])
+		elif not gaps.is_empty():
+			summary=tr2("Còn thiếu %d loại","%d still missing")%gaps.size()
+		header=m.name_of(s.forecast_dish)+"  ·  "+summary
 	label(header,Rect2(x,y,span,line_h*.84),font_size+2,TEAL,TITLE)
 	y+=line_h*.88
 	var fresh:=tr2("Còn lại tối nay được giữ đến sáng mai.","Tonight’s stock keeps until tomorrow.")
@@ -719,7 +790,7 @@ func _forecast() -> void:
 	y+=line_h*.8
 	var rows: Array=[
 		[tr2("Còn dùng được sáng mai","Keeps overnight"),st.unit(id,st.carried(id))],
-		[tr2("Dự kiến dùng","Expected use"),st.unit(id,st.planned[id])],
+		[tr2("Cả quán dự dùng","Expected shop use"),st.unit(id,st.planned[id])],
 		[tr2("Mỗi gói","Per pack"),pack_units+tr2("  ·  %d xu","  ·  %d coins")%price],
 		[tr2("Tối thiểu theo dự báo","Minimum to cover forecast"),st.pack_price(need,need*price)]]
 	for i in range(rows.size()):
@@ -751,15 +822,21 @@ func _forecast() -> void:
 	var funds:=tr2("Sau cả giỏ còn %d xu","After the basket, %d coins left")%left
 	if left<price:funds+=tr2(" · Không đủ thêm gói"," · Can’t add a pack")
 	label(funds,Rect2(x,y+line_h*.77,span,line_h*.69),font_size,TAN,BODY)
-	if st.next_shortage(id)=="":
-		_footer(tr2("Về danh sách","Back to list"))
+	var in_dish:=s.forecast_dish!=""
+	var next:=st.dish_gap(s.forecast_dish,id) if in_dish else st.next_shortage(id)
+	var previous:=tr2("Về dự báo","Forecast") if in_dish else tr2("Về danh sách","Back to list")
+	if next=="":
+		_footer(previous)
 	else:
 		s.page_count=1
 		var button_height:=46 if small else 53
 		var button_width:=(span-10)*.5
 		var text_size:=17 if tall or small else 20
-		action(center(Vector2(x+button_width*.5,foot_y),button_width,button_height),"back",tr2("Về danh sách","Back to list"),null,"paper",text_size,"Esc")
-		action(center(Vector2(x+span-button_width*.5,foot_y),button_width,button_height),"next_shortage",tr2("Xem hàng thiếu","Next shortage"),null,"gold",text_size,"N")
+		var following:=tr2("Tiếp · ","Next · ")+m.words(m.data.bins[next])
+		if width_of(following,14,TITLE)>button_width-(14 if s.mobile else 56):
+			following=tr2("Xem hàng thiếu","Next shortage")
+		action(center(Vector2(x+button_width*.5,foot_y),button_width,button_height),"back",previous,null,"paper",text_size,"Esc")
+		action(center(Vector2(x+span-button_width*.5,foot_y),button_width,button_height),"next_shortage",following,null,"gold",text_size,"N")
 
 func _inventory() -> void:
 	var stock:=s.shift.stock

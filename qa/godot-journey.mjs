@@ -131,6 +131,7 @@ export async function journey({page,context,mode,width,height,mobile,kit,kitInpu
   const capturedSteps=new Set()
   let reserved=null,reopened=false,drops=0,bathsRestored=0,verticalBeats=0
   const triedReadouts=new Set()
+  let reviewDraft=null
   const single=fixture&&!fixture.peak
   const order=single?fixture.save.shift:null
   const shortage=single?fixture.shortage:null
@@ -261,6 +262,14 @@ export async function journey({page,context,mode,width,height,mobile,kit,kitInpu
         await boot(true)
         const loaded=await save()
         assert.equal(loaded.revision,data.revision,'reload before input does not write')
+        if(e.book==='forecast'){
+          assert.equal(loaded.prefs.office?.sheet,'forecast')
+          assert.equal(loaded.prefs.office.dish,'croissant')
+          assert.equal(loaded.prefs.office.anchor,prev.arg)
+          assert.deepEqual(loaded.shift.stock,data.shift.stock,'exact draft restored')
+          assert.equal(loaded.shift.coins,data.shift.coins,'no payment on reload')
+          note('WEB_DRAFT_RESUME_OK',mode,prev.arg)
+        }
         if(shortage){
           assert.deepEqual(loaded.shift.current,data.shift.current,'resume at the pending decision')
           assert.deepEqual(loaded.shift.stock,data.shift.stock,'no stock lost on reload')
@@ -318,6 +327,35 @@ export async function journey({page,context,mode,width,height,mobile,kit,kitInpu
         }
         if(e.book==='monitor'){cup++;await capture('order-reader')}
         if(key==='computer')await capture('at-stock-desk')
+        if(key==='coverage'){
+          const {stock,coins}=data.shift
+          assert.equal(stock.phase,'check')
+          assert.deepEqual(stock.basket,{ice:1})
+          reviewDraft={coins,basket:stock.basket,remaining:stock.remaining}
+          await capture('review-before-forecast')
+        }
+        if(reviewDraft){
+          const {stock,coins}=data.shift
+          assert.equal(coins,reviewDraft.coins,'no debit while checking a forecast')
+          assert.deepEqual(stock.incoming,{})
+          assert.deepEqual(stock.remaining,reviewDraft.remaining,'no early delivery')
+          if(key==='inspect_gap'){
+            assert.equal(e.arg,'croissant')
+            await capture('dish-forecast')
+          }
+          if(key==='less_pack'){
+            assert.deepEqual(stock.basket,{...reviewDraft.basket,[e.arg]:1})
+            await capture('pastry-draft')
+          }
+          if(key==='back'&&prev.key==='next_shortage')await capture('pastry-next-bin')
+          if(key==='back'&&e.book==='coverage'){
+            assert.deepEqual(stock.basket,reviewDraft.basket)
+            assert.equal(stock.phase,'check')
+            await capture('returned-to-forecast')
+            note('WEB_FORECAST_OK',mode,coins)
+            reviewDraft=null
+          }
+        }
         if(key==='forecast')await capture(e.store==='check'?'check-omissions':'supply-order')
         if(key==='add_pack'&&e.book==='forecast')await capture('estimate-before')
         if(key==='back'&&e.book==='forecast'&&prev.key==='add_pack'){
