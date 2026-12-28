@@ -31,6 +31,7 @@ func _ready() -> void:
 	_servings()
 	_monitor()
 	_motion()
+	_controlled_pours()
 	_liquid_profiles()
 	print("MEOW_LOGIC ",passed," passed, ",failed," failed")
 	get_tree().quit(1 if failed else 0)
@@ -962,6 +963,60 @@ func _legacy_times() -> void:
 	_check(cases>300,"legacy coverage includes complete menu")
 
 # Sweep through the exact lip, base and intermediate levels in every vessel.
+func _controlled_pours() -> void:
+	var covered: Dictionary={}
+	for id: String in menu.data.dishes:
+		for task: Dictionary in menu.tasks(0,id):
+			if task.method not in RecipeStep.TIMERS:continue
+			for trained: bool in [true,false]:
+				var w:=RecipeStep.new(task,0,trained,menu,false)
+				var standard:=RecipeStep.new(task,0,trained,menu,false)
+				if not w.can_feather():
+					if w.method in ["steep","oven"]:
+						w.act("heat")
+						standard.act("heat")
+					w.tick(810,true,.32)
+					standard.tick(810,true)
+					_check(w.pack()==standard.pack(),"fixed machine and cooking speed "+w.job)
+					continue
+				covered[w.job]=true
+				var reach:=w.spout_delay()*1000.0
+				for slice: int in [8,16,33,50,119,250]:
+					w.ms=0
+					w.begin_hold()
+					var real:=0
+					while real<725:
+						var part:=mini(slice,725-real)
+						w.tick(part,true,RecipeStep.SLOWEST)
+						real+=part
+					_check(is_equal_approx(w.ms,reach+500*RecipeStep.SLOWEST),"same fill at variable cadence "+w.job)
+				_check(w.act("release")=="short","stop early "+w.job)
+				var restored:=RecipeStep.new(task,0,trained,menu,false)
+				_check(restored.unpack(w.pack()) and absf(restored.ms-w.ms)<.51,"keep partial fill "+w.job)
+				var before:=restored.ms
+				restored.begin_hold()
+				restored.tick(reach,true,.5)
+				_check(is_equal_approx(before,restored.ms),"no second dose while lifting "+w.job)
+				restored.tick(200,true,.5)
+				_check(is_equal_approx(before+100,restored.ms),"regrip at half speed "+w.job)
+				restored.tick(restored.target-restored.ms,true)
+				_check(restored.act("release")=="done","normal release after slowing "+w.job)
+				w.begin_hold()
+				w.tick(50000,true,0.0)
+				_check(w.act("release")=="over","a lowered wrist still pours "+w.job)
+	for job: String in RecipeStep.HAND_POURS:_check(covered.has(job),"test hand pour "+job)
+	var shift:=CafeShift.new(menu)
+	var current:=shift.current
+	current.open_task(current.jobs.find_custom(func(step: Dictionary)->bool:return step.job=="water"))
+	current.phase="make"
+	var other:=CounterTicket.new(menu,0)
+	other.open_task(other.jobs.find_custom(func(step: Dictionary)->bool:return step.job=="steep"))
+	other.phase="make"
+	shift.partner=other
+	other.work.act("heat")
+	for i in range(10):shift.tick(.1,true,false,false,RecipeStep.SLOWEST)
+	_check(is_equal_approx(current.work.ms,225+775*RecipeStep.SLOWEST) and is_equal_approx(other.work.ms,1000),"second drink keeps brewing at full speed")
+
 func _liquid_profiles() -> void:
 	for i in range(1,1001):
 		var contact:=i*.001

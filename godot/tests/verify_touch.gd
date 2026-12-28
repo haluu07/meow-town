@@ -159,6 +159,49 @@ func _carry_ingredient() -> void:
 				await _settle()
 				if stopped:return
 
+func _controlled_pour() -> void:
+	var b:=game.bench
+	for pair: Array in [["peach","water"],["peach","tea"],["peach","serve"],["heart-latte","jug"],["heart-latte","milk"],["heart-latte","extract"]]:
+		var w:=await _prepare(pair[0],pair[1])
+		if stopped:return
+		var initial:=s.shift.sequence
+		var stock:=s.shift.stock.remaining.duplicate()
+		var prop:=b.pose
+		var start:=b.scene*prop.tip.lerp(prop.right,.4)
+		if w.job=="extract":start=b.scene*(prop.machine*Vector2(-49,-97))
+		if not _check(s.hit(start).get("key")=="hold","hold actual grip "+w.job):return
+		_pointer(start,true)
+		_drag(start+Vector2(44,11))
+		await _frame(2)
+		if not _check(s.held and s.motion.pour_rate==1,"ignore hand tremor "+w.job):return
+		_drag(start+Vector2(2,74))
+		for i in range(_budget(.9)):
+			if s.motion.hold_age>.59:break
+			await _frame()
+		var rate:=1.0 if w.job=="extract" else RecipeStep.SLOWEST
+		if not _check(is_equal_approx(s.motion.pour_rate,rate),"only slow hand pours "+w.job):return
+		if w.can_feather():
+			_check(is_equal_approx(b.pose.flow,rate) and b.pose.tip.y<b.pose.target.y,"slim connected jet "+w.job)
+			_check(is_equal_approx(b.pose.wrist_drop,0.0 if s.quiet else 1.0),"wrist respects reduced motion "+w.job)
+			await _snap("slow-"+w.job)
+		var start_ms:=w.ms
+		var age:=s.motion.hold_age
+		await _frame(3)
+		_check(absf(w.ms-start_ms-(s.motion.hold_age-age)*1000*rate)<.01,"match volume to hand movement "+w.job)
+		_drag(start)
+		for i in range(_budget(.36)):
+			if s.motion.pour_rate==1:break
+			await _frame()
+		if not _check(s.held and s.motion.pour_rate==1 and s.shift.sequence==initial,"restore without committing "+w.job):return
+		_drag(start+Vector2(0,77))
+		for i in range(_budget(21)):
+			if w.ms>=w.low+60:break
+			await _frame()
+		if not _check(w.band()=="good" and s.held and s.current.work==w,"wait for player's release "+w.job):return
+		_pointer(start+Vector2(0,77),false)
+		await _settle()
+		_check(s.shift.sequence==initial+1 and not s.held and s.motion.pour_rate==1 and s.shift.stock.remaining==stock,"one gesture and a clean handoff "+w.job)
+
 func _pour_dry() -> void:
 	var b:=game.bench
 	for pair: Array in [["peach","leaves"],["peach","tea_filter"],["heart-latte","beans"],["heart-latte","filter"]]:
@@ -754,6 +797,11 @@ func _run() -> void:
 	await _tap("start")
 	game.archive.blocked=true
 	s.quiet=args.has("quiet")
+	await _controlled_pour()
+	if args.has("pours") or stopped:
+		if not stopped:print("MEOW_POURS_OK ",mode," ",passed," checks")
+		get_tree().quit(int(stopped))
+		return
 	await _hybrid()
 	if not stopped and not s.quiet:await _measure()
 	if not stopped:await _carry_ingredient()

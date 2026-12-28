@@ -295,6 +295,13 @@ func apply_prefs(p: Dictionary) -> void:
 			var choice: Variant=p.outfits.get(id)
 			if RecipeStep.whole(choice) and choice>=0 and choice<=3:clothing[id]=int(choice)
 
+func pour_request() -> float:
+	if not held or input_action!="hold" or pointer_owner==-99:return 1.0
+	var amount:=drag.y-pressed_at.y
+	if amount<=14.0 or not current.work or not current.work.can_feather():return 1.0
+	# Logical coordinates keep the dead zone comfortable on phones.
+	return lerpf(1.0,RecipeStep.SLOWEST,smoothstep(14.0,68.0,amount))
+
 func reset_input() -> void:
 	pointer_travel=0
 	drop_target=Rect2()

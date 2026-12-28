@@ -188,7 +188,7 @@ func advance(dt: float) -> void:
 	s.age+=dt
 	var old_ttl:=s.ttl
 	s.ttl=maxf(0,s.ttl-dt)
-	var sound:=s.motion.advance(dt,s.held)
+	var sound:=s.motion.advance(dt,s.held,s.pour_request())
 	if sound!="":audio.fx(sound)
 	if pending_step and not s.motion.closing:
 		_advance_step()
@@ -196,7 +196,7 @@ func advance(dt: float) -> void:
 	var step:=t.work
 	var was_early:=step.ms<step.low
 	var timing:=step.running()
-	step.tick(dt*1000,s.held and s.motion.action!="release")
+	step.tick(dt*1000,s.held and s.motion.action!="release",s.motion.pour_rate)
 	if was_early and step.heating and step.ms>=step.low:audio.fx("bell")
 	audio.counter(dt,s)
 	if not s.quiet or s.held or s.pen_down or s.input_action=="handle" or timing or old_ttl>0:refresh()

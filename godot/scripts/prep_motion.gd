@@ -41,6 +41,7 @@ var task: RecipeStep
 var clips: Array[Clip] = []
 var hold_age: float = 0.0
 var hold_origin:=0.0
+var pour_rate:=1.0
 var closing: bool = false
 var closing_seconds:=0.0
 var elapsed_seconds:=0.0
@@ -64,6 +65,7 @@ func clear() -> void:
 	elapsed_seconds=0.0
 	hold_age = 0.0
 	hold_origin=0.0
+	pour_rate=1.0
 	pending_navigation = ""
 
 func begin_hold(w: RecipeStep) -> void:
@@ -140,8 +142,12 @@ func show_drink(w: RecipeStep) -> void:
 	closing_seconds+=clip.duration
 
 ## Returns the contact sound for this frame. Freeze the queue while paused.
-func advance(dt: float, held: bool) -> String:
-	if action!="release":hold_age=hold_age+dt if held else 0.0
+func advance(dt: float, held: bool, request: float=1.0) -> String:
+	# Smooth touch samples for the wrist and the stream. The tail keeps
+	# its last width even after the pointer is no longer down.
+	if action!="release":
+		hold_age=hold_age+dt if held else 0.0
+		pour_rate=move_toward(pour_rate,request,dt*5.5) if held else 1.0
 	if clips.is_empty():return ""
 	var remaining:=dt
 	if closing:elapsed_seconds+=dt

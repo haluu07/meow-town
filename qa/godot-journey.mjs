@@ -6,7 +6,7 @@ import {performance} from 'node:perf_hooks'
 import sharp from 'sharp'
 import {checkPostcard} from './godot-postcard.mjs'
 
-export async function journey({page,context,mode,width,height,mobile,kit,kitInput,save,snap,boot,folder,note,tap,fixture=null,reopen=false,bathResume=false,readCloud=null,sweeps=false,photoReference=null}) {
+export async function journey({page,context,mode,width,height,mobile,kit,kitInput,save,snap,boot,folder,note,tap,fixture=null,reopen=false,bathResume=false,readCloud=null,sweeps=false,photoReference=null,slowPour=false}) {
   assert.ok(typeof folder==='string'&&folder.endsWith('/'),'Set the journey report directory')
   const view=({phone:'portrait',webkit:'portrait',wide:'landscape',retina:'portrait'})[mode]||mode
   const route=fixture||JSON.parse(await readFile('tmp/godot/qa/'+view+'/route.json','utf8'))
@@ -47,6 +47,31 @@ export async function journey({page,context,mode,width,height,mobile,kit,kitInpu
     await snap(String(record.size).padStart(2,'0')+'-'+name)
   }
   const time=()=>Math.round(performance.now())
+  const manual=new Set(['water','warm','tea','coldwater','matcha','coffee','saltfoam','sparkle','milk','oats','jug','coconut','creamcup','serve','decant'])
+  const lowered=[]
+  async function lowerPitcher(step,down,stock) {
+    const {points,ms,job,seq}=step
+    const [x,y]=points[0]
+    const distance=Math.min(116,height-y-6)
+    assert.ok(distance>64,'space to lower the wrist')
+    await move([x,y+distance])
+    await pause(Math.max(0,down+ms*.54-time()))
+    await capture('thin-'+job)
+    // Hold past the point where a normal uninterrupted pour would spill.
+    // Observe a real checkpoint without changing the save, then ease back.
+    await pause(Math.max(0,down+ms*1.25-time()))
+    const held=(await save()).shift
+    assert.equal(held.sequence,seq,'lowering the pitcher cannot commit')
+    assert.deepEqual(held.stock.remaining,stock,'same reserved ingredients')
+    const amount=held.current.work.ms
+    assert.ok(amount>ms*.14&&amount<ms*.70,'slowed stream '+job+' '+amount+'/'+ms)
+    await move(points[0])
+    const elapsed=time()-down
+    const poured=225+.32*(elapsed-225)
+    await pause(Math.max(0,ms-poured+32))
+    lowered.push(job)
+    note('WEB_SLOW_OK',fixture.id,job,amount,ms,time()-down)
+  }
   // Save the exact frame showing the gold hand-off bar. Rapid scoops queue
   // different amounts of motion on each device. A second screenshot here
   // could show the walk to the dining room instead.
@@ -229,6 +254,10 @@ export async function journey({page,context,mode,width,height,mobile,kit,kitInpu
           if(sweeps){
             assert.ok(triedReadouts.size>0)
             note('WEB_READOUT_OK',fixture.id,[...triedReadouts].join(','))
+          }
+          if(slowPour){
+            assert.ok(lowered.length,'select a hand-poured drink')
+            assert.deepEqual(lowered,route.events.filter(e=>e.key==='hold'&&manual.has(e.job)).map(e=>e.job))
           }
           note('WEB_DISH_OK',fixture.id,i,fixture.jobs,receipt.stars,record.size)
           break
@@ -509,7 +538,9 @@ export async function journey({page,context,mode,width,height,mobile,kit,kitInpu
           }
           await start(points[0])
           const down=time()
-          if(key==='hold'){
+          if(key==='hold'&&slowPour&&manual.has(e.job)){
+            await lowerPitcher(e,down,data.shift.stock.remaining)
+          }else if(key==='hold'){
             if(['water','extract','steam','tamp','milk','blend','serve','warm','matcha','decant','cream','jug','fill','pipe'].includes(e.job)&&!record.has('mid-'+e.job)){
               await pause(ms*.48)
               await capture('mid-'+e.job)

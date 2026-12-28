@@ -61,6 +61,7 @@ var source_empty: bool
 var chin: Vector2
 var support: float
 var flow_age: float
+var wrist_drop:=0.0
 var immersion:=Vector2.ZERO
 var contact: float
 var rim: Vector2
@@ -327,6 +328,7 @@ func _flow(anim: PrepMotion,adding: bool,removing: bool) -> void:
 	release=phase01() if action=="release" else 0.0
 	var entry_time:=w.spout_delay()
 	flow_age=anim.hold_age
+	wrist_drop=0.0
 	contact=1.0-smoothstep(.40,1.0,u) if action=="release" else (smoothstep(0.0,entry_time,flow_age) if held else 0.0)
 	if quiet and held:contact=1.0
 	flow=0.0
@@ -342,6 +344,11 @@ func _flow(anim: PrepMotion,adding: bool,removing: bool) -> void:
 		f=filled/w.capacity()
 	if w.method=="pour":
 		_liquid(anim,entry_time)
+		if anim.pour_rate<1.0 and w.can_feather():
+			flow*=anim.pour_rate
+			# The lip and the gripping paw move together. Never lower a
+			# parked pitcher or change the angle determined by its fill.
+			if not quiet:wrist_drop=contact*(1.0-anim.pour_rate)/(1.0-RecipeStep.SLOWEST)
 	elif w.method=="press":
 		poured=range01(f,.065,.974)
 		received=poured
@@ -712,7 +719,7 @@ func _source_cup(source: String) -> void:
 	var a:=lerpf(-.07,tilt,pivot)
 	var k:=.69 if source=="measure" else .63
 	var gap:=41.0 if dry else lerpf(20,46,fraction_left)
-	var lip:=rim+Vector2(gap+51*(1-pivot),-43-7*pivot)
+	var lip:=rim+Vector2(gap+51*(1-pivot),-43-7*pivot+13*wrist_drop)
 	grip("pour_"+source,lip,Vector2(-wide,-high),Vector2(wide+20 if source!="shaker" else 36,-high*.49),k,a)
 
 ## Stable per-piece handover prevents duplicate ice (source and glass)
@@ -740,7 +747,7 @@ func landed(n: int, handover: bool) -> int:
 	return result
 
 func _pour_lip(offset: float=22.0) -> Vector2:
-	return rim+Vector2(offset+63*(1-contact),-41-8*contact)
+	return rim+Vector2(offset+63*(1-contact),-41-8*contact+14*wrist_drop)
 
 func _pour() -> void:
 	var angle:=lerpf(-.08,-.68-.44*poured,contact)
@@ -762,7 +769,7 @@ func _pour() -> void:
 	elif job=="saltfoam":
 		# Pour a thin float from a small pitcher, keeping the lip low
 		# and moving gently across the surface to preserve the layers.
-		var aim:=rim+Vector2(51*(1-contact)+21-33*received,-24-8*(1-contact))
+		var aim:=rim+Vector2(51*(1-contact)+21-33*received,-24-8*(1-contact)+6*wrist_drop)
 		fraction_left=.72*(1-poured)
 		grip("jug",aim,PITCHER,Vector2(78,-18),.74,angle)
 	elif job in POUR_JOBS:
@@ -778,7 +785,7 @@ func _pour() -> void:
 			target=rim+Vector2(-65+128*received,1+11*sin(5*PI*received))
 		grip("bottle-"+syrup,lip,Vector2.ZERO,Vector2(5,-93),.69,.5)
 	elif job=="sparkle":
-		grip("soda",rim+Vector2(50+50*(1-contact),-46),Vector2(-11,-113),Vector2(17,-44),.97,angle*1.35)
+		grip("soda",rim+Vector2(50+50*(1-contact),-46+13*wrist_drop),Vector2(-11,-113),Vector2(17,-44),.97,angle*1.35)
 		target.x+=42
 	elif job in ["milk","oats"] and kind=="mug":
 		lip=lip.lerp(rim+Vector2(2,-17),smoothstep(.47,.94,f)*contact)

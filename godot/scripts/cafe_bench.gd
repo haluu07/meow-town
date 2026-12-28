@@ -415,6 +415,9 @@ func _hold_hint() -> String:
 			if work.fraction()<.53:return tr2("Tạo bọt ở sát mặt sữa…","Stretch the surface…")
 			return tr2("Để sữa xoáy mịn. Thả ở vùng xanh.","Roll the milk. Release on green.")
 		if work.job=="extract" and work.ms<work.spout_delay()*1000:return tr2("Làm ướt bột trước khi chiết…","Pre-wetting the grounds…")
+		if work.can_feather() and s.input_action=="hold":
+			if s.motion.pour_rate<.90:return tr2("Rót chậm. Thả tay ở vùng xanh.","Slow pour. Release on green.")
+			return tr2("Kéo xuống để rót chậm. Thả ở vùng xanh.","Slide down to slow the pour. Release on green.")
 		return tr2("Giữ tiếp, thả khi vạch vào vùng xanh.","Keep holding. Release on green.")
 	match work.job:
 		"extract":return tr2("Giữ máy để chiết, thả ở vùng xanh.","Hold the machine to extract. Release on green.")

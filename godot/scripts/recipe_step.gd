@@ -96,16 +96,29 @@ func running() -> bool:
 func spout_delay() -> float:
 	return .62 if job=="extract" else .225
 
+# Hand-held pitchers, kettles, bowls and cartons can pour a thinner
+# stream. Pumps, piping bags, squeeze bottles and espresso are separate.
+const HAND_POURS:=["water","warm","tea","coldwater","matcha","coffee","saltfoam","sparkle","milk","oats","jug","coconut","creamcup","serve","decant"]
+const SLOWEST:=.32
+
+func can_feather() -> bool:
+	return method=="pour" and job in HAND_POURS
+
 func begin_hold() -> void:
 	# The first hold includes tipping the vessel. On a second hold the
 	# same hand movement must not dispense another portion by itself.
 	reopen_ms=minf(ms,1000.0*spout_delay()) if method=="pour" else 0.0
 
-func tick(delta_ms: float, holding: bool) -> void:
+func tick(delta_ms: float, holding: bool, rate: float=1.0) -> void:
 	if holding and reopen_ms>0.0:
 		var opening:=minf(reopen_ms,delta_ms)
 		delta_ms-=opening
 		reopen_ms-=opening
+	# The hand still reaches the lip in real time on every new grip.
+	# Reduce only the amount poured after that point, never a timer.
+	if holding and rate<1.0 and can_feather():
+		var reach:=clampf(spout_delay()*1000.0-ms,0,delta_ms)
+		delta_ms=reach+(delta_ms-reach)*clampf(rate,SLOWEST,1.0)
 	if running() or (holding and method in ["press","pulse","pour"]):
 		ms = clampf(ms+delta_ms,0.0,target if waiting else cap)
 

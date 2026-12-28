@@ -78,7 +78,7 @@ func _tray_ms() -> int:
 func timers_running() -> bool:
 	return (current.work!=null and current.work.running()) or (partner!=null and partner.work!=null and partner.work.running())
 
-func tick(dt: float, held: bool, quiet: bool=false, hands_busy: bool=false) -> void:
+func tick(dt: float, held: bool, quiet: bool=false, hands_busy: bool=false, pour_rate: float=1.0) -> void:
 	if room.closing!=0:
 		var transition:=night.tick(dt,quiet)
 		if transition!="":
@@ -99,7 +99,7 @@ func tick(dt: float, held: bool, quiet: bool=false, hands_busy: bool=false) -> v
 			continue
 		var w := ticket.work
 		var before := w.ms
-		w.tick(amount,ticket==current and ticket.phase=="make" and held)
+		w.tick(amount,ticket==current and ticket.phase=="make" and held,pour_rate)
 		if before<w.low and w.ms>=w.low and w.heating:
 			alarm.emit(ticket.number)
 

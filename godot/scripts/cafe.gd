@@ -247,7 +247,7 @@ func _process(delta: float) -> void:
 	s.ttl=maxf(0,s.ttl-dt)
 	if s.entered and s.book=="":
 		var was_moving:=s.moving
-		var sound:=s.motion.advance(dt,s.held)
+		var sound:=s.motion.advance(dt,s.held,s.pour_request())
 		if sound!="":audio.fx(sound)
 		if not s.motion.closing and s.motion.pending_navigation!="":
 			var jump:=s.motion.pending_navigation
@@ -262,7 +262,7 @@ func _process(delta: float) -> void:
 		# made two devices looking at the same bill continually overwrite it.
 		# A second ticket on heat still runs, as do closing and the night.
 		if not _reading_receipt() or timing:
-			s.shift.tick(dt,s.held and s.motion.action!="release",s.quiet,s.motion.closing)
+			s.shift.tick(dt,s.held and s.motion.action!="release",s.quiet,s.motion.closing,s.motion.pour_rate)
 		audio.counter(dt)
 		if s.shift.room.closing==2 and s.shift.night.phase in ["shutter","sleeping"]:_edited()
 		if s.shift.room.closing==0:
