@@ -70,6 +70,9 @@ func _ready() -> void:
 		layer.visible=false
 		layer.bind(s)
 		add_child(layer)
+	# The worktop registers moving tools first. Restore the stationary
+	# ticket above those tools, before feedback adds hints or tests hits.
+	feedback.draw.connect(hud.restore_targets)
 	# Decode the daytime rooms before the first interactive frame. A WebP
 	# map is too large to upload between a pointer press and its release.
 	for id: String in ["alley-window","alley-bar","pantry-drawers","barista-morning","sunroom","mochi","diary","coin","tray"]:

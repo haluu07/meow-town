@@ -62,6 +62,30 @@ export async function journey({page,context,mode,width,height,mobile,kit,kitInpu
   const time=()=>Math.round(performance.now())
   const manual=new Set(['water','warm','tea','coldwater','matcha','coffee','saltfoam','sparkle','milk','oats','jug','coconut','creamcup','serve','decant'])
   const lowered=[]
+  // Read the visible green band and the pale "release now" instruction.
+  // The wall clock keeps running even when a busy renderer drops frames.
+  // No retries, inventory edits or hidden taps to force the next step.
+  async function releaseCue(step,down,remaining=step.ms){
+    const y=Math.ceil(step.readout)
+    const clip={x:0,y,width,height:height-y}
+    await pause(Math.max(0,down+remaining-step.ms*.2-time()))
+    let samples=0
+    do{
+      const png=await page.screenshot({clip,scale:'css'})
+      const rgb=await sharp(png).removeAlpha().raw().toBuffer()
+      let mint=0,pale=0
+      for(let j=0;j<rgb.length;j+=3){
+        if(Math.abs(rgb[j]-99)<8&&Math.abs(rgb[j+1]-212)<8&&Math.abs(rgb[j+2]-145)<8)mint++
+        if(Math.abs(rgb[j]-222)<8&&Math.abs(rgb[j+1]-240)<8&&Math.abs(rgb[j+2]-215)<8)pale++
+      }
+      samples++
+      if(mint>80&&pale>7){
+        note('WEB_RELEASE_CUE',mode,step.job,samples,time()-down,mint,pale)
+        return
+      }
+    }while(time()-down<remaining+3000)
+    throw Error('Missing release cue for '+step.job+' after '+samples+' frames')
+  }
   async function lowerPitcher(step,down,stock) {
     const {points,ms,job,seq}=step
     const [x,y]=points[0]
@@ -651,11 +675,13 @@ export async function journey({page,context,mode,width,height,mobile,kit,kitInpu
             note('WEB_OVERHEAT',mode,remake,deliveries+1,(await save()).shift.current.work.ms,e.late)
             await capture('spoiled-'+deliveries)
           }
-          if(points.length>1){
-            await page.waitForFunction(goal=>{
-              const w=window.gameSave()?.shift.current.work
-              return w?.heating && w.carried_to_bath && w.ms>=goal
-            },ms,{timeout:4500})
+          if(rest){
+            // The cooling rack, dough and ice bath all have a hard minimum.
+            // A slow render can leave the game's clock behind wall time.
+            await page.waitForFunction(({seq,index,goal,bath})=>{
+              const s=window.gameSave()?.shift,w=s?.current.work
+              return s?.sequence===seq&&w?.index===index&&w.heating&&w.ms>=goal&&(!bath||w.carried_to_bath)
+            },{seq:e.seq,index:e.index,goal:ms,bath:points.length>1},{timeout:6500})
           }
         }
         if(key==='key'){
@@ -695,7 +721,8 @@ export async function journey({page,context,mode,width,height,mobile,kit,kitInpu
               await pause(ms*.48)
               await capture('mid-'+e.job)
             }
-            await pause(Math.max(0,down+ms-time()))
+            if(fixture?.peak&&e.method==='pour')await releaseCue(e,down)
+            else await pause(Math.max(0,down+ms-time()))
           }else if(key==='ink'&&fixture?.peak&&!kit){
             // Browsers receive continuous pointer samples. Serializing a
             // round trip for every sample can take longer than the entire

@@ -230,7 +230,9 @@ func _queue(language: int) -> void:
 	for i in range(6):
 		ledger.tables[i]={"state":"dirty","ticket":i,"eat":0,"since":i+1,"charged":i==0,"art":[],"dish":"peach" if i%2==0 else "heart-latte"}
 	ledger.tables[4].state="eating"
-	ledger.tables[4].eat=850
+	# The first taps must happen while the diner is still eating. A frame
+	# can take 83 ms in the low-FPS suite and only 16 ms on desktop.
+	ledger.tables[4].eat=DiningRoom.EAT_MS
 	ledger.tables[4].since=-1
 	var funds:=s.shift.coins
 	var seq:=s.shift.sequence
@@ -262,10 +264,14 @@ func _queue(language: int) -> void:
 	await _frame(2)
 	await _snap("queue-order"+id)
 	_check(s.shift.sequence==seq and ledger.washed==0 and ledger.unpaid()==32,"no advance fee or early clean")
+	# Put this guest near the end of the meal, then let the room clock
+	# make the table dirty while Mít is still wiping table 3.
+	ledger.tables[4].eat=100
 	for tick in range(_budget(1.3)):
 		if ledger.status(5)=="dirty":break
 		await _frame()
-	await _frame(2)
+	await _frame()
+	_check(ledger.status(5)=="dirty" and ledger.washed==0 and ledger.unpaid()==40,"guest leaves during the first wipe")
 	await _tap("clean",5)
 	await _tap("clean",2)
 	_check(s.wipe_queue==[1,4,6,5,2],"a guest can finish during cleanup")
@@ -282,7 +288,9 @@ func _queue(language: int) -> void:
 	_pointer(hit.p,false)
 	_check(s.return_table==3 and s.return_tray.dish=="peach" and s.wipe_queue==[1,4,6,5],"release on the same tray survives a completed wipe")
 	_check(ledger.status(3)=="free" and ledger.unpaid()==32,"one cleared seat releases exactly eight reserved coins")
-	await _frame(7)
+	for tick in range(_budget(.25)):
+		if s.wipe>=.18:break
+		await _frame()
 	await _snap("queue-return"+id)
 	game._command("pause")
 	var elapsed:=s.wipe

@@ -69,6 +69,10 @@ func _miss_amount() -> void:
 	var delta:=goal-s.current.work.count
 	for i in range(absi(delta)):
 		if not _check(s.current.has_measure_note() and game.bench._portion_hint().contains(s.menu.measure(s.current.work.step,absi(delta)-i)),"count down the difference"):return
+		if delta<0 or s.current.work.step.get("unit",1)>1:
+			var times:=absi(delta)-i
+			var text:=game.bench._portion_hint()
+			_check(text.contains(s.menu.text("%d lần","%d times")%times)==(times>1),"count gestures independently of millilitres")
 		if i==0:await _evidence("measure-note")
 		if delta<0:await _lift_cup(false)
 		else:await _transfer("scoop",s.current.work)

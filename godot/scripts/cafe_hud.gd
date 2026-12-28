@@ -14,6 +14,9 @@ var pin_lines: Array[PackedStringArray]=[]
 var pin_widths: Array[float]=[]
 var ticket_bounds:=Rect2()
 var ingredients_bounds:=Rect2()
+var _ticket_state: Array=[]
+var _targets: Array=[]
+var _reuse:=false
 const SHORT_TAGS:={
 	"sugar":["Si rô nâu","Brown syrup"],"beans":["Cà phê","Beans"],"caster":["Đường","Sugar"],
 	"pearls":["Trân châu","Boba"],"chips":["Sô cô la","Choc chips"],"taro":["Khoai môn","Taro"],
@@ -71,8 +74,33 @@ func _pin_layout(available: float) -> void:
 	for i in range(pin_widths.size()):
 		pin_widths[i]=pin_widths[i]+extra if extra>=0 else pin_widths[i]*available/used
 
+## During a single preparation the tools move every frame but the ticket
+## rarely changes. Keep Godot's draw list and the exact targets together.
+## Paired orders have a second timer and always use the live path.
+func refresh() -> void:
+	_reuse=false
+	if visible and interactive and s.entered and s.book=="" and s.current.phase=="make" and not s.shift.partner:
+		var state:=[s.current,s.shift.sequence,s.canvas,s.zoom,s.mobile,m.language,
+			s.shift.coins,s.shift.room.dirty(),s.saved,s.current.needs_help(),
+			s.hovered if not s.mobile else Vector2.ZERO,s.ttl>0,s.notice,s.positive]
+		if not _targets.is_empty() and state==_ticket_state:
+			_reuse=true
+			return
+		_ticket_state=state
+	else:
+		_ticket_state.clear()
+	_targets.clear()
+	super.refresh()
+
+func restore_targets() -> void:
+	if _reuse and visible and interactive:
+		s.actions.append_array(_targets)
+	_reuse=false
+
 func _draw() -> void:
+	_reuse=false
 	if not s or not t or not s.entered or s.shift.room.closing!=0 or s.in_room: return
+	var first:=s.actions.size()
 	var stock := t.phase=="stock"
 	if t.phase in FloorPlan.MOVING and not s.preparing: _navigation()
 	_header()
@@ -90,6 +118,7 @@ func _draw() -> void:
 		var area:=center(Vector2(w*.5,y),line,fs*2.25)
 		box(area,TEAL if s.positive else RED,19,CREAM,2,3)
 		label(s.notice,area.grow(-9),fs,WHITE)
+	if not _ticket_state.is_empty():_targets=s.actions.slice(first)
 
 func _room_button() -> void:
 	var dirty:=s.shift.room.dirty()

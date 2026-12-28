@@ -381,11 +381,14 @@ func _portion_hint() -> String:
 			return tr2("Đủ %s. ","Got %s. ")%target+finish
 		var note:=tr2("Đơn ghi %s. ","Order calls for %s. ")%target
 		var diff:=m.measure(work.step,absi(delta))
+		if delta< -1:
+			var repeat:=tr2("Vuốt đĩa xuống %d lần để bớt %s.","Swipe the plate down %d times to remove %s.") if work.arranging else tr2("Vuốt ca xuống %d lần để bớt %s.","Swipe the measure down %d times to remove %s.")
+			return note+repeat%[-delta,diff]
 		if delta<0:
 			var remove:=tr2("Vuốt đĩa xuống để bớt %s.","Swipe the plate down to remove %s.") if work.arranging else tr2("Vuốt ca xuống để bớt %s.","Swipe the measure down to remove %s.")
 			return note+remove%diff
 		if work.arranging:return note+tr2("Kéo thêm %s lên bánh.","Add %s to the tart.")%diff
-		if work.step.get("unit",1)>1:return note+tr2("Thêm %s, mỗi lần %d ml.","Add %s, %d ml at a time.")%[diff,int(work.step.unit)]
+		if work.step.get("unit",1)>1 and delta>1:return note+tr2("Chạm %d lần để thêm %s.","Tap %d times to add %s.")%[delta,diff]
 		return note+tr2("Thêm %s vào ca.","Add %s to the measure.")%diff
 	if work.arranging:return tr2("Chạm dâu hoặc kéo lên bánh. Vuốt đĩa xuống để bớt, lên để chốt.","Tap or drag a berry onto the tart. Swipe the plate down to remove, up to finish.")
 	var intro:=tr2("Chạm muỗng hoặc kéo vào ca.","Tap the scoop or drag to the jug.")

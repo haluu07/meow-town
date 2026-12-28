@@ -31,6 +31,12 @@ var interactive:=true
 var base := Transform2D.IDENTITY
 # Debug-only assertions can sample the final text and its allotted area.
 var label_probe: Callable
+# One paragraph per painter. A timed recipe can keep the same line for
+# hundreds of frames. Moving or recolouring it doesn't require wrapping.
+var _wrap_key: Array=[]
+var _wrapped:=PackedStringArray()
+var _wrap_fs:=0
+var _line_height:=0.0
 
 ## Showing a Control may enqueue its draw before a background layer. A
 ## visible but covered layer never owns actions on the topmost screen.
@@ -130,28 +136,36 @@ func label(value: String, r: Rect2, fs: int=20, color: Color=DARK, font: Font=BO
 	draw_string(font,p.round(),value,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,color)
 
 func prose(value: String, r: Rect2, fs: int=22, color: Color=DARK, align: int=0, font: Font=BODY) -> void:
-	var lines := PackedStringArray()
+	var key:=[value,r.size,fs,font]
+	if key!=_wrap_key:
+		_wrap_key=key
+		_wrap_text(value,r.size,fs,font)
+	var y:=r.get_center().y-_line_height*_wrapped.size()*.5
+	for line in _wrapped:
+		label(line,Rect2(r.position.x,y,r.size.x,_line_height),_wrap_fs,color,font,align)
+		y+=_line_height
+
+func _wrap_text(value: String, bounds: Vector2, fs: int, font: Font) -> void:
 	var step := 0.0
+	_wrapped.clear()
 	while fs>=10:
-		lines.clear()
 		for line in value.split("\n"):
 			var buf := ""
 			for word in line.split(" ",false):
 				var next := buf+" "+word if buf!="" else word
-				if buf!="" and width_of(next,fs,font)>r.size.x:
-					lines.append(buf)
+				if buf!="" and width_of(next,fs,font)>bounds.x:
+					_wrapped.append(buf)
 					buf = word
 				else:
 					buf = next
-			lines.append(buf)
+			_wrapped.append(buf)
 		step = fs*1.27
-		if step*lines.size()<=r.size.y+1:
+		if step*_wrapped.size()<=bounds.y+1:
 			break
 		fs -= 1
-	var y := r.get_center().y-step*lines.size()*0.5
-	for line in lines:
-		label(line,Rect2(r.position.x,y,r.size.x,step),fs,color,font,align)
-		y += step
+		if fs>=10:_wrapped.clear()
+	_wrap_fs=fs
+	_line_height=step
 
 func picture(id: String, bounds: Rect2, tint: Color=Color.WHITE, bottom: bool=false) -> void:
 	var tex := s.icon(id)
