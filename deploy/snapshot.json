@@ -1,6 +1,6 @@
 {
-  "version": "worktop-m9",
-  "checksum": "51080308b2910cd406c2d7388ea849e63bb52e1f81a7d2248ccb3639bbe06fe3",
+  "version": "worktop-m10",
+  "checksum": "9c875be1b84b53a50022b2b85eb9c59b96edbff92744d73d88738019b26790af",
   "files": {
     "art/alley-bar.webp": "af840af8aed400af1567345b13b7f689a09c3cda7056c3566755a859d2622694",
     "art/alley-pantry.webp": "0af583225f1513ae1a8e532c2b968fbac26362690eebad2f995c7fe79990d328",
@@ -183,8 +183,8 @@
     "fonts/nunito.txt": "40991bfa02ac620aae16dc527f3c47765a25e43f270d4c301ee6ab663a8d9015",
     "godot/cat-3a73ba75495ebfda.png": "3a73ba75495ebfdaa9a5bcf6fe5aed3f8d39e745da83efaa11b49391c152c01b",
     "godot/cat-cd35fe43c63601e6.png": "cd35fe43c63601e67fd73551c331534ce8b8ef65669b9776e48004fc02a22ae9",
-    "godot/game-ea58f89cbb1ab422.pck": "ea58f89cbb1ab42228b9ef8824bdbf1a8ba0364c4f1ce754b921f353b8f64dcc",
-    "godot/index.html": "4564786260980941be11d608a141d3690f1cb157768f4dd7bd2070c66e2dfe90",
+    "godot/game-30c11ceb944c3890.pck": "30c11ceb944c38904de037918464c2f6ce0e785fcf1d4eb3c540f576d53c8df8",
+    "godot/index.html": "1969b6600b5328eaca0e4e67cd7c02b0173d3a6dbc5ee8f2621ff25ece59a07a",
     "godot/runtime-16f16ec5dbb21816.audio.position.worklet.js": "be33985bc7160d6bf9646f259cd86b259cd67b02ccb297ee5c44f8ac84327bc8",
     "godot/runtime-16f16ec5dbb21816.audio.worklet.js": "5b476a9c9ce642c0ee4256436d1bc31d9c38f868aca0f9a8e2a57c18d2dec2a3",
     "godot/runtime-16f16ec5dbb21816.js": "33c94cb3175f3333b82e2a3be5e8e86f77986f0aa2042b1631f6367a4e5bb6ba",

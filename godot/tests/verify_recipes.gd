@@ -62,6 +62,23 @@ const ORDERS:={
 	"orange-cake":[38,{"butter":22,"caster":30,"egg":1,"orange":125,"flour":80,"baking":3}]
 }
 
+# Independent of recipe implementation. Board fruit and cold garnishes
+# remain usable when the contents of the kettle or oven are spoiled.
+const HOT_BATCH:={
+	"peach":["leaves"],"lime-tea":["leaves"],"berry-tea":["leaves"],
+	"boba":["leaves"],"taro":["leaves"],"sesame-boba":["leaves"],
+	"orange-jasmine":["jasmine"],"lychee-jasmine":["jasmine"],"jasmine-cream":["jasmine"],
+	"lychee-rose":["jasmine"],"pineapple-jasmine":["jasmine"],"kumquat-oolong":["oolong"],
+	"caramel-boba":["oolong"],"apple-oolong":["oolong","cinnamon"],"plum-hibiscus":["hibiscus"],
+	"toast":["bread","butter"],"butter":["butter","caster","egg","flour","baking"],
+	"croissant":["flour","caster","salt","yeast","dairy","butter","egg"],
+	"banana":["banana","butter","egg","flour","baking"],
+	"coconut":["egg","coco","caster","flour","baking"],"berry":["flour","butter","egg"],
+	"choux":["dairy","butter","flour","egg"],"choco-cookie":["butter","caster","egg","flour","baking","chips"],
+	"orange-cake":["butter","caster","egg","orange","flour","baking"]
+}
+const CUT_FRUIT:={"apple-oolong":"apple","plum-hibiscus":"plum","pineapple-jasmine":"pineapple"}
+var remade:={}
 var tested:={}
 var inspected:=0
 var actions:=0
@@ -346,6 +363,7 @@ func _step_check(s: CafeShift,id: String) -> CafeShift:
 			var result:="burnt" if w.method=="oven" else ("strong" if w.job=="steep" else "over")
 			_check(over.attempt("heat")==result and _copy(over),label+" overheated")
 			if result in ["burnt","strong"]:
+				_repeated_heat(s,id,result)
 				var lost:=over.stock._usage(over.current.jobs,other)
 				_check(over.current.phase=="stock" and over.current.work==null,label+" replace cooked batch")
 				for bin: String in over.current.recipe.needs:
@@ -378,6 +396,51 @@ func _step_check(s: CafeShift,id: String) -> CafeShift:
 	inspected+=1
 	return s
 
+
+func _repeated_heat(seed: CafeShift,id: String,result: String) -> void:
+	var s:=_branch(seed)
+	var n:=s.served
+	var job:=s.current.work.job
+	var bill:=_expected(n,id,s.current.guest.wishes)
+	var funds:=s.coins
+	var before_cut:=s.stock.discounts
+	var shortage: Dictionary={}
+	var restart:=1 if CUT_FRUIT.has(id) else 0
+	# One full spare batch, then one unit short, then nothing left.
+	for bin: String in bill:
+		s.stock.remaining[bin]=2*int(bill[bin]) if bin in HOT_BATCH[id] else 0
+	var partial: String=HOT_BATCH[id].back()
+	s.stock.remaining[partial]-=1
+	for miss in range(3):
+		var label:=id+" remake "+str(miss+1)
+		if not s.current.work.heating:_check(s.attempt("heat")=="started",label+" started")
+		s.current.work.tick(s.current.work.cap*2,false)
+		var left:=s.stock.remaining.duplicate()
+		shortage.clear()
+		for bin: String in HOT_BATCH[id]:
+			var after:=int(left[bin])-int(bill[bin])
+			if after<0:shortage[bin]=-after
+			left[bin]=maxi(0,after)
+		_check(s.attempt("heat")==result,label+" ruined")
+		_check(s.current.extra_needed==shortage and s.stock.remaining==left,label+" only replace the hot batch")
+		for bin: String in bill:
+			_check(s.current.tray.has(bin)==(bin not in HOT_BATCH[id]),label+" preserve "+bin)
+		if CUT_FRUIT.has(id) and not s.current.tray.has(CUT_FRUIT[id]):return
+		_check(s.current.rush==(miss==2) and s.coins==funds and s.stock.discounts==before_cut,label+" no prepayment")
+		s=_reload(s,label+" before delivery")
+		if not shortage.is_empty():
+			_check(s.attempt("top_up")=="restocked",label+" receive missing amount")
+			_check(s.attempt("top_up")=="invalid",label+" no duplicate delivery")
+			s=_reload(s,label+" after delivery")
+		_until(s,n,"make")
+		_check(s.current.active_index==restart and s.current.work.job==s.current.jobs[restart].job,label+" resume after any saved slicing")
+		_check(s.current.full() and s.stock.remaining==left and s.coins==funds,label+" ready with exact balance")
+		if miss<2:_until(s,n,"make",job)
+	_until(s,n,"receipt")
+	var row: Dictionary=s.history.front()
+	_check(row.n==n and row.dish==id and row.stars==2 and row.cut==12,id+" repeated heating receipt")
+	_check(s.stock.discounts==before_cut+12 and s.coins==funds+row.coins-row.fee and _copy(s),id+" one fee on one sale")
+	remade[id]=true
 
 func _ready() -> void:
 	_check(ORDERS.size()==menu.data.dishes.size(),"menu fixtures cover all dishes")
@@ -416,5 +479,7 @@ func _ready() -> void:
 			print("RECIPE ",id," ",size," steps ",retries-attempts," portion retries ",failed-start," failures")
 		if _act(seed)=="invalid" or failed>40:break
 	_check(tested.size()==ORDERS.size(),"every dish through the till")
+	_check(remade.size()==HOT_BATCH.size(),"staged depletion for every hot batch")
+	print("MEOW_REMAKES ",remade.size()," dishes ",remade.size()*3," ruined batches")
 	print("MEOW_RECIPES ",tested.size()," dishes ",inspected," steps ",guests," requests ",actions," actions ",retries," double mistakes ",restored," reloads ",passed," checks ",failed," failures")
 	get_tree().quit(int(failed>0))

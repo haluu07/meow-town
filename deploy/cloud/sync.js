@@ -58,12 +58,14 @@
     const body=JSON.stringify({game,...values})
     const ctrl=new AbortController()
     const timeout=setTimeout(()=>ctrl.abort(),action==='session'?4500:12000)
+    let received=false
     try{
       const res=await fetch('/api/v1/'+action,{
         method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',
         headers:{'Content-Type':'application/json','X-Meow-Client':'1'},
         body,signal:ctrl.signal,keepalive:keep&&new Blob([body]).size<60000
       })
+      received=true
       const result=await res.json()
       if(!res.ok){
         const error=fail(result.error||'unavailable')
@@ -72,7 +74,12 @@
         throw error
       }
       return result
-    }catch(error){throw error.code&&typeof error.code==='string'?error:fail('offline')}
+    }catch(error){
+      if(error.code&&typeof error.code==='string')throw error
+      const offline=fail('offline')
+      offline.noResponse=!received
+      throw offline
+    }
     finally{clearTimeout(timeout)}
   }
   function persist(next){
@@ -277,7 +284,16 @@
   }
   async function init(){
     try{
-      const result=await call('session')
+      // A reload can lose the first request on a closing connection.
+      // Repeat only the initial, read-only lookup, never a sign-in or a
+      // write. HTTP errors (including 429) and invalid replies stop here.
+      let result
+      try{result=await call('session')}
+      catch(e){
+        if(!e.noResponse||navigator.onLine===false)throw e
+        await new Promise(resolve=>setTimeout(resolve,180+Math.random()*220))
+        result=await call('session')
+      }
       if(result.account)return accept(result)
       remember(marker,null)
     }catch(e){

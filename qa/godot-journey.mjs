@@ -162,7 +162,12 @@ export async function journey({page,context,mode,width,height,mobile,kit,kitInpu
   const triedReadouts=new Set()
   let reviewDraft=null
   const remake=fixture?.remake
-  const gaps=({tea:{leaves:5},cake:{bread:1,butter:22},croissant:{flour:100,caster:10,salt:2,yeast:4,dairy:50,butter:44,egg:1}})[remake]||{}
+  const gaps=({
+    tea:{leaves:5},cake:{bread:1,butter:22},croissant:{flour:100,caster:10,salt:2,yeast:4,dairy:50,butter:44,egg:1},
+    'apple-oolong':{oolong:6,cinnamon:3},'plum-hibiscus':{hibiscus:5},'pineapple-jasmine':{jasmine:5}
+  })[remake]||{}
+  const cutFruit=({'apple-oolong':'apple','plum-hibiscus':'plum','pineapple-jasmine':'pineapple'})[remake]
+  let pots=0,boardStrokes=0
   const checkedGaps=new Set()
   let deliveries=0,removals=0
   const single=fixture&&!fixture.peak&&!remake
@@ -218,6 +223,19 @@ export async function journey({page,context,mode,width,height,mobile,kit,kitInpu
       }
       if(remake&&data){
         const {current,stock,coins,served}=data.shift
+        if(cutFruit){
+          assert.ok(current.tray.includes(cutFruit),'slices stay allocated across a reader trip and reload')
+          assert.equal(current.sliced_fruit,current.phase==='stock'?cutFruit:undefined)
+          if(e.job==='trim'&&key==='swipe'){
+            assert.equal(pots,0,'cut once before brewing')
+            boardStrokes++
+          }
+          if(e.job==='leaves'&&key==='place'){
+            assert.equal(current.work.index,1)
+            assert.equal(pots,deliveries)
+            pots++
+          }
+        }
         assert.deepEqual(stock.remaining,fixture.save.shift.stock.remaining,'no stock created or lost on retry')
         if(key!=='end'){
           assert.equal(coins,fixture.save.shift.coins,'no prepayment for a replacement')
@@ -269,6 +287,12 @@ export async function journey({page,context,mode,width,height,mobile,kit,kitInpu
           assert.equal(deliveries,cut?3:0)
           assert.deepEqual([...checkedGaps].sort(),Object.keys(gaps).sort())
           assert.equal(removals,cut?0:3)
+          if(cutFruit){
+            assert.equal(pots,4,'four infusions')
+            assert.equal(boardStrokes,remake==='plum-hibiscus'?2:3,'one set of slices')
+            assert.ok(cup,'read the order without losing the reserved fruit')
+            note('WEB_BOARD_OK',mode,cutFruit,boardStrokes,pots)
+          }
           if(!cut)assert.ok(cup&&s.current.portion_misses===3&&s.current.help_read)
           receipts.push(receipt)
           await capture('remake-receipt')
@@ -382,6 +406,7 @@ export async function journey({page,context,mode,width,height,mobile,kit,kitInpu
         if(key==='check_gap'&&!record.has('missing-quantities'))await capture('missing-quantities')
         if(key==='top_up')await capture('shortfall-'+deliveries)
         if(prev?.key==='top_up')await capture('refill-'+deliveries)
+        if(cutFruit&&deliveries===1&&e.job==='leaves')await capture('back-to-pot')
         if(e.misses&&e.phase==='make'&&['scoop','dose','notes'].includes(key)){
           if(prev?.key==='dose'&&e.misses>prev.misses)await capture('miss-'+e.misses)
           if(prev?.key==='return_station')await capture('same-measure')

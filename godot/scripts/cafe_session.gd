@@ -395,7 +395,10 @@ func signal_text(result: String) -> void:
 		"short": toast(menu.text("Sớm quá! Giữ tới vạch xanh.","Too soon! Hold to the green band."),false,1.2)
 		"early": toast(menu.text("Chưa tới lúc. Chờ vạch xanh.","Too early. Wait for green."),false,1.1)
 		"burnt": toast(menu.text("Bánh cháy rồi. Làm mẻ mới nhé!","Burnt batch. Let's bake another."),false)
-		"strong": toast(menu.text("Trà đắng rồi. Ủ mẻ mới nhé!","Too bitter. Brew fresh tea."),false)
+		"strong":
+			if t.sliced_fruit!="":
+				toast(menu.text("Trà đắng. Giữ lại trái cây đã cắt.","Bitter tea. Keep the sliced fruit."),false)
+			else:toast(menu.text("Trà đắng rồi. Ủ mẻ mới nhé!","Too bitter. Brew fresh tea."),false)
 		"over": toast(menu.text("Quá tay rồi. Làm lại bước này nhé.","Too much. Try this step again."),false)
 		"empty": toast(menu.text("Làm xong rồi mới xác nhận nhé.","Finish this step first."),false)
 		"bad_art": toast(menu.text("Vẽ sát nét chấm hơn một chút.","Try closer to the dotted line."),false)

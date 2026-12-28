@@ -7,12 +7,19 @@ var cash:=0
 var visible_amounts: Dictionary={}
 var fee_visible:=false
 var shown_detail:=""
+const TEA_BOARD:={
+	"apple-oolong":{"fruit":"apple","pot":{"oolong":6,"cinnamon":3}},
+	"plum-hibiscus":{"fruit":"plum","pot":{"hibiscus":5}},
+	"pineapple-jasmine":{"fruit":"pineapple","pot":{"jasmine":5}}
+}
 
 func _ready() -> void:
 	super._ready()
 	if args.has("cake"):variant="cake"
 	if args.has("croissant"):variant="croissant"
 	if args.has("ice"):variant="ice"
+	for name_id: String in TEA_BOARD:
+		if args.has(name_id):variant=name_id
 	out_dir=out_dir.path_join("remake-"+variant)
 	DirAccess.make_dir_recursive_absolute(out_dir)
 
@@ -73,6 +80,8 @@ func _shortage_label(value: String,area: Rect2,fs: int,width: float) -> bool:
 func _overheat(job: String) -> void:
 	var shortage:={"leaves":5} if variant=="tea" else {"bread":1,"butter":22}
 	if variant=="croissant":shortage={"flour":100,"caster":10,"salt":2,"yeast":4,"dairy":50,"butter":44,"egg":1}
+	var fruit: String=TEA_BOARD[variant].fruit if variant in TEA_BOARD else ""
+	if fruit!="":shortage=TEA_BOARD[variant].pot
 	var full:=s.current.tray.duplicate()
 	for miss in range(3):
 		# A croissant takes more than fifty gestures before oven entry.
@@ -93,7 +102,25 @@ func _overheat(job: String) -> void:
 		_check(s.shift.stock.remaining==original_stock and s.shift.coins==cash,"no loss from empty shelves")
 		for id: String in full:_check((id in s.current.tray)==(id not in shortage),"only ruined ingredients missing "+id)
 		_check(s.current.rush==(miss>0),"charge only after accepting the first replacement")
+		_check(s.current.sliced_fruit==fruit,"remember only the fruit on the board")
 		if miss==0:await _resume_run()
+		if fruit!="" and miss==0:
+			# A visit to the wall reader must preserve the pending delivery,
+			# including a reload while walking back to this ticket.
+			await _tap("notes")
+			for tick in range(_budget(7)):
+				if s.book=="monitor":break
+				await _frame()
+			await _frame(2)
+			if not _check(s.book=="monitor" and s.current.can_read(),"reader while restocking"):return
+			await _tap("close")
+			await _resume_run()
+			await _tap("return_station")
+			for tick in range(_budget(7)):
+				if s.current.phase=="stock":break
+				await _frame()
+			await _frame(2)
+			_check(s.current.sliced_fruit==fruit and s.current.extra_needed==shortage and not s.current.rush,"reader never orders a replacement")
 		game.hud.label_probe=_shortage_label
 		game.feedback.label_probe=_shortage_label
 		s.dirty=true
@@ -127,7 +154,10 @@ func _overheat(job: String) -> void:
 		if miss==0:await _evidence("restocked")
 		if miss==1:await _resume_run()
 		await _walk("bench")
-		if not _check(s.current.phase=="make" and s.current.active_index==0,"return without visiting empty cabinets"):return
+		if not _check(s.current.phase=="make" and s.current.active_index==(1 if fruit!="" else 0),"return without visiting empty cabinets"):return
+		if fruit!="":
+			_check(s.current.work.job=="leaves" and s.current.sliced_fruit=="","resume at kettle after slicing")
+			if miss==0:await _evidence("back-to-pot")
 
 func _run() -> void:
 	var seed:=CafeSession.new()
@@ -136,17 +166,21 @@ func _run() -> void:
 	var driver:=preload("res://tests/verify_logic.gd").new()
 	driver.menu=seed.menu
 	var dish:="toast" if variant=="cake" else "peach"
-	if variant=="croissant":dish=variant
-	var job:="bake" if variant in ["cake","croissant"] else ("steep" if variant=="tea" else "ice")
+	if variant=="croissant" or variant in TEA_BOARD:dish=variant
+	var job:="bake" if variant in ["cake","croissant"] else ("ice" if variant=="ice" else "steep")
+	var start:="trim" if variant in TEA_BOARD else job
 	var shift:=seed.shift
-	for step in range(3000):
+	for step in range(8000):
 		if shift.current.guest.dish==dish and shift.current.phase=="talk":break
 		if driver._act(shift)=="invalid":break
+	if not _check(shift.current.guest.dish==dish and shift.current.phase=="talk","found order "+dish):
+		driver.free()
+		return
 	var n:=shift.current.number
 	var demand:=shift.stock.requirements(n)
 	shift.stock.remaining.merge(demand,true)
-	driver._until(shift,n,"make",job)
-	_check(not driver.failed and shift.current.full() and shift.current.work.job==job,"last serving ready")
+	driver._until(shift,n,"make",start)
+	_check(not driver.failed and shift.current.full() and shift.current.work.job==start,"last serving ready")
 	driver.free()
 	if stopped:return
 	cash=shift.coins
@@ -156,7 +190,7 @@ func _run() -> void:
 	if not _check(disk.save(),"save allocated order"):return
 	var starter: Dictionary=JSON.parse_string(FileAccess.get_file_as_string(disk.file(disk.slot)))
 	await _load_game()
-	if not _check(game.loaded and s.current.number==n and s.current.work.job==job,"load last serving"):return
+	if not _check(game.loaded and s.current.number==n and s.current.work.job==start,"load last serving"):return
 	events.clear()
 	await _tap("start")
 	if variant=="ice":await _miss_amount()

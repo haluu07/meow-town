@@ -36,7 +36,7 @@ const shelf=process.argv.find(a=>a.startsWith('--collection='))?.slice(13)
 const remake=process.argv.find(a=>a.startsWith('--remake='))?.slice(9)
 if(remake){
   assert.equal(new URL(base).hostname,'127.0.0.1')
-  assert.ok(!shelf&&!ticket&&!peak&&cloud&&['tea','ice','cake','croissant'].includes(remake))
+  assert.ok(!shelf&&!ticket&&!peak&&cloud&&['tea','ice','cake','croissant','apple-oolong','plum-hibiscus','pineapple-jasmine'].includes(remake))
   const view=({phone:'portrait',webkit:'portrait',wide:'landscape'})[mode]||mode
   fixture=JSON.parse(await readFile('tmp/godot/qa/'+view+'/remake-'+remake+'/route.json','utf8'))
   assert.equal(fixture.remake,remake)

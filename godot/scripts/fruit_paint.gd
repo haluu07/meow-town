@@ -35,6 +35,15 @@ static func piece(c: CafePaint,id: String,position: Vector2,scale: float,angle: 
 	c.draw_texture_rect_region(c.s.part("orchard"),c.center(Vector2.ZERO,size,size),src)
 	c.draw_set_transform_matrix(c.base)
 
+## A prepared portion on the tray and the order slip. Share the cut
+## artwork with the shaker instead of showing whole fruit again.
+static func sliced(c: CafePaint,id: String,at: Vector2,span: float) -> void:
+	var k: float=span*.74/SPANS[id]
+	var angle:=.0 if id=="pineapple" else .48
+	piece(c,id,at+Vector2(-.15,-.11)*span,k,angle-.34)
+	piece(c,id,at+Vector2(.14,-.06)*span,k,angle+.26)
+	piece(c,id,at+Vector2(-.01,.16)*span,k,angle-.09)
+
 ## The presentation wedge can keep its rind. Only the cut flesh goes in
 ## the blender or under a muddler, taken from the same piece as the board.
 static func flesh(c: CafePaint,id: String,position: Vector2,scale: float,angle: float) -> void:

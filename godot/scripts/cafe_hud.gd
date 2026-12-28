@@ -305,6 +305,8 @@ func _shopping() -> void:
 			box(chip,RED,9)
 			label(amount,chip.grow(-2),15 if small or tall else 18,WHITE,TITLE)
 			register("check_gap",r,id,s.shift.stock.shortage_item(id,t.extra_needed[id]))
+		elif id==t.sliced_fruit:
+			FruitPaint.sliced(self,id,icon_at,minf(dx-6,dim))
 		else:
 			picture("bin-"+id,center(icon_at,minf(dx-6,dim*1.4),dim))
 		for j in range(lines.size()):
@@ -356,6 +358,8 @@ func _navigation() -> void:
 			if t.full():
 				extra=tr2("Đặt khay lên bàn để bắt đầu làm món","Set your tray down at the prep table")
 				prompt=tr2("Đủ rồi! Tới ","All set! Go to ")+s.location("bench")
+				if t.sliced_fruit!="":
+					prompt=tr2("Đã cắt %s · Tới bàn pha","Sliced %s · Go to the bench")%s.location(t.sliced_fruit).to_lower()
 			elif target!="":
 				prompt=tr2("Tới ","Go to ")+s.location(target)
 			else:

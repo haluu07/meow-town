@@ -167,7 +167,8 @@
     }else if(s.gate==='login'){
       const register=which==='register'
       title=register?T('Tạo tài khoản','Create account'):T('Đăng nhập','Sign in')
-      html=`<div class="mt-pair mt-switch">${button('login',T('Đăng nhập','Sign in'),!register?'mt-teal':'')}${button('register',T('Đăng ký','Register'),register?'mt-teal':'')}</div>
+      html=`${s.problem==='offline'&&!register?button('reload',T('Thử kết nối lại','Retry connection'),'mt-gold'):''}
+        <div class="mt-pair mt-switch">${button('login',T('Đăng nhập','Sign in'),!register?'mt-teal':'')}${button('register',T('Đăng ký','Register'),register?'mt-teal':'')}</div>
         <form autocomplete="on">
           ${field('name',name)}
           ${register?'<small>'+T('3–24 chữ cái không dấu, số hoặc dấu _.','3–24 letters, numbers or underscores.')+'</small>':''}

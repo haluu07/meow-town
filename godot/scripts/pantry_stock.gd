@@ -58,7 +58,10 @@ func requirements(n: int, substitute: String="") -> Dictionary:
 func _usage(jobs: Array,failed: RecipeStep=null) -> Dictionary:
 	var result: Dictionary={}
 	var stop:=failed.index+1 if failed else jobs.size()
-	for i in range(stop):
+	# A bitter infusion spoils what went into the pot. The board of
+	# fresh slices is separate and still goes into the shaker later.
+	var first:=1 if failed and failed.job=="steep" and CounterTicket.board_fruit(jobs)!="" else 0
+	for i in range(first,stop):
 		var step: Dictionary=jobs[i]
 		var id: String=step.get("bin","")
 		if id=="":continue

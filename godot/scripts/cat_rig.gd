@@ -97,7 +97,9 @@ func tray(p: Vector2, scale_by: float, ticket: CounterTicket) -> void:
 			var y := -18.0
 			if i==n-1 and not s.quiet:
 				y -= 24*sin(clampf(s.bounce,0,1)*PI)
-			picture("bin-"+ticket.tray[i],center(Vector2(x,y),step+5,step+5))
+			if ticket.tray[i]==ticket.sliced_fruit:
+				FruitPaint.sliced(self,ticket.sliced_fruit,Vector2(x,y),step+5)
+			else:picture("bin-"+ticket.tray[i],center(Vector2(x,y),step+5,step+5))
 	set_space(prev)
 
 func walker(ticket: CounterTicket, position_on_floor: Vector2) -> void:

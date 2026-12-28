@@ -38,6 +38,13 @@ var shortage := false
 var alternate := ""
 var rush := false
 var extra_needed: Dictionary = {}
+# Set only while replacing a bitter pot. The cut fruit belongs to this
+# order, even if the player switches workers or visits the order reader.
+var sliced_fruit := ""
+
+static func board_fruit(plan: Array) -> String:
+	if plan.size()<2 or plan[0].job!="trim" or plan[0].vessel!="board" or plan[1].job!="leaves":return ""
+	return plan[0].bin
 
 func substitute(id: String) -> void:
 	alternate=id
@@ -164,7 +171,8 @@ func interact(id: String="") -> String:
 			if not full():
 				return "missing"
 			phase = "make"
-			open_task(0)
+			open_task(1 if sliced_fruit!="" else 0)
+			sliced_fruit=""
 			return "bench"
 		face="up" if stop_at(spot).back else "down"
 		opened=spot
@@ -234,6 +242,7 @@ func gesture(action: String, side: int=0) -> String:
 		help_read = false
 		return note
 	if note in ["burnt","strong"]:
+		sliced_fruit=board_fruit(jobs) if note=="strong" else ""
 		work = null
 		active_index = 0
 		pin = ""
@@ -267,12 +276,14 @@ func stars() -> int:
 
 func pack() -> Dictionary:
 	var stored := home if phase=="review" else foot
-	return {"plan":2,"number":number,"phase":resume if phase=="review" else phase,"cat":cat,"foot":[stored.x,stored.y],"face":face,"tray":tray,
+	var data:={"plan":2,"number":number,"phase":resume if phase=="review" else phase,"cat":cat,"foot":[stored.x,stored.y],"face":face,"tray":tray,
 		"seeking":seeking,"trip":[foot.x,foot.y] if phase=="review" else null,
 		"asked":asked,"declined":declined,"missed":missed,"art":art,"index":active_index,
 		"work":work.pack() if work else null,"pin":pin,"wrong_guest":wrong_guest,
 		"table":table,"delivery_ms":roundi(delivery_ms),"portion_misses":portion_misses,
 		"help_read":help_read,"last_bad_job":last_bad_job,"shortage":shortage,"alternate":alternate,"rush":rush,"extra_needed":extra_needed.duplicate()}
+	if sliced_fruit!="":data.sliced_fruit=sliced_fruit
+	return data
 
 static func subset(values: Variant, allowed: Array) -> bool:
 	if not values is Array or values.size()>allowed.size():
@@ -361,6 +372,11 @@ func _unpack_base(d: Dictionary) -> bool:
 	if pin!="" and (phase!="stock" or not recipe.needs.has(pin) or tray.has(pin)):
 		return false
 	missed = d.missed.duplicate()
+	if d.has("sliced_fruit"):
+		if phase!="stock" or "make" not in missed or not d.sliced_fruit is String:return false
+		if d.sliced_fruit=="" or d.sliced_fruit!=board_fruit(jobs):return false
+		if d.sliced_fruit not in tray or d.sliced_fruit in extra_needed:return false
+		sliced_fruit=d.sliced_fruit
 	if (not declined.is_empty())!=missed.has("suggest") or phase=="till" and (asked or not declined.is_empty()):
 		return false
 	if phase in ["till","talk","assign","walk"] and (not tray.is_empty() or missed.has("select")):
