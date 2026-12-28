@@ -8,10 +8,10 @@ func _draw() -> void:
 	# crosses the guests' faces and the path of the tray on short screens.
 	if s.book=="" and s.entered and not s.in_room:
 		if s.shift.room.closing==0:
-			if t.needs_help() and t.phase in ["stock","make"]:
-				_portion_hint()
-			elif t.phase=="stock" and not t.extra_needed.is_empty():
+			if t.phase=="stock" and not t.extra_needed.is_empty():
 				_restock()
+			elif t.needs_help() and t.phase in ["stock","make"]:
+				_portion_hint()
 		if s.ttl>0 and s.shift.room.closing!=0:
 			var y:=h*.56 if s.shift.room.closing==1 else h*.35
 			badge(s.notice,Vector2(w*.5,y),19,TEAL if s.positive else RED,CREAM,minf(w-28,640))
@@ -24,7 +24,7 @@ func _teach() -> void:
 	# A utensil has a gesture guide of its own. An outline around the
 	# invisible input rectangle looks like another action button.
 	if s.preparing and s.book=="":return
-	var key:=s.lessons.button(s)
+	var key:="top_up" if s.book=="" and t.phase=="stock" and not t.extra_needed.is_empty() else s.lessons.button(s)
 	if key=="" or t.needs_help() or s.wipe_table!=0 or s.walk_to!="":return
 	# The same registered target receives input. This outline never owns taps.
 	for i in range(s.actions.size()-1,-1,-1):
@@ -90,6 +90,24 @@ func _portion_hint() -> void:
 	register("notes",r,null,tr2("Đi xem đơn","Go to the order screen"))
 
 func _restock() -> void:
-	var text:=tr2("Mua bù để làm lại. Phí tối đa 12 xu, còn tối đa 2 sao.","Restock to retry. Up to 12 coins, 2 stars at most.")
-	var y: float=248 if tall else (h-39 if small else 119)
-	badge(text,Vector2(w*(.55 if s.southpaw else .45) if small else w*.5,y),17 if tall or small else 19,RED,WHITE,w-32 if tall else w*(.41 if small else .56))
+	var ids:=t.extra_needed.keys()
+	var width:=minf(w-26,590) if tall else minf(w*.41,550)
+	var text:=tr2("Thiếu %d loại · Chạm số đỏ xem chi tiết","%d missing · Tap red amounts for details")%ids.size()
+	if s.ttl>0 and not s.positive:
+		text=s.notice
+	elif ids.size()<=2:
+		var names:=PackedStringArray()
+		for id: String in ids:
+			names.append(s.shift.stock.shortage_item(id,t.extra_needed[id]))
+		var summary:=tr2("Thiếu ","Missing ")+tr2(" và "," and ").join(names)
+		if width_of(summary,16,TITLE)<=width-18:text=summary
+	var fee:=CounterTicket.charge(int(t.recipe.price),t.alternate!="",true)-t.deduction()
+	var cost:=tr2("Giao bù đơn này không mất thêm phí.","No extra fee for this order.")
+	if fee>0:cost=tr2("Trừ %d xu khi giao món · Chỉ tính một lần","%d coins at serving · Charged once")%fee
+	var y:=h-(121 if tall else (39 if small else 50))
+	var x:=w*.5 if tall else w*(.55 if s.southpaw else .45)
+	var area:=center(Vector2(x,y),width,46 if tall else (58 if small else 70))
+	box(area,PAPER,14,COCOA,2,1 if tall else 3)
+	var row:=area.size.y*.5
+	label(text,Rect2(area.position.x+9,y-row+1,width-18,row),18 if small or tall else 21,RED,TITLE)
+	label(cost,Rect2(area.position.x+9,y-1,width-18,row),16 if small or tall else 18,DARK)

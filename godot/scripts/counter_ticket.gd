@@ -226,14 +226,16 @@ func gesture(action: String, side: int=0) -> String:
 	var note := work.act(action,side)
 	if note in RecipeStep.MISTAKES:
 		fault("make")
-	if note in ["portion_error","burnt","strong"]:
-		if note=="portion_error":
-			portion_misses += 1
-			last_bad_job = work.job
-			help_read = false
+	if note=="portion_error":
+		# The measured portion only tips into the drink on a successful
+		# confirmation. Leave the scoop count, tray and batch intact.
+		portion_misses += 1
+		last_bad_job = work.job
+		help_read = false
+		return note
+	if note in ["burnt","strong"]:
 		work = null
 		active_index = 0
-		tray.clear()
 		pin = ""
 		art.clear()
 		phase = "stock"

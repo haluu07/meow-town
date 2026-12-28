@@ -20,6 +20,8 @@ func _ready() -> void:
 	_peak_hours()
 	_mistakes()
 	_second_miss()
+	_remake_pair()
+	_remake_substitute()
 	_dining()
 	_sequence()
 	_purchasing()
@@ -170,6 +172,7 @@ func _act(s: CafeShift) -> String:
 							s.tick(0.1,false)
 					return s.attempt("heat")
 				"scoop":
+					if w.portions and w.count>w.goal:return s.attempt("remove")
 					return s.attempt("confirm" if w.count==w.goal else "scoop")
 				"draw":
 					w.strokes=w.guide.duplicate(true)
@@ -465,6 +468,7 @@ func _mistakes() -> void:
 	var leaves: int=s.stock.remaining.leaves
 	var peach: int=s.stock.remaining.peach
 	_check(s.attempt("heat")=="strong" and s.current.phase=="stock" and s.current.work==null,"remake bitter tea")
+	_check(s.current.tray.has("peach") and s.current.tray.has("ice") and not s.current.tray.has("leaves"),"only replace the brewed tea")
 	_check(s.stock.remaining.leaves<leaves and s.stock.remaining.peach==peach and s.current.portion_misses==0 and _copy(s),"only brewed leaves lost")
 	_until(s,0,"pass")
 	var coins := s.coins
@@ -480,9 +484,8 @@ func _mistakes() -> void:
 	_check(s.attempt("deliver",1)=="invalid","cannot seat takeaway guest at service")
 	_until(s,3,"make","ice")
 	_check(s.attempt("scoop")=="measure" and s.attempt("confirm")=="portion_error","one scoop short")
-	_check(s.current.phase=="stock" and s.current.tray.is_empty() and _copy(s),"wrong dose means fresh stock")
-	_until(s,3,"make","ice")
-	for _i in range(3): s.attempt("scoop")
+	_check(s.current.phase=="make" and s.current.full() and s.current.work.count==1 and _copy(s),"incorrect measure stays on the counter")
+	for _i in range(2): s.attempt("scoop")
 	_check(s.attempt("remove")=="less" and s.attempt("confirm")=="done","adjust on tray")
 	var raw := s.pack().duplicate(true)
 	raw.current.foot=[-10,22]
@@ -544,11 +547,17 @@ func _monitor() -> void:
 
 func _second_miss() -> void:
 	var s:=CafeShift.new(menu)
+	s.stock.remaining.merge(s.stock.requirements(0),true)
+	_until(s,0,"make","ice")
+	var reserved:=s.stock.remaining.duplicate()
+	var tray:=s.current.tray.duplicate()
+	for id: String in tray:_check(reserved[id]==0,"last portion allocated "+id)
+	_check(s.attempt("scoop")=="measure","initial scoop")
 	for i in range(2):
-		_until(s,0,"make","ice")
-		_check(s.attempt("scoop")=="measure" and s.attempt("scoop")=="measure","two scoops")
+		_check(s.attempt("scoop")=="measure","add one scoop")
 		_check(s.attempt("confirm")=="portion_error" and s.current.portion_misses==i+1,"count confirmed mistakes")
-		_check(s.current.needs_help()==(i==1) and s.current.tray.is_empty(),"suggest the physical monitor only from second miss")
+		_check(s.current.needs_help()==(i==1) and s.current.tray==tray,"suggest the physical monitor only from second miss")
+		_check(s.current.phase=="make" and s.current.work.count==2+i and s.stock.remaining==reserved and s.current.extra_needed.is_empty(),"keep the last serving")
 		var restored:=CafeShift.new(menu)
 		_check(restored.restore(JSON.parse_string(JSON.stringify(s.pack()))) and restored.current.needs_help()==(i==1),"reload a missed dose")
 		s=restored
@@ -557,9 +566,9 @@ func _second_miss() -> void:
 	_travel(s.current,"screen")
 	_check(s.attempt("use","screen")=="read" and not s.current.needs_help(),"read the ticket")
 	_travel(s.current,"tea")
-	_check(s.attempt("use")=="resumed" and s.current.phase=="stock" and s.current.tray.is_empty(),"return and collect fresh ingredients")
-	_until(s,0,"make","ice")
-	_check(s.attempt("scoop")=="measure" and s.attempt("confirm")=="done" and _copy(s),"retry with correct amount")
+	_check(s.attempt("use")=="resumed" and s.current.phase=="make" and s.current.tray==tray and s.current.work.count==3,"return to the actual measure")
+	_check(s.attempt("remove")=="less" and s.attempt("remove")=="less" and s.attempt("confirm")=="done" and _copy(s),"retry with correct amount")
+	_check(s.stock.remaining==reserved and not s.current.rush and s.current.deduction()==0,"no loss or rush charge for correcting ice")
 	_until(s,1,"walk")
 	_check(not s.current.needs_help() and s.current.portion_misses==0,"new customer is independent")
 
@@ -737,6 +746,71 @@ func _shortage_advice() -> void:
 	var order:=CounterTicket.new(menu,6)
 	no_ice.remaining.ice=0
 	_check(no_ice.alternatives(order).is_empty(),"no warm substitute for an iced order")
+
+func _ruin_toast(s: CafeShift) -> void:
+	_until(s,2,"make","bake")
+	_check(s.attempt("heat")=="started","put the batch in the oven")
+	while s.current.work.running():s.tick(.25,false)
+	_check(s.attempt("heat")=="burnt" and s.current.phase=="stock","remove burnt batch")
+
+func _remake_pair() -> void:
+	# Order 1 already owns its supplies. The second order has one loaf
+	# and only 7 g of spare butter after its first serving is reserved.
+	var s:=CafeShift.new(menu)
+	_until(s,1,"walk")
+	var partner:=s.current.pack().duplicate(true)
+	var balance:=s.coins
+	_check(s.attempt("second")=="second","two independent workstations")
+	var needs:=s.stock.requirements(2)
+	s.stock.remaining.merge(needs,true)
+	s.stock.remaining.bread+=1
+	s.stock.remaining.butter+=7
+	var empty:=s.stock.remaining.duplicate()
+	for id: String in needs:empty[id]=0
+	for i in range(6):
+		_ruin_toast(s)
+		var expected: Dictionary={"butter":15} if i==0 else {"bread":1,"butter":22}
+		_check(s.current.extra_needed==expected and s.current.tray==["honey"],"only the missing grams, sealed honey stays")
+		_check(s.stock.remaining==empty and s.coins==balance and s.stock.discounts==0,"no restock debt, no shelf duplicates")
+		_check(s.partner.pack()==partner and _copy(s),"other ticket intact")
+		_check(s.attempt("swap")=="swapped" and s.current.pack()==partner,"switch with pending supplies")
+		s=_branch(s)
+		_check(s.attempt("top_up")=="invalid" and s.attempt("swap")=="swapped","supplies follow the ticket")
+		var revision:=s.sequence
+		_check(s.attempt("top_up",null,revision)=="restocked","accept replacement")
+		_check(s.attempt("top_up",null,revision)=="stale" and s.attempt("top_up")=="invalid","cannot accept twice")
+		_check(s.current.deduction()==12 and s.coins==balance and s.stock.remaining==empty,"one fee due only on delivery")
+		if i==0:
+			_check(s.current.tray==["honey","butter"] and not s.current.full(),"collect the reserved bread separately")
+			_travel(s.current,"bench")
+			_check(s.attempt("use")=="missing","cannot bake without bread")
+		else:_check(s.current.full(),"sufficient replacement on tray")
+		s=_branch(s)
+	_until(s,2,"carry")
+	_check(_act(s)=="stored" and s.current.pack()==partner,"other employee keeps the original order")
+	_until(s,1,"receipt")
+	_check(s.history[0].cut==0 and s.history[0].stars==3,"first order keeps its rating and earnings")
+	_until(s,2,"receipt")
+	_check(s.history[0].cut==12 and s.history[0].stars==2 and s.stock.discounts==12,"one fee after six failed batches")
+	_check(s.stock.remaining==empty and s.coins==balance+s.history[0].coins+s.history[1].coins-s.history[0].fee-s.history[1].fee and _copy(s),"pair total and persistent inventory")
+
+func _remake_substitute() -> void:
+	var s:=CafeShift.new(menu)
+	_until(s,2,"talk")
+	var available:=s.stock.requirements(2,"butter")
+	s.stock.remaining.merge(available,true)
+	s.stock.remaining.bread=0
+	_check(s.attempt("recommend","toast")=="sold_out" and s.attempt("substitute","butter")=="substituted","offer the last batch of butter cake")
+	var balance:=s.coins
+	for i in range(3):
+		_ruin_toast(s)
+		_check(s.current.extra_needed==available and s.current.tray.is_empty(),"all cake ingredients in the oven")
+		_check(s.attempt("top_up")=="restocked" and s.current.full() and s.coins==balance,"receive cake supplies")
+		s=_branch(s)
+	_until(s,2,"receipt")
+	var row: Dictionary=s.history.front()
+	_check(row.dish=="butter" and row.cut==20 and row.stars==1 and s.stock.discounts==20 and s.stock.reviews==1,"one discount and one rush fee")
+	_check(row.coins==8 and s.coins==balance+8-row.fee and _copy(s),"minimum net sale after replacement")
 
 func _stock_math() -> void:
 	var pan:=PantryStock.new(menu)

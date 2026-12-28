@@ -17,6 +17,16 @@ func _check_notice(value: String,area: Rect2,fs: int,width: float) -> bool:
 		_check(area.position.y>=floor_area.end.y and area.end.y<=s.canvas.y,"cleanup stays in footer")
 		_check(width<=area.size.x+1 and fs>=15,"cleanup reminder legible")
 		warnings.dirty=value
+	elif value.begins_with("Tiếp theo  ") or value.begins_with("Next  "):
+		_check(area.position.y>=floor_area.end.y and area.end.y<=s.canvas.y,"queue stays in footer")
+		_check(width<=area.size.x+1 and fs>=15,"queue order stays legible")
+		warnings.queue=value
+	elif args.has("queue") and (value.begins_with("Bàn ") or value.begins_with("Table ")):
+		_check(floor_area.encloses(area.grow(4)) and width<=area.size.x+1,"whole badge on floor")
+		if s.wipe_busy and s.shift.room.status(int(value.split(" ")[1]))=="dirty":
+			var dim:=minf(165,game.room.side*.73)
+			_check(area.position.x-4>=game.room.entry.x+dim*.5,"clear of the left aisle")
+			_check(fs>=11,"readable dirty seat "+str(fs)+" "+value)
 	elif value==s.notice and s.ttl>0:
 		_check(not area.intersects(floor_area),"no toast over diners")
 	return true
@@ -204,10 +214,119 @@ func _capacity(day: int) -> void:
 	_check(ledger.reserved(ticket) and ticket.table==ledger.capacity(),"new guest gets freed table")
 	await _snap("capacity-"+count+"-ready")
 
+func _press(code: int) -> void:
+	_key(code,true)
+	_key(code,false)
+
+func _queue(language: int) -> void:
+	s.menu.language=language
+	s.quiet=false
+	warnings.clear()
+	var ledger:=s.shift.room
+	ledger.reset(6,s.menu.first(6),60)
+	s.shift.served=ledger.first_ticket+6
+	s.shift.current=CounterTicket.new(s.menu,s.shift.served)
+	s.current.phase="assign"
+	for i in range(6):
+		ledger.tables[i]={"state":"dirty","ticket":i,"eat":0,"since":i+1,"charged":i==0,"art":[],"dish":"peach" if i%2==0 else "heart-latte"}
+	ledger.tables[4].state="eating"
+	ledger.tables[4].eat=850
+	ledger.tables[4].since=-1
+	var funds:=s.shift.coins
+	var seq:=s.shift.sequence
+	var washed:=ledger.total_washed
+	var charges:=ledger.total_fees
+	var id:="-"+str(language)
+	game._command("clean",1)
+	_check(s.wipe_table==0,"ignore cleaning outside room")
+	game._command("room")
+	await _frame(3)
+	_check(_find("clean",5).is_empty(),"diners cannot be queued")
+	game._command("clean",0)
+	game._command("clean",7)
+	game._command("clean","2")
+	_press(KEY_5)
+	_check(not s.wipe_busy,"ignore invalid selections")
+	await _tap("clean",3)
+	_press(KEY_3)
+	_press(KEY_6)
+	_press(KEY_1)
+	_check(s.wipe_table==3 and s.wipe_queue==[6,1],"ignore active and accept numeric keys")
+	await _tap("clean",6)
+	_check(s.wipe_queue==[1],"remove only the selected number")
+	await _tap("clean",4)
+	_press(KEY_6)
+	_press(KEY_E)
+	_press(KEY_ESCAPE)
+	_check(s.book=="room" and s.wipe_queue==[1,4,6],"no accidental exit")
+	await _frame(2)
+	await _snap("queue-order"+id)
+	_check(s.shift.sequence==seq and ledger.washed==0 and ledger.unpaid()==32,"no advance fee or early clean")
+	for tick in range(_budget(1.3)):
+		if ledger.status(5)=="dirty":break
+		await _frame()
+	await _frame(2)
+	await _tap("clean",5)
+	await _tap("clean",2)
+	_check(s.wipe_queue==[1,4,6,5,2],"a guest can finish during cleanup")
+	_check(warnings.get("queue","").contains("1 › 4 › 6 › 5 › 2"),"full visible order")
+	await _snap("queue-all"+id)
+	# Cross the save boundary with a real down/up pair, cancelling table 2.
+	var hit:=_find("clean",2)
+	if not _check(not hit.is_empty(),"queued seat stays interactive"):return
+	_pointer(hit.p,true)
+	for tick in range(_budget(2)):
+		if ledger.washed==1:break
+		await _frame()
+	await _frame(2)
+	_pointer(hit.p,false)
+	_check(s.return_table==3 and s.return_tray.dish=="peach" and s.wipe_queue==[1,4,6,5],"release on the same tray survives a completed wipe")
+	_check(ledger.status(3)=="free" and ledger.unpaid()==32,"one cleared seat releases exactly eight reserved coins")
+	await _frame(7)
+	await _snap("queue-return"+id)
+	game._command("pause")
+	var elapsed:=s.wipe
+	await _frame(7)
+	_check(s.book=="pause" and s.wipe==elapsed,"pause preserves the used tray")
+	game._command("back")
+	_press(KEY_5)
+	_press(KEY_6)
+	_check(s.wipe_queue==[1,4],"cancel on the return trip")
+	for tick in range(_budget(6)):
+		if ledger.washed==2:break
+		await _frame()
+	_check(ledger.status(1)=="free" and ledger.status(4)=="dirty","first in first out")
+	_check(ledger.unpaid()==32 and ledger.total_fees==charges,"already charged table gives no refund")
+	await _wait_for_cleaning()
+	_check(ledger.washed==3 and ledger.total_washed==washed+3 and ledger.dirty()==3,"three clean and three untouched")
+	_check(ledger.status(4)=="free" and ledger.unpaid()==24,"correct cleaning reserve")
+	_check(s.shift.sequence==seq+3 and s.shift.coins==funds,"one write per table, no duplicate charge")
+	await _tap("back")
+	_check(s.return_tray.is_empty() and not s.wipe_busy and s.return_table==0,"leave as soon as the last wipe finishes")
+	ledger.dusk(s.shift.served)
+	game._command("room")
+	await _frame(3)
+	await _tap("clean",6)
+	_press(KEY_5)
+	_press(KEY_2)
+	s.quiet=true
+	await _frame(6)
+	_check(not s.wipe_busy and ledger.washed==6 and ledger.unpaid()==0,"reduced motion finishes each selected table at closing")
+	_check(s.shift.sequence==seq+6 and ledger.total_fees==charges and s.shift.coins==funds,"no extra fee or skipped action at closing")
+	await _tap("back")
+
 func _run() -> void:
 	await _load_game()
 	await _tap("start")
 	game.archive.blocked=true
+	if args.has("queue"):
+		game.room.label_probe=_check_notice
+		for language in [0,1]:
+			await _queue(language)
+			if stopped:return
+		print("MEOW_QUEUE_OK ",mode," ",passed," checks, ",grabbed.size()," pictures")
+		get_tree().quit(int(stopped))
+		return
 	if args.has("notices"):
 		game.room.label_probe=_check_notice
 		game.feedback.label_probe=_check_notice

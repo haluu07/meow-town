@@ -289,35 +289,33 @@ func _mistaken_amount(start: CafeShift,id: String) -> void:
 	var job:=s.current.work.job
 	var label:=id+" "+job
 	var before:=s.coins
+	var tray:=s.current.tray.duplicate()
+	var index:=s.current.active_index
+	var reserved:=s.stock.remaining.duplicate()
 	for i in range(2):
-		if i>0:_until(s,n,"make",job)
 		var w:=s.current.work
 		if not w:return
 		var wrong:=w.goal+1 if w.goal<w.capacity() and (i==0 or w.goal==1) else w.goal-1
+		for j in range(w.count):_check(s.attempt("remove")=="less",label+" empty the measure")
 		_check(s.attempt("confirm")=="empty" and s.attempt("remove")=="invalid",label+" empty")
 		for j in range(wrong):_check(s.attempt("scoop")=="measure",label+" wrong measure")
 		s=_reload(s,label)
 		_check(s.current.work.count==wrong,label+" saved amount")
-		var reserved:=s.stock.remaining.duplicate()
 		_check(s.attempt("confirm")=="portion_error" and s.coins==before and s.served==n,label+" redo before sale")
-		var wasted:=wrong*int(w.step.get("unit",1))
-		match job:
-			"ice":wasted=wrong*45
-			"pearls","garnish":wasted=wrong*20
-			"cream":wasted=ORDERS[id][1].cream
-		var missing:=maxi(0,wasted-int(reserved[w.ingredient]))
-		_check(s.stock.remaining[w.ingredient]==maxi(0,int(reserved[w.ingredient])-wasted),label+" only discarded batch")
-		_check(s.current.rush or s.current.extra_needed.get(w.ingredient,0)==missing,label+" actual deficit")
+		_check(s.stock.remaining==reserved and s.current.extra_needed.is_empty() and not s.current.rush,label+" no waste while measuring")
 		s=_reload(s,label+" failed")
-		_check(s.current.tray.is_empty() and s.current.portion_misses==i+1 and s.current.needs_help()==(i==1),label+" guide after second miss")
+		_check(s.current.phase=="make" and s.current.active_index==index and s.current.work.count==wrong,label+" keep this dose after reload")
+		_check(s.current.tray==tray and s.current.portion_misses==i+1 and s.current.needs_help()==(i==1),label+" guide after second miss")
+	var count:=s.current.work.count
 	_check(s.attempt("notes")=="to_screen" and s.current.target()=="screen",label+" reader directions")
 	_travel(s.current,"screen")
 	_check(s.attempt("use")=="read" and not s.current.needs_help(),label+" actual reader")
 	_check(menu.instructions(n).any(func(line: Dictionary)->bool:return line.job==job),label+" entry on order")
 	s=_reload(s,label+" reader")
 	_travel(s.current,s.current.recipe.zone)
-	_check(s.attempt("use")=="resumed" and s.current.phase=="stock",label+" back to pantry")
+	_check(s.attempt("use")=="resumed" and s.current.phase=="make" and s.current.work.count==count,label+" back to the measure")
 	_until(s,n,"carry")
+	_check(s.stock.remaining==reserved and not s.current.rush,label+" one serving through handoff")
 	_cash(s,id,false)
 	retries+=1
 
@@ -348,7 +346,11 @@ func _step_check(s: CafeShift,id: String) -> CafeShift:
 			var result:="burnt" if w.method=="oven" else ("strong" if w.job=="steep" else "over")
 			_check(over.attempt("heat")==result and _copy(over),label+" overheated")
 			if result in ["burnt","strong"]:
-				_check(over.current.phase=="stock" and over.current.tray.is_empty(),label+" replace cooked batch")
+				var lost:=over.stock._usage(over.current.jobs,other)
+				_check(over.current.phase=="stock" and over.current.work==null,label+" replace cooked batch")
+				for bin: String in over.current.recipe.needs:
+					_check((bin in over.current.tray)==(bin not in lost),label+" unopened "+bin)
+					_check(over.stock.remaining[bin]==maxi(0,int(before[bin])-int(lost.get(bin,0))),label+" exact loss "+bin)
 				_until(over,over.current.number,"carry")
 				_cash(over,id,false)
 	elif w.method in ["pour","press","pulse"]:

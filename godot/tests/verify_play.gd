@@ -51,10 +51,11 @@ func _budget(seconds: float) -> int:
 # Watch the actual handoff and scene transition. A fixed number of frames
 # makes the driver try to serve twice on faster displays.
 func _wait_for_cleaning() -> void:
-	for i in range(_budget(CafeDining.CLEAN_TIME+.35)):
-		if not s.wipe_table:break
+	var extra:=(CafeDining.CLEAN_TIME+CafeDining.RETURN_TIME)*s.wipe_queue.size()
+	for i in range(_budget(CafeDining.CLEAN_TIME+extra+.65)):
+		if not s.wipe_busy:break
 		await _frame()
-	_check(s.wipe_table==0,"tray collected and surface clean")
+	_check(not s.wipe_busy,"all selected trays collected and surfaces clean")
 	await _frame(2)
 
 func _wait_for_phase(phase: String) -> void:
@@ -280,7 +281,9 @@ func _work(w: RecipeStep,wrong: bool=false) -> void:
 			await _snap("hot-"+w.job)
 			await _transfer("heat",w)
 		"scoop","place":
-			if w.portions and w.count==(1 if wrong and w.goal!=1 else (2 if wrong else w.goal)):await _lift_cup()
+			var amount:=w.goal
+			if wrong and w.portions:amount=1 if w.goal!=1 else 2+s.current.portion_misses
+			if w.portions and w.count>=amount:await _lift_cup(w.count==amount)
 			else:await _transfer(w.method,w)
 		"draw":
 			for line: Array in w.guide:
@@ -381,9 +384,9 @@ func _mistake_trip() -> void:
 		_key(KEY_E,true)
 		_key(KEY_E,false)
 	for i in range(100):
-		if s.current.phase=="stock":break
+		if s.current.phase=="make":break
 		await _frame()
-	_check(s.current.phase=="stock" and s.current.tray.is_empty(),"return for fresh ingredients")
+	_check(s.current.phase=="make" and s.current.full() and s.current.work.count==3,"return to the same three scoops")
 	await _frame(2)
 
 func _forecast_ice() -> void:
@@ -717,6 +720,10 @@ func _run() -> void:
 					_check(t.tray.has(target),"picked by hand")
 					if s.book=="":await _snap("at-"+s.menu.cabinet_of[target])
 			"make":
+				if t.needs_help() and not helped:
+					await _mistake_trip()
+					helped=true
+					continue
 				if t.work.portions and not helped:_check(not t.needs_help(),"no premature hint")
 				await _work(t.work,n==0 and not helped)
 			"carry":

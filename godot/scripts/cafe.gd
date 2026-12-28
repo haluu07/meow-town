@@ -274,12 +274,7 @@ func _process(delta: float) -> void:
 	if s.book=="room" and s.shift.room.closing==0 and s.shift.room.find_status("eating")!=0:
 		if s.shift.room.advance(dt*1000.0,s.shift.served):_changed("dirty")
 		_edited()
-	if s.book=="room" and s.wipe_table!=0:
-		s.wipe+=dt
-		if s.wipe>=CafeDining.CLEAN_TIME or s.quiet:
-			var n:=s.wipe_table
-			s.wipe_table=0
-			_attempt("clean",n)
+	if s.book=="room" and (s.wipe_busy or s.return_table!=0):_advance_cleaning(dt)
 	if s.clock-last_saved>.8:_flush()
 	if not wake_assets.is_empty():
 		s.icon(wake_assets.pop_front())
@@ -291,6 +286,29 @@ func _process(delta: float) -> void:
 				evening_assets.pop_front()
 				warm_at=s.clock+2.0
 	_sync_views(dt)
+
+func _advance_cleaning(dt: float) -> void:
+	var ledger:=s.shift.room
+	if ledger.closing>=2 or s.delivering:
+		s.reset_wipe()
+		return
+	s.wipe+=dt
+	if s.return_table:
+		if s.quiet or s.wipe>=CafeDining.RETURN_TIME:s.next_wipe()
+		return
+	var n:=s.wipe_table
+	if ledger.status(n)!="dirty":
+		s.next_wipe()
+		return
+	if not s.quiet and s.wipe<CafeDining.CLEAN_TIME:return
+	# The ledger replaces the seat on completion. Keep the actual empty
+	# glass or plate in Mít's paws until the tray reaches the service aisle.
+	s.return_tray=ledger.tables[n-1]
+	s.return_table=n
+	s.wipe_table=0
+	s.wipe=0
+	_attempt("clean",n)
+	if s.quiet:s.next_wipe()
 
 ## Keep the last canvas commands AND the hit map that was painted with them.
 ## Only static screens can rest. Simulations, active tools and all timed
@@ -368,7 +386,7 @@ func _resume_office() -> void:
 func _back() -> void:
 	# The tray has already been picked up. Do not put it back on the table
 	# when a second press arrives before the wipe has finished.
-	if s.book=="room" and s.wipe_table!=0:return
+	if s.book=="room" and s.wipe_busy:return
 	if s.book=="furniture" and s.confirm_buy:
 		s.confirm_buy=false
 		s.actions.clear()
@@ -386,7 +404,7 @@ func _back() -> void:
 	s.actions.clear()
 	s.focus=-1
 	s.ttl=0
-	if s.book=="room":s.wipe_table=0
+	if s.book=="room":s.reset_wipe()
 	if books_stack.is_empty():
 		s.book=""
 	else:
@@ -556,6 +574,11 @@ func _command(key: String,arg: Variant=null) -> void:
 				_attempt(key,arg)
 		"take":
 			if s.book=="cabinet":_attempt(key,arg)
+		"check_gap":
+			var ticket:=s.current
+			if s.book=="" and ticket.phase=="stock" and arg is String and ticket.extra_needed.has(arg):
+				var item:=s.shift.stock.shortage_item(arg,ticket.extra_needed[arg])
+				s.toast(s.menu.text("Cần bù ","Short by ")+item,false,2.4)
 		"sale":
 			if s.book!="diary" or not arg is int or arg<0 or arg>=s.shift.history.size():return
 			_open("sale")
@@ -601,10 +624,7 @@ func _command(key: String,arg: Variant=null) -> void:
 		"slip":
 			s.slip=arg if s.shift.partner and s.shift.partner.has_cat() else 0
 		"clean":
-			if s.wipe_table==0 and s.shift.room.status(arg)=="dirty":
-				s.wipe_table=arg
-				s.wipe=0
-				audio.fx("page")
+			if arg is int and s.select_wipe(arg):audio.fx("page")
 		"hold":
 			if s.current.work:
 				s.current.work.begin_hold()
@@ -632,6 +652,9 @@ func _command(key: String,arg: Variant=null) -> void:
 			else:s.walk_to="desk"
 		"place":
 			if s.current.phase in FloorPlan.MOVING and arg is String:
+				if s.current.phase=="stock" and not s.current.extra_needed.is_empty():
+					s.toast(s.menu.text("Nhận hàng bù trước khi mở tủ nhé!","Get the missing supplies first."),false)
+					return
 				_go(arg)
 			else:_attempt("place")
 		"use":

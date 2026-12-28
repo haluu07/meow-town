@@ -163,7 +163,7 @@ func _apply(action: String, arg: Variant) -> String:
 		"notes":
 			return t.detour()
 		"pin":
-			if t.phase!="stock" or arg not in t.recipe.needs or arg in t.tray:
+			if t.phase!="stock" or not t.extra_needed.is_empty() or arg not in t.recipe.needs or arg in t.tray:
 				return "invalid"
 			t.pin = arg if t.pin!=arg else ""
 			return "pin"
@@ -235,7 +235,7 @@ func _apply(action: String, arg: Variant) -> String:
 		_:
 			var before:=t.work
 			var outcome:=t.gesture(action,int(arg) if arg is int else 0)
-			if outcome in ["portion_error","burnt","strong"]:stock.replace_waste(t,before)
+			if outcome in ["burnt","strong"]:stock.replace_waste(t,before)
 			return outcome
 
 func _pay(t: CounterTicket) -> String:

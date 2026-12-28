@@ -13,6 +13,9 @@ func _mark(key: String,arg: Variant=null) -> Dictionary:
 		event.destination=[goal.x,goal.y]
 	if t.work and t.phase=="make":
 		event.job=t.work.job
+		if t.work.portions:
+			event.amount=t.work.count
+			event.misses=t.portion_misses
 		event.index=t.work.index
 		event.readout=roundi(game.bench.cut*s.zoom)
 		event.method=t.work.method
@@ -90,17 +93,25 @@ func _mistake_trip() -> void:
 	await _tap("close")
 	await _tap("return_station")
 	for tick in range(120):
-		if s.current.phase=="stock":break
+		if s.current.phase=="make":break
 		await _frame()
 	await _frame(2)
+	_check(s.current.phase=="make" and s.current.work.count==3 and s.current.full(),"the reader returns to the same measure")
 
 func _office() -> void:
 	var room:=s.shift.room
 	var st:=s.shift.stock
 	await _tap("room")
-	while room.dirty()>0 and not stopped:
-		await _tap("clean",room.find_status("dirty"))
-		await _wait_for_cleaning()
+	var before:=room.washed
+	var seq:=s.shift.sequence
+	if not _check(room.dirty()==3,"three trays at closing"):return
+	for n: int in [1,2,3,2,2]:
+		await _tap("clean",n)
+		events.back().batch=true
+	if not _check(s.wipe_table==1 and s.wipe_queue==[3,2],"cancel then move tray 2 behind tray 3"):return
+	events.back().drain=[1,3,2]
+	await _wait_for_cleaning()
+	if not _check(room.dirty()==0 and room.washed==before+3 and s.shift.sequence==seq+3,"one clean per queued table"):return
 	await _tap("back")
 	await _tap("warehouse")
 	await _tap("desk")

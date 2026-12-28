@@ -80,7 +80,7 @@ func _draw() -> void:
 	if stock: _shopping()
 	if t.phase in ["walk","carry","stock","make","review"]: _notes_button()
 	if s.shift.offer() or s.shift.partner!=null: _double()
-	if s.ttl>0 and s.book=="":
+	if s.ttl>0 and s.book=="" and not stock:
 		var y := h-(195 if tall else (104 if small else 140))
 		if t.phase in ["talk","assign","pass","receipt"]:
 			y=87 if tall or small else 104
@@ -288,20 +288,32 @@ func _shopping() -> void:
 		next+=dx
 		var r := center(p,dx-2,rect.size.y-9)
 		var got := t.tray.has(id)
-		var focus: bool = t.pin==id or (t.pin=="" and s.visible_target()==m.cabinet_of[id] and not got)
-		if got or focus: box(r,PALE if got else SUN,10)
+		var short:=t.extra_needed.has(id)
+		var focus: bool = not stock_needed() and (t.pin==id or (t.pin=="" and s.visible_target()==m.cabinet_of[id] and not got))
+		if short:box(r,Color("#ffe3cd"),10)
+		elif got or focus: box(r,PALE if got else SUN,10)
 		var lines:=pin_lines[i]
 		var line_h:=14 if small or tall else 18
 		var text_h:=line_h*lines.size()
 		var dim:=r.size.y-text_h-1
-		picture("bin-"+id,center(p-Vector2(0,text_h*.5),minf(dx-6,dim*1.4),dim))
+		var icon_at:=p-Vector2(0,text_h*.5)
+		if short:
+			# Show the actual shortage, including partial packs. Keep the
+			# name directly below it even on seven-ingredient pastry tickets.
+			var amount:=s.shift.stock.unit(id,t.extra_needed[id])
+			var chip:=center(icon_at,minf(dx-6,84),minf(dim-3,30))
+			box(chip,RED,9)
+			label(amount,chip.grow(-2),15 if small or tall else 18,WHITE,TITLE)
+			register("check_gap",r,id,s.shift.stock.shortage_item(id,t.extra_needed[id]))
+		else:
+			picture("bin-"+id,center(icon_at,minf(dx-6,dim*1.4),dim))
 		for j in range(lines.size()):
 			var line_y:=r.end.y-text_h+(j+.5)*line_h-1
 			label(lines[j],center(Vector2(p.x,line_y),dx-5,line_h),14 if small or tall else 17,DARK,TITLE)
 		if got:
 			draw_circle(r.position+Vector2(r.size.x-10,10),10,TEAL,true,-1,true)
 			tick_mark(r.position+Vector2(r.size.x-10,10),9)
-		else:
+		elif not stock_needed():
 			register("pin",r,id,s.location(id))
 
 func _navigation() -> void:
@@ -376,9 +388,18 @@ func _navigation() -> void:
 	if t.phase=="review" and t.work and t.work.heating:
 		extra=prompt
 		prompt=_timer_label(t.work)
-	if t.phase=="stock" and not t.extra_needed.is_empty():
-		prompt=tr2("Thiếu hàng sau khi pha sai","Short after a spill")
-		use=tr2("Mua bù","Restock")
+	if stock_needed():
+		# The replacement slip uses these two rows, clear of the counter
+		# and of both thumb controls at every aspect ratio.
+		prompt=""
+		extra=""
+		use=tr2("Nhận hàng bù","Get supplies") if t.rush else tr2("Mua bù","Restock")
+		target=""
+	elif t.phase=="stock" and s.ttl>0 and (not t.full() or not s.positive):
+		if tall or small:
+			prompt=s.notice
+			target=""
+		else:extra=s.notice
 	if t.can_read() and t.seeking:
 		use=tr2("Xem đơn","Read order")
 	if target!="" and near!=target:

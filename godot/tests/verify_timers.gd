@@ -102,8 +102,10 @@ func _overcook(tea: bool) -> void:
 	_check(s.current.work.band()=="late" and bells==[t.number],"reload does not reset or re-ring")
 	await _tap("heat")
 	_check(s.last_event==("strong" if tea else "burnt") and s.current.phase=="stock","retry after spoiled "+id)
-	_check(s.current.tray.is_empty() and s.current.work==null and s.current.portion_misses==0,"no stale work or false quantity hint")
+	_check(s.current.work==null and s.current.portion_misses==0,"no stale work or false quantity hint")
 	var expected: Dictionary={"leaves":5} if tea else {"bread":1,"butter":22}
+	for ingredient: String in s.current.recipe.needs:
+		_check((ingredient in s.current.tray)==(ingredient not in expected),"keep unopened "+ingredient)
 	for ingredient: String in before:
 		_check(before[ingredient]-s.shift.stock.remaining[ingredient]==expected.get(ingredient,0),"exact loss "+ingredient)
 	_check(coins==s.shift.coins,"no payment until service")
@@ -113,6 +115,7 @@ func _overcook(tea: bool) -> void:
 	_check(game.loaded and not s.recovered and s.shift.stock.remaining==after,"spoilage billed once")
 	await _tap("start")
 	for ingredient: String in s.current.recipe.needs:
+		if ingredient in s.current.tray:continue
 		await _tap("pin",ingredient)
 		if not await _wait("cabinet"):return
 		await _tap("take",ingredient)

@@ -93,6 +93,13 @@ var story := 0
 var door := 0.0
 var wipe := 0.0
 var wipe_table := 0
+# Only completed wipes change the ledger. The queue and used tray belong
+# to this room visit, so a save cannot repeat a cleanup or reserve a seat.
+var wipe_queue: Array[int]=[]
+var return_table:=0
+var return_tray: Dictionary={}
+var wipe_busy: bool:
+	get: return wipe_table!=0 or not wipe_queue.is_empty()
 var allow_move := true
 var launch := false
 var panel_index:=0
@@ -155,6 +162,34 @@ var timer: float:
 	get:
 		return 0.0 if quiet else scene_clock
 
+func reset_wipe() -> void:
+	wipe=0
+	wipe_table=0
+	wipe_queue.clear()
+	return_table=0
+	return_tray={}
+
+func next_wipe() -> void:
+	wipe=0
+	wipe_table=0
+	return_table=0
+	return_tray={}
+	while not wipe_queue.is_empty():
+		var n: int=wipe_queue.pop_front()
+		if shift.room.status(n)=="dirty":
+			wipe_table=n
+			return
+
+func select_wipe(n: int) -> bool:
+	if not entered or book!="room" or delivering or shift.room.closing>=2:return false
+	if n==wipe_table or shift.room.status(n)!="dirty":return false
+	if n in wipe_queue:
+		wipe_queue.erase(n)
+	else:
+		wipe_queue.append(n)
+		if wipe_table==0 and return_table==0:next_wipe()
+	return true
+
 func learning(key: String) -> bool:
 	return first_help and not key.is_empty() and not lessons.done.has(key)
 
@@ -212,6 +247,7 @@ func location(id: String) -> String:
 
 func visible_target() -> String:
 	var t := current
+	if t.phase=="stock" and not t.extra_needed.is_empty():return ""
 	var id := t.target()
 	if id=="" and t.phase=="stock" and (assist or learning("pantry")):
 		for item: String in t.recipe.needs:
@@ -336,7 +372,9 @@ func signal_text(result: String) -> void:
 		"bought","equipped","packed_away","inside","brushed","rinsed","washed","dried","in_bed","asleep":ttl=0
 		"need_rush":toast(menu.text("Thiếu hàng. Mua bù trước khi lấy đồ.","Restock before collecting."),false)
 		"too_dear":toast(menu.text("Không đủ xu. Giảm số gói trong giỏ nhé.","Not enough coins. Remove a pack first."),false)
-		"restocked":toast(menu.text("Đã mua bù. Lấy nguyên liệu mới nhé!","Resupplied. Collect fresh ingredients."))
+		"restocked":
+			if t.full():ttl=0
+			else:toast(menu.text("Lấy nốt phần đã giữ trong tủ nhé!","Pick up the rest from the cabinets."))
 		"express","sold_out","substituted","ordered","check_order","adjusted","warehouse","computer","seated_desk":ttl=0
 		"wrong_table":toast(menu.text("Nhìn lại số bàn trên phiếu nhé!","Check the table number!"),false)
 		"full_room":
@@ -356,12 +394,16 @@ func signal_text(result: String) -> void:
 		"turn": toast(menu.text("Đổi hướng tay nhé.","Now go the other way."),false,0.9)
 		"short": toast(menu.text("Sớm quá! Giữ tới vạch xanh.","Too soon! Hold to the green band."),false,1.2)
 		"early": toast(menu.text("Chưa tới lúc. Chờ vạch xanh.","Too early. Wait for green."),false,1.1)
-		"burnt": toast(menu.text("Bánh khét rồi. Lấy nguyên liệu làm mẻ mới nhé!","Burnt batch. Collect fresh ingredients."),false)
-		"strong": toast(menu.text("Trà quá đắng. Lấy trà mới để ủ nhé!","Too bitter. Collect fresh tea."),false)
+		"burnt": toast(menu.text("Bánh cháy rồi. Làm mẻ mới nhé!","Burnt batch. Let's bake another."),false)
+		"strong": toast(menu.text("Trà đắng rồi. Ủ mẻ mới nhé!","Too bitter. Brew fresh tea."),false)
 		"over": toast(menu.text("Quá tay rồi. Làm lại bước này nhé.","Too much. Try this step again."),false)
 		"empty": toast(menu.text("Làm xong rồi mới xác nhận nhé.","Finish this step first."),false)
 		"bad_art": toast(menu.text("Vẽ sát nét chấm hơn một chút.","Try closer to the dotted line."),false)
-		"portion_error": toast(menu.text("Sai lượng rồi. Lấy lại nguyên liệu nhé!","Wrong amount. Collect fresh ingredients."),false,2.6)
+		"portion_error":
+			var message:=menu.text("Còn thiếu. Múc thêm rồi chốt lại nhé!","Too little. Add some and try again.")
+			if t.work.count>t.work.goal:
+				message=menu.text("Dư dâu rồi. Vuốt đĩa xuống để bớt.","Too many berries. Swipe the plate down.") if t.work.arranging else menu.text("Dư rồi. Vuốt ca xuống để bớt.","Too much. Swipe the measure down.")
+			toast(message,false,2.6)
 		"to_screen": ttl=0
 		"to_ticket": toast(menu.text("Quay lại làm món nhé.","Back to the order."))
 		"resumed": toast(menu.text("Khay của bạn vẫn ở đây.","Your tray is right here."))

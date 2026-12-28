@@ -150,17 +150,21 @@ func resolve(t: CounterTicket, id: String) -> String:
 	return "express" if id=="" else "substituted"
 
 func replace_waste(t: CounterTicket, last: RecipeStep) -> void:
-	# Opened ingredients up through the wrong dose have been used. Sealed
-	# toppings and unopened food return to the shelf before the retry.
+	# The ticket already owns one complete recipe. Replace only what went
+	# into the ruined batch. Unopened portions stay reserved on its tray.
 	var used:=_usage(t.jobs,last)
+	for id: String in used:t.tray.erase(id)
 	t.extra_needed=missing(used)
 	_collect(used)
-	# The express fee applies once per bill, even with several top-ups.
-	if t.rush:t.extra_needed.clear()
 
 func replace_shortfall(t: CounterTicket) -> String:
 	if t.phase!="stock" or t.extra_needed.is_empty():return "invalid"
+	# Direct delivery completes the partial allocations for this ticket.
+	# No saleable surplus appears in general stock or on the other tray.
+	for id: String in t.extra_needed:
+		if id not in t.tray:t.tray.append(id)
 	t.extra_needed.clear()
+	t.pin=""
 	t.rush=true
 	return "restocked"
 

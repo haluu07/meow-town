@@ -251,6 +251,11 @@ func _up(p: Vector2, owner: int, canceled: bool=false) -> void:
 		if not canceled and press_sequence==s.shift.sequence and s.shift.night.phase=="covers" and s.quilt_drag>=NightRoutine.PULL_TARGET:
 			_send("night_step","covers")
 		s.quilt_drag=0.0
+	elif action=="clean" and not canceled and s.book=="room" and press_sequence!=s.shift.sequence:
+		# A different table may finish between finger down and up. Recheck
+		# this exact seat in the current hit map instead of losing the tap.
+		var target:=s.hit(p)
+		if target.get("key")=="clean" and target.arg==hit.arg:_fire(target)
 	elif not canceled and not hit.is_empty() and hit.area.grow(6).has_point(p):_fire(hit)
 
 func _next_swing() -> void:

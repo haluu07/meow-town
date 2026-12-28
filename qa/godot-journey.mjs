@@ -17,7 +17,11 @@ export async function journey({page,context,mode,width,height,mobile,kit,kitInpu
       assert.ok(e.points?.length>=(e.method==='circle'?12:3),'real tool gesture')
       assert.equal(route.events[i+1]?.seq,e.seq+1,'one beat per gesture, regenerate '+view+' route')
     }
-    if(['dose','handle'].includes(e.key))assert.ok(e.points.length>=3&&e.points.at(-1)[1]<e.points[0][1]-16,'explicit lift')
+    if(['dose','handle'].includes(e.key)){
+      const travel=e.points.at(-1)[1]-e.points[0][1]
+      const remove=e.key==='dose'&&e.misses>=2&&e.amount>1&&e.job==='ice'&&e.order===0&&e.points.length>=3&&travel>16
+      assert.ok(remove||e.points.length>=3&&travel< -16,'explicit lift or measured correction')
+    }
     if(e.phase==='make'&&e.points?.length&&['hold','place','heat','scoop','ink','swipe','dose','handle'].includes(e.key)){
       assert.ok(e.points[0][1]<e.readout,'gesture starts on the worktop')
     }
@@ -157,7 +161,14 @@ export async function journey({page,context,mode,width,height,mobile,kit,kitInpu
   let reserved=null,reopened=false,drops=0,bathsRestored=0,verticalBeats=0
   const triedReadouts=new Set()
   let reviewDraft=null
-  const single=fixture&&!fixture.peak
+  const remake=fixture?.remake
+  const gaps=({tea:{leaves:5},cake:{bread:1,butter:22},croissant:{flour:100,caster:10,salt:2,yeast:4,dairy:50,butter:44,egg:1}})[remake]||{}
+  const checkedGaps=new Set()
+  let deliveries=0,removals=0
+  const single=fixture&&!fixture.peak&&!remake
+  if(remake){
+    for(const id of fixture.save.shift.current.tray)assert.equal(fixture.save.shift.stock.remaining[id],0,'last portion '+id)
+  }
   const order=single?fixture.save.shift:null
   const shortage=single?fixture.shortage:null
   const switched=Boolean(shortage?.swap),rush=Boolean(shortage&&!switched)
@@ -201,6 +212,40 @@ export async function journey({page,context,mode,width,height,mobile,kit,kitInpu
       const {key,points=[],ms,settle=0}=e
       const data=await until(e)
       if(single&&data)checkTicket(data)
+      if(e.amount!==undefined&&data){
+        assert.equal(data.shift.current.work.count,e.amount,'exact dose including removals')
+        assert.equal(data.shift.current.portion_misses,e.misses,'same mistake count after reload')
+      }
+      if(remake&&data){
+        const {current,stock,coins,served}=data.shift
+        assert.deepEqual(stock.remaining,fixture.save.shift.stock.remaining,'no stock created or lost on retry')
+        if(key!=='end'){
+          assert.equal(coins,fixture.save.shift.coins,'no prepayment for a replacement')
+          assert.equal(served,fixture.guest)
+        }
+        if(key==='check_gap'){
+          assert.ok(e.arg in gaps)
+          assert.deepEqual(current.extra_needed,gaps)
+          assert.equal(current.rush,false)
+          checkedGaps.add(e.arg)
+        }
+        if(prev?.key==='check_gap'){
+          assert.equal(data.shift.sequence,prev.seq,'reading a quantity never spends or starts a walk')
+          assert.equal(current.pin,'')
+          assert.equal(current.rush,false)
+        }
+        if(key==='top_up'){
+          assert.deepEqual(current.extra_needed,gaps)
+          assert.deepEqual(current.tray,fixture.save.shift.current.tray.filter(id=>!(id in gaps)),'sealed portions stayed on tray')
+          assert.equal(current.rush,deliveries>0)
+          deliveries++
+        }
+        if(current.phase==='make'||prev?.key==='top_up'){
+          assert.deepEqual([...current.tray].sort(),[...fixture.save.shift.current.tray].sort())
+          assert.deepEqual(current.extra_needed,{})
+        }
+        if(key==='dose'&&points.at(-1)[1]>points[0][1])removals++
+      }
       const now=time()
       if(prev&&now-t0>12&&prev.order===e.order&&prev.seq<e.seq&&['ask','recommend','service','assign'].includes(prev.key)){
         timings.push([prev.key,now-t0])
@@ -210,6 +255,26 @@ export async function journey({page,context,mode,width,height,mobile,kit,kitInpu
       if(!prev||e.order!==prev.order||e.key==='reload'||e.key==='next_day'||e.key==='warehouse')note('journey',i,e.key,e.order,e.seq)
       if(key==='end'){
         const s=data.shift
+        if(remake){
+          const receipt=s.history[0],cut=remake==='ice'?0:12
+          assert.equal(s.served,fixture.guest+1)
+          assert.equal(s.current.phase,'receipt')
+          assert.equal(receipt.dish,fixture.dish)
+          assert.equal(receipt.n,fixture.guest)
+          assert.equal(receipt.stars,2)
+          assert.equal(receipt.cut,cut)
+          assert.equal(receipt.coins,fixture.price+3-cut)
+          assert.equal(s.stock.discounts,fixture.save.shift.stock.discounts+cut)
+          assert.equal(s.coins,fixture.save.shift.coins+receipt.coins-receipt.fee)
+          assert.equal(deliveries,cut?3:0)
+          assert.deepEqual([...checkedGaps].sort(),Object.keys(gaps).sort())
+          assert.equal(removals,cut?0:3)
+          if(!cut)assert.ok(cup&&s.current.portion_misses===3&&s.current.help_read)
+          receipts.push(receipt)
+          await capture('remake-receipt')
+          note('WEB_REMAKE_OK',mode,remake,deliveries,removals,cut,receipt.coins)
+          break
+        }
         if(fixture?.peak){
           const [second,first]=s.history
           assert.equal(s.served,fixture.guest+2,'one receipt per guest')
@@ -286,11 +351,15 @@ export async function journey({page,context,mode,width,height,mobile,kit,kitInpu
         break
       }
       if(key==='reload'){
-        if(e.sold===0)await capture('hint')
+        if(e.sold===0&&(!remake||remake==='ice'))await capture('hint')
         if(shortage)assert.equal(data.shift.current.shortage,true)
         await boot(true)
         const loaded=await save()
         assert.equal(loaded.revision,data.revision,'reload before input does not write')
+        if(remake||e.misses>=2){
+          assert.deepEqual(loaded.shift.current,data.shift.current,'same batch after reloading')
+          assert.deepEqual(loaded.shift.stock,data.shift.stock,'same allocation after reloading')
+        }
         if(e.book==='forecast'){
           assert.equal(loaded.prefs.office?.sheet,'forecast')
           assert.equal(loaded.prefs.office.dish,'croissant')
@@ -310,9 +379,16 @@ export async function journey({page,context,mode,width,height,mobile,kit,kitInpu
       } else {
         if(prev?.settle)await pause(Math.max(0,t0+prev.settle+94-time()))
         await frames(2)
+        if(key==='check_gap'&&!record.has('missing-quantities'))await capture('missing-quantities')
+        if(key==='top_up')await capture('shortfall-'+deliveries)
+        if(prev?.key==='top_up')await capture('refill-'+deliveries)
+        if(e.misses&&e.phase==='make'&&['scoop','dose','notes'].includes(key)){
+          if(prev?.key==='dose'&&e.misses>prev.misses)await capture('miss-'+e.misses)
+          if(prev?.key==='return_station')await capture('same-measure')
+        }
         if(e.phase==='make'&&e.job&&data?.shift.current.work){
           const count=data.shift.current.work.count
-          if(fixture&&!fixture.peak&&!capturedSteps.has(e.index)){
+          if(single&&!capturedSteps.has(e.index)){
             assert.equal(e.index,capturedSteps.size,'no skipped or replayed step')
             capturedSteps.add(e.index)
             if(sweeps&&!triedReadouts.has(key)){
@@ -431,7 +507,7 @@ export async function journey({page,context,mode,width,height,mobile,kit,kitInpu
         }
         if(key==='next_day')await capture('recap')
         if(key==='diary')await capture('customer-review')
-        if(key==='clean')await capture('dining-room')
+        if(key==='clean'&&!prev?.batch)await capture(e.batch?'closing-trays':'dining-room')
         // Wait before picking up a cooling vessel, not between pointer
         // down and release. An early grab may never queue a later lift.
         if(key==='heat'&&e.stop){
@@ -500,7 +576,11 @@ export async function journey({page,context,mode,width,height,mobile,kit,kitInpu
             await capture('mid-'+e.job)
           }
           const rest=['rest','chill','rest_fold','chill_shell','cold_cookie','coolpaste','cool','chillshot'].includes(e.job)
-          await pause(Math.max(0,heatAt+ms+(rest?255:0)-time()))
+          await pause(Math.max(0,heatAt+(e.late||ms)+(rest?255:0)-time()))
+          if(e.late){
+            assert.ok(remake&&e.late>ms)
+            await capture('spoiled-'+deliveries)
+          }
           if(points.length>1){
             await page.waitForFunction(goal=>{
               const w=window.gameSave()?.shift.current.work
@@ -622,7 +702,33 @@ export async function journey({page,context,mode,width,height,mobile,kit,kitInpu
           if(key==='dose'&&e.job==='ice')await capture('measured-ice')
           if(e.job==='matcha'&&route.events[i+1]?.phase==='carry')await capture('carrying-matcha')
         }
-        if(key==='clean'){await pause(1190);await capture('wipe-table')}
+        if(e.drain){
+          assert.deepEqual(route.events.slice(i-4,i+1).map(a=>a.arg),[1,2,3,2,2])
+          assert.deepEqual(e.drain,[1,3,2])
+          const before=data.shift
+          assert.equal(before.room.closing,1)
+          assert.ok(before.room.tables.every(t=>t.state==='dirty'))
+          await frames(3)
+          await capture('cleanup-queue')
+          for(const [index,table] of e.drain.entries()){
+            const seq=e.seq+index+1
+            await page.waitForFunction(v=>window.gameSave()?.shift?.sequence>=v,seq,{timeout:8500})
+            const live=(await save()).shift
+            assert.equal(live.sequence,seq,'one completed wipe at a time')
+            assert.equal(live.room.washed,before.room.washed+index+1)
+            assert.equal(live.room.total_washed,before.room.total_washed+index+1)
+            assert.equal(live.room.total_fees,before.room.total_fees)
+            assert.equal(live.coins,before.coins)
+            for(const [j,n] of e.drain.entries()){
+              const seat=live.room.tables[n-1]
+              if(j<=index)assert.deepEqual(seat,{},'cleared in selected order')
+              else assert.deepEqual(seat,before.room.tables[n-1],'untouched until selected')
+            }
+            if(!index)await pause(317)
+            await capture('cleanup-after-'+table)
+          }
+          note('WEB_QUEUE_OK',mode,e.drain.join(','),before.room.washed+3,before.coins)
+        }else if(key==='clean'&&!e.batch){await pause(1190);await capture('wipe-table')}
       }
       prev=e;i++
     }

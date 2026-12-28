@@ -10,6 +10,7 @@ var row_count:=1
 var floor_start:=0.0
 var entry:=Vector2.ZERO
 const CLEAN_TIME:=1.64
+const RETURN_TIME:=.86
 
 func _draw() -> void:
 	if not s or not s.in_room:return
@@ -36,14 +37,19 @@ func _draw() -> void:
 	var progress:=t.delivery_ms/t.travel_time() if walking else clampf(s.wipe/CLEAN_TIME,0,1)
 	var travel:=minf(1.0,progress/(.72 if walking else .38))
 	var at:=_position(table,travel) if walking or clearing else entry
+	if s.return_table:
+		progress=clampf(s.wipe/RETURN_TIME,0,1)
+		at=_position(s.return_table,1.0-progress)
 	var served:=false
 	for i in range(slots.size()):
 		var r:=slots[i]
 		if not served and at.y<r.get_center().y+side*.29:
 			_waiter(at,walking,clearing,progress)
 			served=true
-		_table(i+1,r,delivering,walking,clearing)
+		_table(i+1,r,delivering,walking)
 	if not served:_waiter(at,walking,clearing,progress)
+	# Queue badges remain readable and tappable while Mít passes a table.
+	for i in range(slots.size()):_table_label(i+1,slots[i],delivering,walking)
 	_header(delivering,walking)
 	draw_rect(Rect2(0,h-bar,w,bar),WOOD)
 	draw_rect(Rect2(0,h-bar,w,4),GOLD)
@@ -72,8 +78,20 @@ func _draw() -> void:
 	elif clearing:
 		tip=tr2("Mít đang thu khay ở bàn %d…","Mít is clearing the tray at table %d…")%s.wipe_table
 		if progress>.59:tip=tr2("Mít đang lau bàn %d…","Mít is wiping table %d…")%s.wipe_table
-	var width:=w-28 if delivering or tall else w*.69
-	var area:=Rect2(14,h-bar+5,width,bar-9 if delivering or not tall else 43)
+	elif s.return_table and s.wipe_busy:
+		tip=tr2("Mít đang mang khay về…","Mít is bringing the tray back…")
+	var wide_bar:=delivering or s.wipe_busy
+	var width:=w-28 if wide_bar or tall else w*.69
+	var area:=Rect2(14,h-bar+5,width,bar-9 if wide_bar or not tall else 43)
+	if s.wipe_busy and ledger.dirty()>int(clearing):
+		var prompt:=tr2("Chạm bàn bẩn khác để dọn tiếp.","Tap another used tray to queue it.")
+		if not s.wipe_queue.is_empty():
+			var order:=PackedStringArray()
+			for n in s.wipe_queue:order.append(str(n))
+			prompt=tr2("Tiếp theo  %s   ·   Chạm lại để bỏ","Next  %s   ·   Tap again to remove")%" › ".join(order)
+		var line:=24 if small else (40 if tall else 32)
+		area.size.y-=line
+		label(prompt,Rect2(area.position.x,area.end.y-2,width,line),17 if small or tall else 19,GOLD,TITLE)
 	if delivering and ledger.dirty()>0:
 		# Keep the delivery action visible even when another guest finishes
 		# mid-walk. Read the actual tables, including after pause or reload.
@@ -85,7 +103,7 @@ func _draw() -> void:
 		area.size.y-=line
 		label(reminder,Rect2(area.position.x,area.end.y-2,width,line),16 if small or tall else 18,GOLD,TITLE)
 	prose(tip,area,18 if tall or small else 22,CREAM,1)
-	if not delivering and not clearing:
+	if not wide_bar:
 		var btn:=center(Vector2(w*.5,h-31),w-37,44) if tall else center(Vector2(w*.847,h-bar*.5),w*.255,46 if small else 57)
 		action(btn,"back",tr2("Quay lại","Go back"),null,"gold",19,"E")
 
@@ -129,6 +147,9 @@ func _place_at(point: Vector2) -> Vector2:
 
 func _waiter(at: Vector2,walking: bool,clearing: bool,u: float) -> void:
 	var scale_px:=minf(165,side*.73)
+	if s.return_table:
+		_return_used(at,scale_px,u)
+		return
 	if not walking and not clearing:
 		# Stay in the left aisle, outside the nearest table's status tag.
 		var first:=slots[-1]
@@ -189,6 +210,30 @@ func _waiter(at: Vector2,walking: bool,clearing: bool,u: float) -> void:
 		_mitten(support,scale_px*.85)
 		_mitten(hand,scale_px)
 
+func _return_used(at: Vector2,dim: float,u: float) -> void:
+	# Ease the same saucer across the apron as Mít turns. Mirror the
+	# character only, so the used cup and its handle stay upright.
+	var turn:=smoothstep(.03,.27,u)
+	var gait:=absf(sin(u*PI*5))*3 if not s.quiet else 0.0
+	var p:=at-Vector2(0,dim*.48+gait)
+	var facing:=1.0 if turn<.5 else -1.0
+	ellipse(at,dim*.41,dim*.085,SOFT)
+	var prev:=base
+	set_space(prev*Transform2D(Vector2(facing,0),Vector2.DOWN,p))
+	cat("mit",center(Vector2.ZERO,dim*1.17,dim),"side-")
+	set_space(prev)
+	var joint:=p+Vector2(.16*facing,.125)*dim
+	var k:=dim*.0046
+	var used:=p+Vector2(.27-.54*turn,.246-.047*sin(turn*PI))*dim
+	used.x=maxf(used.x,82*k+3)
+	var support:=used+Vector2(-13*facing,15)*k
+	var hand:=used+Vector2(-52*facing,5)*k
+	_reach(joint+Vector2(.08*facing,.035)*dim,support,dim*.8)
+	_reach(joint,hand,dim)
+	_used(used,k,s.return_tray)
+	_mitten(support,dim*.85)
+	_mitten(hand,dim)
+
 # Keep the exact same tray footprint while retrieving an order. A guest
 # leaves the vessel they used, even after a substitution or a reload.
 func _used(point: Vector2,k: float,seat: Dictionary) -> void:
@@ -228,7 +273,7 @@ func _reach(start: Vector2,end: Vector2,dim: float) -> void:
 func _mitten(at: Vector2,dim: float) -> void:
 	kit("paw-cam-l",at,dim*.00307,-.07)
 
-func _table(n: int,r: Rect2,delivering: bool,walking: bool,clearing: bool) -> void:
+func _table(n: int,r: Rect2,delivering: bool,walking: bool) -> void:
 	var seat: Dictionary=ledger.tables[n-1]
 	var status:=ledger.status(n)
 	var dirty:=status=="dirty"
@@ -249,16 +294,28 @@ func _table(n: int,r: Rect2,delivering: bool,walking: bool,clearing: bool) -> vo
 		_used(_place_at(p),_tray_size(),seat)
 	elif status=="eating":
 		plated(_place_at(p),_tray_size(),seat.dish if seat.has("dish") else m.visit(seat.ticket).dish,seat.art,seat.ticket)
-	# During the locked animation, leave the destination visible. Mít
-	# should not cut words in half while passing another table.
-	if (walking and t.table!=n) or (clearing and s.wipe_table!=n):return
+
+func _table_label(n: int,r: Rect2,delivering: bool,walking: bool) -> void:
+	var status:=ledger.status(n)
+	var dirty:=status=="dirty"
+	if (walking and t.table!=n) or ((s.wipe_busy or s.return_table) and not dirty):return
+	var seat: Dictionary=ledger.tables[n-1]
+	var p:=r.get_center()
+	var px:=side
 	var text:=m.service_text(n)
 	var color:=CREAM
 	var ink:=DARK
+	var place:=s.wipe_queue.find(n)
 	if dirty:
 		color=RED
 		ink=WHITE
-		if not delivering and not clearing:
+		if place>=0:
+			text+=tr2("  ·  Chờ %d","  ·  Next %d")%(place+1)
+			color=TEAL
+		elif n==s.wipe_table:
+			color=GOLD
+			ink=DARK
+		elif not delivering:
 			text+=tr2("  ·  Dọn","  ·  Clean")
 			if seat.charged:text+="  −8"
 			elif s.shift.served>seat.since:text+=" !"
@@ -270,10 +327,24 @@ func _table(n: int,r: Rect2,delivering: bool,walking: bool,clearing: bool) -> vo
 		color=PALE
 		if not delivering:text+=tr2("  ·  Đang dùng","  ·  Dining")
 	var tag_y:=minf(p.y+px*.495,r.end.y-21)
-	var tag:=badge(text,Vector2(p.x,tag_y),16 if small or tall else 20,color,ink,r.size.x-8)
+	var tag_x:=p.x
+	var size_px:=16 if small or tall else 20
+	var span:=r.size.x-8
+	# Leave the walking lane under the tables free of tags. Keep the
+	# whole tile active, including the old label position, on a second tap.
+	if dirty and not delivering:
+		tag_y=maxf(r.position.y+(18 if small or tall else 21),p.y-px*.53)
+		var aisle:=entry.x+minf(165,side*.73)*.51+3
+		if aisle>r.position.x+4:
+			span=minf(span,r.end.x-4-aisle)
+			if width_of(text,13,TITLE)>span-8:
+				if place>=0:text=tr2("Bàn %d · #%d","Table %d · #%d")%[n,place+1]
+				elif n!=s.wipe_table:text=m.service_text(n)+("  −8" if seat.charged else " !")
+			tag_x=maxf(tag_x,aisle+minf(width_of(text,size_px,TITLE)+size_px*1.48,span)*.5)
+	var tag:=badge(text,Vector2(tag_x,tag_y),size_px,color,ink,span)
 	var click_zone:=center(Vector2(p.x,p.y+px*.012),minf(r.size.x-3,px*1.19),minf(r.size.y,px*1.33)).merge(tag)
 	if delivering and not walking:register("deliver",click_zone,n,text)
-	elif not delivering and dirty and not clearing:register("clean",click_zone,n,text)
+	elif not delivering and dirty and n!=s.wipe_table:register("clean",click_zone,n,text)
 
 func _header(delivering: bool,walking: bool) -> void:
 	var title:=tr2("Sảnh của Mít","Mít’s dining room")
